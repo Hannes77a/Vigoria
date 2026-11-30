@@ -26,23 +26,43 @@
 </div>
 
 <div id="controls">
-  <!-- Links: Begleiter-Slots (erst sichtbar, wenn Begleiter freigeschaltet sind) -->
+  <!-- Links unten: Steuerkreuz (Größe/Position/Transparenz in den Optionen) -->
+  <div id="dpad">
+    <div class="arm a-u"></div><div class="arm a-d"></div><div class="arm a-l"></div><div class="arm a-r"></div><div class="arm a-c"></div>
+    <span class="g g-u">&#9650;</span><span class="g g-d">&#9660;</span><span class="g g-l">&#9664;</span><span class="g g-r">&#9654;</span>
+  </div>
+  <!-- Rechts: Begleiter-Fähigkeiten übereinander (erst sichtbar, wenn Begleiter freigeschaltet sind) + Sprung -->
   <div id="slots" hidden>
     <div class="btn slot" data-act="slot1"></div>
     <div class="btn slot" data-act="slot2"></div>
     <div class="btn slot" data-act="slot3"></div>
   </div>
-  <!-- Rechts: Steuerkreuz -->
-  <div class="btn" id="btn-left" data-act="left">◀</div>
-  <div class="btn" id="btn-right" data-act="right">▶</div>
-  <div class="btn" id="btn-jump" data-act="jump">▲</div>
+  <div class="btn" id="btn-jump" data-act="jump">&#9650;</div>
 </div>
 
 <div id="ow-bar">
   <button id="ow-menu" class="menu-btn small">Menü</button>
+  <button id="ow-opts" class="menu-btn small">Optionen</button>
   <span id="ow-name"></span>
   <button id="ow-go" class="menu-btn primary">Spielen</button>
 </div>
+
+<div id="options"><div class="panel">
+  <h2>Optionen</h2>
+  <div class="grid">
+    <label class="row"><span>Musik</span><input type="checkbox" id="opt-music"></label>
+    <label class="row"><span>Musik-Lautstärke</span><input type="range" id="opt-musicvol" min="0" max="100"><b id="opt-musicvol-v"></b></label>
+    <label class="row"><span>Effekt-Lautstärke</span><input type="range" id="opt-sfxvol" min="0" max="100"><b id="opt-sfxvol-v"></b></label>
+    <label class="row"><span>Steuerkreuz: Größe</span><input type="range" id="opt-dpad-size" min="24" max="62"><b id="opt-dpad-size-v"></b></label>
+    <label class="row"><span>Steuerkreuz: horizontal</span><input type="range" id="opt-dpad-x" min="0" max="40"><b id="opt-dpad-x-v"></b></label>
+    <label class="row"><span>Steuerkreuz: vertikal</span><input type="range" id="opt-dpad-y" min="0" max="40"><b id="opt-dpad-y-v"></b></label>
+    <label class="row"><span>Tasten rechts: Größe</span><input type="range" id="opt-btn-size" min="12" max="30"><b id="opt-btn-size-v"></b></label>
+    <label class="row"><span>Deckkraft Steuerung (%)</span><input type="range" id="opt-alpha" min="10" max="90"><b id="opt-alpha-v"></b></label>
+    <label class="row"><span>"Hoch" am Steuerkreuz = Springen</span><input type="checkbox" id="opt-dpadup"></label>
+  </div>
+  <div class="packs"><button id="opt-pack" class="menu-btn small">Level-Paket laden</button><div id="opt-packs"></div></div>
+  <div class="btnrow"><button id="opt-reset" class="menu-btn small">Steuerung zurücksetzen</button><button id="opt-done" class="menu-btn primary small">Fertig</button></div>
+</div></div>
 
 <div id="screen"><h1 id="screen-title"></h1><p id="screen-text"></p><div id="screen-buttons"></div></div>
 <div id="rotate"><div>Bitte das Gerät quer halten</div></div>
@@ -70,11 +90,13 @@
 <script src="core/save.js"></script>
 <script src="core/audio.js"></script>
 <script src="core/ability-system.js"></script>
+<script src="core/packs.js"></script>
 <script src="core/level-manager.js"></script>
 <script src="core/controls.js"></script>
 <script src="core/ui.js"></script>
 <script src="core/renderer.js"></script>
 <script src="core/overworld.js"></script>
+<script src="core/options.js"></script>
 <script src="core/game.js"></script>
 <script src="levels/level-list.js"></script>
 <script>MB.Game.init();</script>

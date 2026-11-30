@@ -78,3 +78,10 @@ Eintrag in `data/abilities.js`:
 ## Handy / Verteilung (`tools/build.py`)
 - `python3 tools/build.py` erzeugt **`Monsterbound.html`** (alles in EINER Datei) sowie `manifest.webmanifest`, `sw.js`, Icons.
 - Aus Google Drive lassen sich mehrdateiige Projekte nicht als Webseite öffnen (relative Dateien werden nicht aufgelöst). Deshalb: Einzeldatei oder Hosting (Netlify Drop) + "Zum Startbildschirm hinzufügen".
+
+## Steuerung, Optionen, Level-Pakete, Beenden
+- **Steuerung (Touch):** Steuerkreuz links unten (`#dpad`, wischen/Daumen gleiten möglich, Hoch = Springen, abschaltbar), rechts Begleiter-Fähigkeiten übereinander plus Sprungtaste. Logik `core/controls.js`, Aussehen `css/style.css`.
+- **Optionen** (`core/options.js`, Panel `#options` in `index.html`): Musik an/aus, Lautstärken, Steuerkreuz Größe/horizontal/vertikal, Tastengröße, Deckkraft, "Hoch springt". Erreichbar im Titelmenü, im Pausemenü und auf der Karte. Wirkt sofort, die Steuerung bleibt als Vorschau sichtbar. Werte in `Save.data.settings`.
+- **Level-Pakete** (`core/packs.js`, Werkzeug `tools/make_pack.py`): Optionen -> "Level-Paket laden". Pakete sind .js-Dateien mit `MB.registerLevel(...)` und `MB.addToMap({nodes, edges, labels})`; sie werden im Spielstand-Speicher (Schlüssel `monsterbound_packs`) abgelegt und bei jedem Start geladen.
+- **Beenden:** Titel- und Pausemenü. Speichert, verlässt den Vollbildmodus, versucht das Fenster zu schließen und zeigt sonst "Du kannst die App jetzt schließen".
+- Verteilung/Updates: siehe `HOSTING_UPDATES.md`.

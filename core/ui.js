@@ -7,10 +7,11 @@ MB.UI = (function () {
     els = { hearts: $('hud-hearts'), coins: $('hud-coins'), gems: $('hud-gems'), level: $('hud-level'),
       screen: $('screen'), title: $('screen-title'), text: $('screen-text'), buttons: $('screen-buttons'),
       slotsBox: $('slots'), slots: [].slice.call(document.querySelectorAll('.slot')),
-      owBar: $('ow-bar'), owName: $('ow-name'), owGo: $('ow-go'), banner: $('banner'), mute: $('btn-mute') };
+      owBar: $('ow-bar'), owOpts: $('ow-opts'), owName: $('ow-name'), owGo: $('ow-go'), banner: $('banner'), mute: $('btn-mute') };
     $('btn-pause').addEventListener('click', function () { o.onPause(); });
     els.owGo.addEventListener('click', function () { o.onGo(); });
     $('ow-menu').addEventListener('click', function () { o.onMenu(); });
+    els.owOpts.addEventListener('click', function () { o.onOptions(); });
     els.mute.addEventListener('click', function () { o.onMute(); });
   }
   function setHud(h) {
@@ -76,7 +77,7 @@ MB.UI = (function () {
   }
   function pickFile(cb) {
     var i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
-    i.onchange = function () { var f = i.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { cb(String(r.result)); }; r.readAsText(f); };
+    i.onchange = function () { var f = i.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { cb(String(r.result), f.name); }; r.readAsText(f); };
     i.click();
   }
   return { init: init, setHud: setHud, setInGame: setInGame, setMap: setMap, setMapBar: setMapBar, showScreen: showScreen, hideScreen: hideScreen,

@@ -9,18 +9,20 @@
 <meta name="theme-color" content="#111111">
 <style>
 :root {
-  --b: min(25vh, 20vw, 96px);
-  --edge: max(3vw, env(safe-area-inset-left));
+  /* Werden von den Optionen gesetzt (core/options.js) */
+  --dpad: 40vh; --dpad-x: 3vw; --dpad-y: 4vh; --btn: 20vh; --alpha: .45;
+  --rx: calc(3vw + env(safe-area-inset-right, 0px));
+  --by: calc(var(--dpad-y) + env(safe-area-inset-bottom, 0px));
   --edgeR: max(3vw, env(safe-area-inset-right));
-  --edgeB: max(4vh, env(safe-area-inset-bottom));
+  --edge: max(3vw, env(safe-area-inset-left));
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body {
   margin: 0; height: 100%; overflow: hidden; background: #111; overscroll-behavior: none;
-  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
-#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; touch-action: none; }
 
 /* HUD */
 #hud {
@@ -39,22 +41,41 @@ body.in-game #hud { display: flex; }
   background: rgba(0,0,0,.35); color: #fff; font-size: 16px; touch-action: manipulation;
 }
 
-/* Steuerung */
-#controls { position: fixed; inset: 0; display: none; pointer-events: none; }
-body.in-game #controls { display: block; }
-.btn {
-  position: absolute; pointer-events: auto; width: var(--b); height: var(--b); border-radius: 50%;
-  border: 3px solid rgba(255,255,255,.55); background: rgba(20,30,50,.38); color: rgba(255,255,255,.92);
-  display: flex; align-items: center; justify-content: center; font-size: calc(var(--b) * .42);
+/* Steuerung: Steuerkreuz links unten, Fähigkeiten + Sprung rechts */
+#controls { position: fixed; inset: 0; display: none; pointer-events: none; z-index: 4; touch-action: none; }
+body.in-game #controls, body.opts #controls { display: block; }
+body.opts #controls { z-index: 7; }
+#dpad {
+  position: absolute; left: calc(var(--dpad-x) + env(safe-area-inset-left, 0px)); bottom: var(--by);
+  width: var(--dpad); height: var(--dpad); pointer-events: auto; touch-action: none;
 }
-.btn.down { background: rgba(255,255,255,.42); transform: scale(.94); }
-#btn-jump  { right: var(--edgeR); bottom: var(--edgeB); width: calc(var(--b) * 1.15); height: calc(var(--b) * 1.15); }
-#btn-right { right: calc(var(--edgeR) + var(--b) * 1.15 + 2.5vw); bottom: var(--edgeB); }
-#btn-left  { right: calc(var(--edgeR) + var(--b) * 2.15 + 4vw);   bottom: var(--edgeB); }
-#slots { position: absolute; left: var(--edge); bottom: var(--edgeB); display: flex; flex-direction: column; gap: 2vh; }
+#dpad .arm {
+  position: absolute; background: rgba(20,30,50,var(--alpha)); border: 2px solid rgba(255,255,255,calc(var(--alpha) + .2));
+}
+#dpad .a-u { left: 33.3%; top: 0; width: 33.4%; height: 36%; border-radius: 14px 14px 0 0; }
+#dpad .a-d { left: 33.3%; bottom: 0; width: 33.4%; height: 36%; border-radius: 0 0 14px 14px; }
+#dpad .a-l { left: 0; top: 33.3%; width: 36%; height: 33.4%; border-radius: 14px 0 0 14px; }
+#dpad .a-r { right: 0; top: 33.3%; width: 36%; height: 33.4%; border-radius: 0 14px 14px 0; }
+#dpad .a-c { left: 33.3%; top: 33.3%; width: 33.4%; height: 33.4%; border: 0; }
+#dpad.dl .a-l, #dpad.dr .a-r, #dpad.du .a-u { background: rgba(255,255,255,calc(var(--alpha) + .15)); }
+#dpad .g { position: absolute; color: rgba(255,255,255,calc(var(--alpha) + .35)); font-size: calc(var(--dpad) * .13); pointer-events: none; transform: translate(-50%, -50%); }
+#dpad .g-u { left: 50%; top: 16%; } #dpad .g-d { left: 50%; top: 84%; } #dpad .g-l { left: 16%; top: 50%; } #dpad .g-r { left: 84%; top: 50%; }
+
+.btn {
+  position: absolute; pointer-events: auto; width: var(--btn); height: var(--btn); border-radius: 50%; touch-action: none;
+  border: 3px solid rgba(255,255,255,calc(var(--alpha) + .2)); background: rgba(20,30,50,var(--alpha)); color: rgba(255,255,255,.92);
+  display: flex; align-items: center; justify-content: center; font-size: calc(var(--btn) * .42);
+}
+.btn.down { background: rgba(255,255,255,calc(var(--alpha) + .15)); transform: scale(.94); }
+#btn-jump { right: var(--rx); bottom: var(--by); width: calc(var(--btn) * 1.2); height: calc(var(--btn) * 1.2); }
+#slots {
+  position: absolute; right: var(--rx); bottom: calc(var(--by) + var(--btn) * 1.2 + 2vh); width: calc(var(--btn) * 1.2);
+  display: flex; flex-direction: column; align-items: center; gap: 1.6vh;
+}
 #slots[hidden] { display: none; }
-.slot { position: relative; width: calc(var(--b) * .85); height: calc(var(--b) * .85); border-radius: 16px; font-weight: 800; }
-.slot.locked { opacity: .35; }
+body.opts #slots[hidden] { display: flex; }
+.slot { position: relative; width: calc(var(--btn) * .8); height: calc(var(--btn) * .8); border-radius: 16px; font-weight: 800; }
+.slot.locked { opacity: .55; }
 
 /* Menüs */
 #screen {
@@ -64,17 +85,32 @@ body.in-game #controls { display: block; }
 #screen.show { display: flex; }
 #screen h1 { font-size: clamp(26px, 9vh, 56px); margin: 0 0 .25em; letter-spacing: .08em; text-shadow: 0 4px 0 rgba(0,0,0,.4); }
 #screen p { margin: 0 0 1em; font-size: clamp(14px, 4vh, 20px); opacity: .92; min-height: 1.2em; }
-#screen-buttons { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+#screen-buttons { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; max-width: 90vw; }
 .menu-btn {
   font: inherit; font-weight: 700; font-size: clamp(16px, 4.6vh, 22px); color: #fff; padding: .6em 1.4em;
   border: 3px solid rgba(255,255,255,.7); border-radius: 14px; background: rgba(255,255,255,.12); touch-action: manipulation;
 }
 .menu-btn.primary { background: #e8473c; border-color: #fff; }
 .menu-btn:active { transform: scale(.96); }
+.menu-btn.small { font-size: clamp(13px, 3.6vh, 17px); padding: .4em .9em; }
+.menu-btn:disabled { opacity: .5; }
 
-/* Querformat erzwingen (nur Touch-Geräte) */
-#rotate { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: #111; color: #fff; z-index: 9; font-size: 20px; text-align: center; padding: 24px; }
-@media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
+/* Optionen: Panel in der Mitte, Steuerung bleibt als Vorschau sichtbar */
+#options { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 8; pointer-events: none; background: rgba(10,20,40,.3); }
+#options.show { display: flex; }
+#options .panel {
+  pointer-events: auto; background: rgba(15,25,40,.94); color: #fff; border-radius: 16px; padding: 10px 16px; border: 2px solid rgba(255,255,255,.35);
+  width: min(520px, 52vw); max-height: 94vh; overflow: auto; touch-action: pan-y; font-size: clamp(12px, 3.6vh, 16px);
+}
+#options h2 { margin: 0 0 6px; font-size: 1.3em; text-align: center; }
+#options .row { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+#options .row span { flex: 1 1 45%; }
+#options .row input[type=range] { flex: 1 1 40%; min-width: 0; }
+#options .row b { min-width: 2.2em; text-align: right; font-weight: 600; opacity: .85; }
+#options input[type=checkbox] { width: 1.6em; height: 1.6em; }
+#options .packs { margin: 6px 0; }
+#options .packrow { font-size: .85em; padding: 2px 0; }
+#options .btnrow { display: flex; gap: 10px; justify-content: space-between; margin-top: 6px; }
 
 /* Overworld-Leiste */
 #ow-bar {
@@ -84,8 +120,6 @@ body.in-game #controls { display: block; }
 }
 body.in-map #ow-bar { display: flex; }
 #ow-bar.walking { visibility: hidden; }
-.menu-btn.small { font-size: clamp(13px, 3.6vh, 17px); padding: .4em .9em; }
-.menu-btn:disabled { opacity: .5; }
 
 /* Stumm-Knopf + Banner */
 #btn-mute {
@@ -93,11 +127,15 @@ body.in-map #ow-bar { display: flex; }
   border: 0; border-radius: 12px; background: rgba(0,0,0,.35); color: #fff; font-size: 18px; touch-action: manipulation;
 }
 #banner {
-  position: fixed; top: 18%; left: 50%; transform: translateX(-50%); display: none; z-index: 7; pointer-events: none;
+  position: fixed; top: 18%; left: 50%; transform: translateX(-50%); display: none; z-index: 9; pointer-events: none;
   background: rgba(15,25,40,.88); color: #fff; padding: .6em 1.2em; border-radius: 14px; font-weight: 800; font-size: clamp(16px, 5vh, 26px);
   border: 2px solid #ffd23f;
 }
 #banner.show { display: block; }
+
+/* Querformat erzwingen (nur Touch-Geräte) */
+#rotate { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: #111; color: #fff; z-index: 10; font-size: 20px; text-align: center; padding: 24px; }
+@media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
 
 </style>
 </head>
@@ -113,23 +151,43 @@ body.in-map #ow-bar { display: flex; }
 </div>
 
 <div id="controls">
-  <!-- Links: Begleiter-Slots (erst sichtbar, wenn Begleiter freigeschaltet sind) -->
+  <!-- Links unten: Steuerkreuz (Größe/Position/Transparenz in den Optionen) -->
+  <div id="dpad">
+    <div class="arm a-u"></div><div class="arm a-d"></div><div class="arm a-l"></div><div class="arm a-r"></div><div class="arm a-c"></div>
+    <span class="g g-u">&#9650;</span><span class="g g-d">&#9660;</span><span class="g g-l">&#9664;</span><span class="g g-r">&#9654;</span>
+  </div>
+  <!-- Rechts: Begleiter-Fähigkeiten übereinander (erst sichtbar, wenn Begleiter freigeschaltet sind) + Sprung -->
   <div id="slots" hidden>
     <div class="btn slot" data-act="slot1"></div>
     <div class="btn slot" data-act="slot2"></div>
     <div class="btn slot" data-act="slot3"></div>
   </div>
-  <!-- Rechts: Steuerkreuz -->
-  <div class="btn" id="btn-left" data-act="left">◀</div>
-  <div class="btn" id="btn-right" data-act="right">▶</div>
-  <div class="btn" id="btn-jump" data-act="jump">▲</div>
+  <div class="btn" id="btn-jump" data-act="jump">&#9650;</div>
 </div>
 
 <div id="ow-bar">
   <button id="ow-menu" class="menu-btn small">Menü</button>
+  <button id="ow-opts" class="menu-btn small">Optionen</button>
   <span id="ow-name"></span>
   <button id="ow-go" class="menu-btn primary">Spielen</button>
 </div>
+
+<div id="options"><div class="panel">
+  <h2>Optionen</h2>
+  <div class="grid">
+    <label class="row"><span>Musik</span><input type="checkbox" id="opt-music"></label>
+    <label class="row"><span>Musik-Lautstärke</span><input type="range" id="opt-musicvol" min="0" max="100"><b id="opt-musicvol-v"></b></label>
+    <label class="row"><span>Effekt-Lautstärke</span><input type="range" id="opt-sfxvol" min="0" max="100"><b id="opt-sfxvol-v"></b></label>
+    <label class="row"><span>Steuerkreuz: Größe</span><input type="range" id="opt-dpad-size" min="24" max="62"><b id="opt-dpad-size-v"></b></label>
+    <label class="row"><span>Steuerkreuz: horizontal</span><input type="range" id="opt-dpad-x" min="0" max="40"><b id="opt-dpad-x-v"></b></label>
+    <label class="row"><span>Steuerkreuz: vertikal</span><input type="range" id="opt-dpad-y" min="0" max="40"><b id="opt-dpad-y-v"></b></label>
+    <label class="row"><span>Tasten rechts: Größe</span><input type="range" id="opt-btn-size" min="12" max="30"><b id="opt-btn-size-v"></b></label>
+    <label class="row"><span>Deckkraft Steuerung (%)</span><input type="range" id="opt-alpha" min="10" max="90"><b id="opt-alpha-v"></b></label>
+    <label class="row"><span>"Hoch" am Steuerkreuz = Springen</span><input type="checkbox" id="opt-dpadup"></label>
+  </div>
+  <div class="packs"><button id="opt-pack" class="menu-btn small">Level-Paket laden</button><div id="opt-packs"></div></div>
+  <div class="btnrow"><button id="opt-reset" class="menu-btn small">Steuerung zurücksetzen</button><button id="opt-done" class="menu-btn primary small">Fertig</button></div>
+</div></div>
 
 <div id="screen"><h1 id="screen-title"></h1><p id="screen-text"></p><div id="screen-buttons"></div></div>
 <div id="rotate"><div>Bitte das Gerät quer halten</div></div>
@@ -596,7 +654,7 @@ MB.Save = (function () {
       materials: { coins: 0 },
       abilities: [],                  // freigeschaltete Fähigkeiten
       upgrades: { maxHp: 0 },         // dauerhafte Upgrades
-      settings: { music: true },
+      settings: { music: true, musicVol: 50, sfxVol: 50, dpadSize: 40, dpadX: 3, dpadY: 4, btnSize: 20, alpha: 45, dpadUp: true },
       world: { currentLevel: MB.config.progression.startLevel, currentNode: MB.config.progression.startLevel, revealed: [], levels: {} }
     };
   }
@@ -622,6 +680,8 @@ MB.Save = (function () {
     importJSON: function (text) {
       try { var o = JSON.parse(text); if (!o || typeof o !== 'object' || !o.world) return false; data = merge(defaults(), o); api.save(); return true; } catch (e) { return false; }
     },
+    loadKey: function (k) { return store.load(k); },
+    saveKey: function (k, v) { return store.save(k, v); },
     levelRec: function (id) { return data.world.levels[id] || (data.world.levels[id] = { completed: false, bestTime: null, coins: 0, gems: [] }); }
   };
   Object.defineProperty(api, 'data', { get: function () { return data; } });
@@ -751,12 +811,13 @@ MB.Audio = (function () {
   };
   function jingle(name) { if (muted || !ctx || ctx.state !== 'running') return; notes(JINGLES[name] || [], 'square', 0.3); }
 
+  function setVolumes(m, s) { cfg.musicVolume = 0.2 * (m / 50); cfg.sfxVolume = 0.35 * (s / 50); if (musicGain) musicGain.gain.value = cfg.musicVolume; if (sfxGain) sfxGain.gain.value = cfg.sfxVolume; }
   function setMuted(b) { muted = !!b; if (master) master.gain.value = muted ? 0 : 1; }
   document.addEventListener('visibilitychange', function () {
     if (!ctx) return;
     if (document.hidden) { if (ctx.suspend) ctx.suspend(); } else if (ctx.resume) ctx.resume();
   });
-  return { unlock: unlock, play: play, stop: stop, sfx: sfx, jingle: jingle, setMuted: setMuted, isMuted: function () { return muted; } };
+  return { setVolumes: setVolumes, unlock: unlock, play: play, stop: stop, sfx: sfx, jingle: jingle, setMuted: setMuted, isMuted: function () { return muted; } };
 })();
 
 </script>
@@ -782,6 +843,45 @@ MB.Abilities = (function () {
   function update(dt) { for (var i = 0; i < cooldowns.length; i++) if (cooldowns[i] > 0) cooldowns[i] -= dt; }
   function reset() { cooldowns[0] = cooldowns[1] = cooldowns[2] = 0; }
   return { activate: activate, isHeld: isHeld, update: update, reset: reset, cooldowns: cooldowns, creatureAt: creatureAt };
+})();
+
+</script>
+<script>
+// Level-Pakete: zusätzliche Inhalte (Level, Karten-Knoten, Gegner, Begleiter ...) als .js-Datei, ohne Hosting.
+// Ein Paket ist normaler Spiel-Code (MB.registerLevel, MB.addToMap, MB.data...). Es wird im Spielstand-Speicher abgelegt und bei jedem Start geladen.
+// Nur eigene/vertraute Dateien importieren: Pakete laufen mit denselben Rechten wie das Spiel.
+MB.Packs = (function () {
+  var KEY = 'monsterbound_packs', list = [];
+
+  // Hilfsfunktion für Pakete: Knoten/Kanten/Beschriftungen in die Weltkarte einfügen
+  MB.addToMap = function (part) {
+    var W = MB.data.worldMap; part = part || {};
+    Object.keys(part.nodes || {}).forEach(function (id) { W.nodes[id] = part.nodes[id]; });
+    (part.edges || []).forEach(function (e) {
+      var dup = W.edges.some(function (x) { return (x.a === e.a && x.b === e.b) || (x.a === e.b && x.b === e.a); });
+      if (!dup) W.edges.push(e);
+    });
+    (part.labels || []).forEach(function (l) { (W.labels = W.labels || []).push(l); });
+    if (part.width) W.width = Math.max(W.width, part.width);
+    if (part.height) W.height = Math.max(W.height, part.height);
+  };
+  function run(p) {
+    try { (new Function('MB', p.code))(MB); return true; }
+    catch (e) { console.error('Paket fehlerhaft:', p.name, e); return false; }
+  }
+  async function load() {
+    try { var raw = await MB.Save.loadKey(KEY); list = Array.isArray(raw) ? raw : []; } catch (e) { list = []; }
+    list.forEach(run);
+  }
+  function persist() { return MB.Save.saveKey(KEY, list); }
+  // Importiert Text einer Paket-Datei. Rückgabe: true/false
+  function add(name, code) {
+    if (!/MB\./.test(code)) return false;
+    var ok = run({ name: name, code: code }); if (!ok) return false;
+    list = list.filter(function (p) { return p.name !== name; }); list.push({ name: name, code: code }); persist(); return true;
+  }
+  function remove(name) { list = list.filter(function (p) { return p.name !== name; }); persist(); }
+  return { load: load, add: add, remove: remove, names: function () { return list.map(function (p) { return p.name; }); } };
 })();
 
 </script>
@@ -864,58 +964,68 @@ MB.LevelManager = (function () {
 
 </script>
 <script>
-// Eingabe: Multi-Touch-Buttons (data-act), Tastatur, Maus (zum Testen). Liefert held/pressed pro Aktion.
+// Eingabe: Steuerkreuz (Wischen/Multi-Touch), Tasten-Buttons (data-act), Tastatur, Maus (zum Testen). Liefert held/pressed pro Aktion.
 MB.Controls = (function () {
   var ACTS = ['left', 'right', 'jump', 'slot1', 'slot2', 'slot3', 'pause'];
   var keys = MB.config.controls.keys;
-  var keyDown = {}, touches = {}, mouseAct = null;
+  var keyDown = {}, touches = {}, mouseActs = [];
   var state = {}, latched = {}, held = {}, pressed = {};
-  var btns = [];
+  var btns = [], dpad = null;
   ACTS.forEach(function (a) { state[a] = false; latched[a] = false; held[a] = false; pressed[a] = false; });
 
   function keyAct(code) { for (var a in keys) if (keys[a].indexOf(code) >= 0) return a; return null; }
-  function actAt(x, y) {
-    var el = document.elementFromPoint(x, y), b = el && el.closest ? el.closest('[data-act]') : null;
-    return b ? b.getAttribute('data-act') : null;
+  function dpadUpJumps() { var s = MB.Save && MB.Save.data && MB.Save.data.settings; return !s || s.dpadUp !== false; }
+  // Welche Aktionen löst ein Berührungspunkt aus? (Steuerkreuz: nach Lage zur Mitte, Buttons: data-act)
+  function actsAt(x, y) {
+    var el = document.elementFromPoint(x, y); if (!el || !el.closest) return [];
+    var dp = el.closest('#dpad');
+    if (dp) {
+      var r = dp.getBoundingClientRect(), dx = (x - (r.left + r.width / 2)) / (r.width / 2), dy = (y - (r.top + r.height / 2)) / (r.height / 2), out = [];
+      if (dx < -0.2) out.push('left'); else if (dx > 0.2) out.push('right');
+      if (dy < -0.4 && dpadUpJumps()) out.push('jump');
+      return out;
+    }
+    var b = el.closest('[data-act]'); return b ? [b.getAttribute('data-act')] : [];
   }
   function recompute(silent) {
     var on = {}, id;
     ACTS.forEach(function (a) { on[a] = !!keyDown[a]; });
-    for (id in touches) if (touches[id]) on[touches[id]] = true;
-    if (mouseAct) on[mouseAct] = true;
+    for (id in touches) touches[id].forEach(function (a) { on[a] = true; });
+    mouseActs.forEach(function (a) { on[a] = true; });
     ACTS.forEach(function (a) { if (on[a] && !state[a] && !silent) latched[a] = true; state[a] = on[a]; });
     btns.forEach(function (b) { b.classList.toggle('down', !!state[b.getAttribute('data-act')]); });
+    if (dpad) { dpad.classList.toggle('dl', state.left); dpad.classList.toggle('dr', state.right); dpad.classList.toggle('du', state.jump); }
   }
   function onTouch(e) {
     var i, t, over = e.target && e.target.closest ? e.target.closest('#controls, #game') : null;
     for (i = 0; i < e.changedTouches.length; i++) {
       t = e.changedTouches[i];
       if (e.type === 'touchend' || e.type === 'touchcancel') delete touches[t.identifier];
-      else touches[t.identifier] = actAt(t.clientX, t.clientY);
+      else touches[t.identifier] = actsAt(t.clientX, t.clientY);
     }
     if (over && e.cancelable) e.preventDefault();    // kein Scrollen/Zoomen/Emulated-Mouse im Spielbereich
     recompute();
   }
   function init() {
-    btns = [].slice.call(document.querySelectorAll('[data-act]'));
+    btns = [].slice.call(document.querySelectorAll('[data-act]')); dpad = document.getElementById('dpad');
     window.addEventListener('keydown', function (e) {
       var a = keyAct(e.code); if (!a) return; e.preventDefault(); if (!e.repeat) { keyDown[a] = true; recompute(); }
     });
     window.addEventListener('keyup', function (e) { var a = keyAct(e.code); if (!a) return; e.preventDefault(); keyDown[a] = false; recompute(); });
     ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function (n) { document.addEventListener(n, onTouch, { passive: false }); });
-    document.addEventListener('mousedown', function (e) { mouseAct = actAt(e.clientX, e.clientY); recompute(); });
-    document.addEventListener('mousemove', function (e) { if (e.buttons) { mouseAct = actAt(e.clientX, e.clientY); recompute(); } });
-    document.addEventListener('mouseup', function () { mouseAct = null; recompute(); });
+    document.addEventListener('mousedown', function (e) { mouseActs = actsAt(e.clientX, e.clientY); recompute(); });
+    document.addEventListener('mousemove', function (e) { if (e.buttons) { mouseActs = actsAt(e.clientX, e.clientY); recompute(); } });
+    document.addEventListener('mouseup', function () { mouseActs = []; recompute(); });
     window.addEventListener('blur', reset);
     document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   }
-  function reset() { keyDown = {}; touches = {}; mouseAct = null; ACTS.forEach(function (a) { latched[a] = false; }); recompute(true); }
+  function reset() { keyDown = {}; touches = {}; mouseActs = []; ACTS.forEach(function (a) { latched[a] = false; }); recompute(true); }
   // Pro Spielschritt aufrufen: aktualisiert held/pressed
   function poll() {
     ACTS.forEach(function (a) { held[a] = state[a]; pressed[a] = latched[a]; latched[a] = false; });
     return { held: held, pressed: pressed };
   }
-  return { init: init, poll: poll, reset: reset };
+  return { init: init, poll: poll, reset: reset, actsAt: actsAt };
 })();
 
 </script>
@@ -929,10 +1039,11 @@ MB.UI = (function () {
     els = { hearts: $('hud-hearts'), coins: $('hud-coins'), gems: $('hud-gems'), level: $('hud-level'),
       screen: $('screen'), title: $('screen-title'), text: $('screen-text'), buttons: $('screen-buttons'),
       slotsBox: $('slots'), slots: [].slice.call(document.querySelectorAll('.slot')),
-      owBar: $('ow-bar'), owName: $('ow-name'), owGo: $('ow-go'), banner: $('banner'), mute: $('btn-mute') };
+      owBar: $('ow-bar'), owOpts: $('ow-opts'), owName: $('ow-name'), owGo: $('ow-go'), banner: $('banner'), mute: $('btn-mute') };
     $('btn-pause').addEventListener('click', function () { o.onPause(); });
     els.owGo.addEventListener('click', function () { o.onGo(); });
     $('ow-menu').addEventListener('click', function () { o.onMenu(); });
+    els.owOpts.addEventListener('click', function () { o.onOptions(); });
     els.mute.addEventListener('click', function () { o.onMute(); });
   }
   function setHud(h) {
@@ -988,7 +1099,7 @@ MB.UI = (function () {
   }
   function pickFile(cb) {
     var i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
-    i.onchange = function () { var f = i.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { cb(String(r.result)); }; r.readAsText(f); };
+    i.onchange = function () { var f = i.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { cb(String(r.result), f.name); }; r.readAsText(f); };
     i.click();
   }
   return { init: init, setHud: setHud, setInGame: setInGame, setMap: setMap, setMapBar: setMapBar, showScreen: showScreen, hideScreen: hideScreen,
@@ -1346,6 +1457,63 @@ MB.Overworld = (function () {
 
 </script>
 <script>
+// Optionen: Musik, Lautstärke, Steuerung (Größe, Position, Transparenz), Level-Pakete. Wirkt sofort, gespeichert im Spielstand.
+MB.Options = (function () {
+  var S = MB.Save, A = MB.Audio, back = null, el = null;
+  var DEF = { music: true, musicVol: 50, sfxVol: 50, dpadSize: 40, dpadX: 3, dpadY: 4, btnSize: 20, alpha: 45, dpadUp: true };
+  var FIELDS = [['opt-musicvol', 'musicVol'], ['opt-sfxvol', 'sfxVol'], ['opt-dpad-size', 'dpadSize'], ['opt-dpad-x', 'dpadX'], ['opt-dpad-y', 'dpadY'], ['opt-btn-size', 'btnSize'], ['opt-alpha', 'alpha']];
+  function $(id) { return document.getElementById(id); }
+  function st() { var s = S.data.settings; Object.keys(DEF).forEach(function (k) { if (s[k] === undefined) s[k] = DEF[k]; }); return s; }
+
+  // Einstellungen anwenden (CSS-Variablen für die Steuerung, Audio)
+  function apply() {
+    var s = st(), r = document.documentElement.style;
+    r.setProperty('--dpad', s.dpadSize + 'vh'); r.setProperty('--dpad-x', s.dpadX + 'vw'); r.setProperty('--dpad-y', s.dpadY + 'vh');
+    r.setProperty('--btn', s.btnSize + 'vh'); r.setProperty('--alpha', (s.alpha / 100).toFixed(2));
+    A.setMuted(!s.music); A.setVolumes(s.musicVol, s.sfxVol); if (MB.UI.updateMute) MB.UI.updateMute();
+  }
+  function fill() {
+    var s = st(); $('opt-music').checked = !!s.music; $('opt-dpadup').checked = !!s.dpadUp;
+    FIELDS.forEach(function (f) { $(f[0]).value = s[f[1]]; var o = $(f[0] + '-v'); if (o) o.textContent = s[f[1]]; });
+  }
+  function renderPacks() {
+    var box = $('opt-packs'); box.innerHTML = '';
+    MB.Packs.names().forEach(function (n) {
+      var row = document.createElement('div'); row.className = 'packrow'; row.textContent = n + ' ';
+      var b = document.createElement('button'); b.className = 'menu-btn small'; b.textContent = 'Entfernen';
+      b.addEventListener('click', function () { MB.Packs.remove(n); renderPacks(); MB.UI.banner('Beim nächsten Start entfernt'); });
+      row.appendChild(b); box.appendChild(row);
+    });
+  }
+  function init() {
+    el = $('options');
+    FIELDS.forEach(function (f) {
+      $(f[0]).addEventListener('input', function (e) { var v = Number(e.target.value); st()[f[1]] = v; var o = $(f[0] + '-v'); if (o) o.textContent = v; apply(); });
+      $(f[0]).addEventListener('change', function () { S.save(); });
+    });
+    $('opt-music').addEventListener('change', function (e) { st().music = e.target.checked; apply(); S.save(); if (e.target.checked) A.unlock(); });
+    $('opt-dpadup').addEventListener('change', function (e) { st().dpadUp = e.target.checked; S.save(); });
+    $('opt-reset').addEventListener('click', function () {
+      var s = st(); ['dpadSize', 'dpadX', 'dpadY', 'btnSize', 'alpha', 'dpadUp'].forEach(function (k) { s[k] = DEF[k]; }); apply(); fill(); S.save();
+    });
+    $('opt-pack').addEventListener('click', function () {
+      MB.UI.pickFile(function (txt, name) { MB.UI.banner(MB.Packs.add(name || 'paket', txt) ? 'Paket geladen' : 'Paket ungültig'); renderPacks(); });
+    });
+    $('opt-done').addEventListener('click', close);
+  }
+  function open(cb) {
+    back = cb; fill(); renderPacks(); MB.UI.hideScreen();
+    document.body.classList.add('opts'); el.classList.add('show');
+  }
+  function close() {
+    document.body.classList.remove('opts'); el.classList.remove('show'); S.save();
+    var f = back; back = null; if (f) f();
+  }
+  return { init: init, open: open, close: close, apply: apply };
+})();
+
+</script>
+<script>
 // Hauptschleife und Spielablauf (Menü, Karte, Level starten, Tod/Respawn, Begleiter, Level-Abschluss).
 MB.Game = (function () {
   var C = MB.config.game, T = C.tile, S = MB.Save, R = MB.Renderer, Col = MB.Collision, A = MB.Audio;
@@ -1354,15 +1522,24 @@ MB.Game = (function () {
   function init() {
     R.init(document.getElementById('game'));
     MB.Controls.init();
-    MB.UI.init({ onPause: pause, onGo: function () { MB.Overworld.enter(); }, onMenu: showTitle, onMute: toggleMute });
+    MB.UI.init({ onPause: pause, onGo: function () { MB.Overworld.enter(); }, onMenu: showTitle, onMute: toggleMute, onOptions: function () { MB.Options.open(state === 'overworld' ? null : showTitle); } });
+    MB.Options.init();
     MB.Overworld.init({ onEnter: startLevel });
     document.addEventListener('visibilitychange', function () { if (document.hidden && state === 'playing') pause(); });
     window.addEventListener('pagehide', function () { S.save(); });
     ['click', 'touchend', 'pointerup', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function () { A.unlock(); }, { passive: true }); });
-    S.load().then(function () { A.setMuted(!S.data.settings.music); MB.UI.updateMute(); return MB.LevelManager.loadAll(); }).then(showTitle);
+    S.load().then(function () { MB.Options.apply(); return MB.LevelManager.loadAll(); }).then(function () { return MB.Packs.load(); }).then(showTitle);
     requestAnimationFrame(loop);
   }
-  function toggleMute() { A.setMuted(!A.isMuted()); S.data.settings.music = !A.isMuted(); S.save(); MB.UI.updateMute(); A.unlock(); }
+  function toggleMute() { S.data.settings.music = A.isMuted(); MB.Options.apply(); S.save(); A.unlock(); }
+  // Beenden: speichern, Vollbild verlassen, Fenster schließen (klappt nicht überall, dann Hinweis-Bildschirm)
+  function exitGame() {
+    S.save(); A.stop(); state = 'exited';
+    try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); } catch (e) {}
+    try { if (window.appStorage && window.appStorage.beenden) window.appStorage.beenden(); } catch (e) {}
+    MB.UI.showScreen({ title: 'Bis bald!', text: 'Spielstand gespeichert. Du kannst die App jetzt schließen.', buttons: [{ label: 'Zurück zum Menü', primary: true, onClick: showTitle }] });
+    setTimeout(function () { try { window.close(); } catch (e) {} }, 300);
+  }
 
   // ---------- Ablauf ----------
   function currentLevelId() {
@@ -1376,10 +1553,11 @@ MB.Game = (function () {
     state = 'menu'; MB.Overworld.close(); A.play('map');
     S.data.world.currentLevel = id;
     level = MB.LevelManager.build(id); resetRun(); time = 0;
-    var b = [{ label: 'Spielen', primary: true, onClick: openMap }];
+    var b = [{ label: 'Spielen', primary: true, onClick: openMap }, { label: 'Optionen', onClick: function () { MB.Options.open(showTitle); } }];
     if (S.hasProgress()) b.push({ label: 'Neues Spiel', onClick: function () { var r = S.reset(); if (r && r.then) r.then(showTitle); else showTitle(); } });
     b.push({ label: 'Daten sichern', small: true, onClick: function () { MB.UI.downloadText('monsterbound-spielstand.json', S.exportJSON()); } });
     b.push({ label: 'Daten laden', small: true, onClick: function () { MB.UI.pickFile(function (txt) { MB.UI.banner(S.importJSON(txt) ? 'Spielstand geladen' : 'Datei ungültig'); showTitle(); }); } });
+    b.push({ label: 'Beenden', small: true, onClick: exitGame });
     MB.UI.showScreen({ title: 'MONSTERBOUND', text: 'Tippen zum Starten', buttons: b });
     MB.UI.updateSlots(); MB.UI.updateMute();
   }
@@ -1410,12 +1588,16 @@ MB.Game = (function () {
 
   function pause() {
     if (state !== 'playing') return;
-    state = 'paused';
+    state = 'paused'; pauseMenu();
+  }
+  function pauseMenu() {
     MB.UI.showScreen({ title: 'Pause', buttons: [
       { label: 'Weiter', primary: true, onClick: function () { state = 'playing'; acc = 0; MB.UI.hideScreen(); MB.UI.setInGame(true); } },
+      { label: 'Optionen', onClick: function () { MB.Options.open(pauseMenu); } },
       { label: 'Neustart', onClick: function () { startLevel(level.id); } },
       { label: 'Zur Karte', onClick: openMap },
-      { label: 'Menü', onClick: showTitle }
+      { label: 'Menü', onClick: showTitle },
+      { label: 'Beenden', small: true, onClick: exitGame }
     ] });
   }
   function fmt(sec) { var m = Math.floor(sec / 60), s = Math.floor(sec % 60); return m + ':' + (s < 10 ? '0' : '') + s; }

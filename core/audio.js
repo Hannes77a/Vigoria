@@ -119,10 +119,11 @@ MB.Audio = (function () {
   };
   function jingle(name) { if (muted || !ctx || ctx.state !== 'running') return; notes(JINGLES[name] || [], 'square', 0.3); }
 
+  function setVolumes(m, s) { cfg.musicVolume = 0.2 * (m / 50); cfg.sfxVolume = 0.35 * (s / 50); if (musicGain) musicGain.gain.value = cfg.musicVolume; if (sfxGain) sfxGain.gain.value = cfg.sfxVolume; }
   function setMuted(b) { muted = !!b; if (master) master.gain.value = muted ? 0 : 1; }
   document.addEventListener('visibilitychange', function () {
     if (!ctx) return;
     if (document.hidden) { if (ctx.suspend) ctx.suspend(); } else if (ctx.resume) ctx.resume();
   });
-  return { unlock: unlock, play: play, stop: stop, sfx: sfx, jingle: jingle, setMuted: setMuted, isMuted: function () { return muted; } };
+  return { setVolumes: setVolumes, unlock: unlock, play: play, stop: stop, sfx: sfx, jingle: jingle, setMuted: setMuted, isMuted: function () { return muted; } };
 })();

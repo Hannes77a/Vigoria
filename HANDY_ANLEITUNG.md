@@ -5,7 +5,8 @@ Es erschien deshalb eine Seite ohne Design und ohne Skripte (weißer Schirm, nac
 lässt sich auf Android nicht ausführen (daher "mit ZIP öffnen").
 
 ## Weg A (empfohlen): Hosting + Startbildschirm
-1. Ordner `monsterbound` (entpackt) auf https://app.netlify.com/drop ziehen. Du bekommst einen Link.
+Kostenlos und ohne Credits mit GitHub Pages, siehe `HOSTING_UPDATES.md`. Kurzfassung:
+1. Den Inhalt des Ordners `monsterbound` in ein GitHub-Repository hochladen und Pages aktivieren. Du bekommst einen Link.
 2. Link in Chrome auf dem Handy öffnen. Menü ⋮ → "App installieren" / "Zum Startbildschirm hinzufügen".
 3. Von dort starten: Vollbild, Querformat, läuft danach auch offline.
 

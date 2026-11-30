@@ -17,7 +17,7 @@ MB.Save = (function () {
       materials: { coins: 0 },
       abilities: [],                  // freigeschaltete Fähigkeiten
       upgrades: { maxHp: 0 },         // dauerhafte Upgrades
-      settings: { music: true },
+      settings: { music: true, musicVol: 50, sfxVol: 50, dpadSize: 40, dpadX: 3, dpadY: 4, btnSize: 20, alpha: 45, dpadUp: true },
       world: { currentLevel: MB.config.progression.startLevel, currentNode: MB.config.progression.startLevel, revealed: [], levels: {}, levelSeeds: {} }
     };
   }
@@ -43,6 +43,8 @@ MB.Save = (function () {
     importJSON: function (text) {
       try { var o = JSON.parse(text); if (!o || typeof o !== 'object' || !o.world) return false; data = merge(defaults(), o); api.save(); return true; } catch (e) { return false; }
     },
+    loadKey: function (k) { return store.load(k); },
+    saveKey: function (k, v) { return store.save(k, v); },
     levelRec: function (id) { return data.world.levels[id] || (data.world.levels[id] = { completed: false, bestTime: null, coins: 0, gems: [] }); }
   };
   Object.defineProperty(api, 'data', { get: function () { return data; } });

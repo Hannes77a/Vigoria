@@ -6,16 +6,25 @@ MB.Game = (function () {
   function init() {
     R.init(document.getElementById('game'));
     MB.Controls.init();
-    MB.UI.init({ onPause: pause, onGo: function () { MB.Overworld.enter(); }, onMenu: showTitle, onMute: toggleMute });
+    MB.UI.init({ onPause: pause, onGo: function () { MB.Overworld.enter(); }, onMenu: showTitle, onMute: toggleMute, onOptions: function () { MB.Options.open(state === 'overworld' ? null : showTitle); } });
+    MB.Options.init();
     MB.Overworld.init({ onEnter: startLevel });
     document.addEventListener('visibilitychange', function () { if (document.hidden && state === 'playing') pause(); });
     window.addEventListener('pagehide', function () { S.save(); });
     var _fsDone = false;
     ['click', 'touchend', 'pointerup', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function () { A.unlock(); if (!_fsDone) { _fsDone = true; MB.UI.goFullscreen(); } }, { passive: true }); });
-    S.load().then(function () { A.setMuted(!S.data.settings.music); MB.UI.updateMute(); return MB.LevelManager.loadAll(); }).then(showTitle);
+    S.load().then(function () { MB.Options.apply(); return MB.LevelManager.loadAll(); }).then(function () { return MB.Packs.load(); }).then(showTitle);
     requestAnimationFrame(loop);
   }
-  function toggleMute() { A.setMuted(!A.isMuted()); S.data.settings.music = !A.isMuted(); S.save(); MB.UI.updateMute(); A.unlock(); }
+  function toggleMute() { S.data.settings.music = A.isMuted(); MB.Options.apply(); S.save(); A.unlock(); }
+  // Beenden: speichern, Vollbild verlassen, Fenster schließen (klappt nicht überall, dann Hinweis-Bildschirm)
+  function exitGame() {
+    S.save(); A.stop(); state = 'exited';
+    try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); } catch (e) {}
+    try { if (window.appStorage && window.appStorage.beenden) window.appStorage.beenden(); } catch (e) {}
+    MB.UI.showScreen({ title: 'Bis bald!', text: 'Spielstand gespeichert. Du kannst die App jetzt schließen.', buttons: [{ label: 'Zurück zum Menü', primary: true, onClick: showTitle }] });
+    setTimeout(function () { try { window.close(); } catch (e) {} }, 300);
+  }
 
   // ---------- Ablauf ----------
   function currentLevelId() {
@@ -29,10 +38,11 @@ MB.Game = (function () {
     state = 'menu'; MB.Overworld.close(); A.play('map');
     S.data.world.currentLevel = id;
     level = MB.LevelManager.build(id); resetRun(); time = 0;
-    var b = [{ label: 'Spielen', primary: true, onClick: openMap }];
+    var b = [{ label: 'Spielen', primary: true, onClick: openMap }, { label: 'Optionen', onClick: function () { MB.Options.open(showTitle); } }];
     if (S.hasProgress()) b.push({ label: 'Neues Spiel', onClick: function () { var r = S.reset(); if (r && r.then) r.then(showTitle); else showTitle(); } });
     b.push({ label: 'Daten sichern', small: true, onClick: function () { MB.UI.downloadText('vigoria-spielstand.json', S.exportJSON()); } });
     b.push({ label: 'Daten laden', small: true, onClick: function () { MB.UI.pickFile(function (txt) { MB.UI.banner(S.importJSON(txt) ? 'Spielstand geladen' : 'Datei ungültig'); showTitle(); }); } });
+    b.push({ label: 'Beenden', small: true, onClick: exitGame });
     MB.UI.showScreen({ title: 'VIGORIA', text: 'Tippen zum Starten', buttons: b });
     MB.UI.updateSlots(); MB.UI.updateMute();
   }
@@ -63,12 +73,16 @@ MB.Game = (function () {
 
   function pause() {
     if (state !== 'playing') return;
-    state = 'paused';
+    state = 'paused'; pauseMenu();
+  }
+  function pauseMenu() {
     MB.UI.showScreen({ title: 'Pause', buttons: [
       { label: 'Weiter', primary: true, onClick: function () { state = 'playing'; acc = 0; MB.UI.hideScreen(); MB.UI.setInGame(true); } },
+      { label: 'Optionen', onClick: function () { MB.Options.open(pauseMenu); } },
       { label: 'Neustart', onClick: function () { startLevel(level.id); } },
       { label: 'Zur Karte', onClick: openMap },
-      { label: 'Menü', onClick: showTitle }
+      { label: 'Menü', onClick: showTitle },
+      { label: 'Beenden', small: true, onClick: exitGame }
     ] });
   }
   function fmt(sec) { var m = Math.floor(sec / 60), s = Math.floor(sec % 60); return m + ':' + (s < 10 ? '0' : '') + s; }
