@@ -5,7 +5,7 @@ MB.Save = (function () {
     load: async function (k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
     save: async function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
   };
-  var KEY = 'monsterbound_save_v1', data = null;
+  var KEY = 'vigoria_save_v1', data = null;
 
   function defaults() {
     return {

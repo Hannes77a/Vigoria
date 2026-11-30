@@ -2,7 +2,7 @@
 // Ein Paket ist normaler Spiel-Code (MB.registerLevel, MB.addToMap, MB.data...). Es wird im Spielstand-Speicher abgelegt und bei jedem Start geladen.
 // Nur eigene/vertraute Dateien importieren: Pakete laufen mit denselben Rechten wie das Spiel.
 MB.Packs = (function () {
-  var KEY = 'monsterbound_packs', list = [];
+  var KEY = 'vigoria_packs', list = [];
 
   // Hilfsfunktion für Pakete: Knoten/Kanten/Beschriftungen in die Weltkarte einfügen
   MB.addToMap = function (part) {

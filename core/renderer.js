@@ -158,5 +158,30 @@ MB.Renderer = (function () {
     checkpoints(lv, camX, camY); goal(lv, camX, camY, t); movers(lv, pal, camX, camY);
     items(lv, camX, camY, t); enemies(lv, camX, camY, t); if (s.player) player(s.player, camX, camY, t);
   }
-  return { init: init, draw: draw, getView: getView, begin: begin, toView: toView };
+  function drawCreatureForSlot(id, canv, t) {
+    var ctx2d = canv.getContext('2d'); if (!ctx2d) return;
+    var w = canv.width, h = canv.height;
+    ctx2d.clearRect(0, 0, w, h);
+    var sc = Math.min(w, h) / 46, cx = w / 2, cy = h * 0.57;
+    var c = (MB.data.creatures[id] || {}).color || '#fff';
+    var b = Math.sin(t * 5) * 2 * sc;
+    function fr(col, x, y, fw, fh) { ctx2d.fillStyle = col; ctx2d.fillRect(Math.round(cx + x * sc), Math.round(cy + y * sc), Math.max(1, Math.round(fw * sc)), Math.max(1, Math.round(fh * sc))); }
+    ctx2d.fillStyle = c;
+    if (id === 'hoppel') {
+      ctx2d.beginPath(); ctx2d.ellipse(cx, cy + 4 * sc + b, 11 * sc, 9 * sc, 0, 0, 6.283); ctx2d.fill();
+      fr(c, -8, -20, 4, 12); fr(c, 4, -20, 4, 12);
+      fr('#f7a8a8', -7, -18, 2, 8); fr('#f7a8a8', 5, -18, 2, 8);
+    } else if (id === 'flatter') {
+      var fl = Math.sin(t * 14) * 5 * sc;
+      ctx2d.beginPath(); ctx2d.ellipse(cx, cy + 2 * sc + b, 9 * sc, 9 * sc, 0, 0, 6.283); ctx2d.fill();
+      ctx2d.fillStyle = '#d6ceff';
+      ctx2d.beginPath(); ctx2d.moveTo(cx - 7 * sc, cy + b); ctx2d.lineTo(cx - 20 * sc, cy - 8 * sc + b + fl); ctx2d.lineTo(cx - 6 * sc, cy + 8 * sc + b); ctx2d.fill();
+      ctx2d.beginPath(); ctx2d.moveTo(cx + 7 * sc, cy + b); ctx2d.lineTo(cx + 20 * sc, cy - 8 * sc + b + fl); ctx2d.lineTo(cx + 6 * sc, cy + 8 * sc + b); ctx2d.fill();
+    } else {
+      fr(c, -12, -6, 24, 16); fr('#7c5224', -12, -6, 24, 5); fr('#e8e2d0', 8, -12, 4, 8);
+    }
+    fr('#fff', -5, -1, 4, 4); fr('#fff', 2, -1, 4, 4); fr('#111', -4, 0, 2, 2); fr('#111', 3, 0, 2, 2);
+  }
+
+  return { init: init, draw: draw, getView: getView, begin: begin, toView: toView, drawCreatureForSlot: drawCreatureForSlot };
 })();

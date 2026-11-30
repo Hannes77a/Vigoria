@@ -44,33 +44,51 @@ MB.Audio = (function () {
   function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function build(id) {
     var d = MB.data.music[id]; if (!d) return null;
-    var r = rng(d.seed), sc = d.scale, n = sc.length, bars = d.prog.length * 2, bass = [], lead = [], motifs = [], m, s, b;
+    var r = rng(d.seed), sc = d.scale, n = sc.length, bars = d.prog.length * 2, bass = [], lead = [], harm = [], motifs = [], m, s, b;
     function deg(g) { return d.root + sc[((g % n) + n) % n] + 12 * Math.floor(g / n); }
-    for (m = 0; m < 2; m++) {
-      var mo = [], pos = 0;
+    // 3 Melodie-Motive (3. Motiv beginnt in der Mitte der Skala für Kontrast)
+    for (m = 0; m < 3; m++) {
+      var mo = [], pos = m < 2 ? 0 : 4;
       for (s = 0; s < 8; s++) {
         if (s % 2 === 1 && r() < d.rest) { mo.push(null); continue; }
-        pos = Math.max(-2, Math.min(7, pos + Math.floor(r() * 5) - 2)); mo.push(pos);
+        pos = Math.max(-2, Math.min(9, pos + Math.floor(r() * 5) - 2)); mo.push(pos);
       }
       motifs.push(mo);
     }
     for (b = 0; b < bars; b++) {
-      var cd = d.prog[b % d.prog.length], mo2 = motifs[(b % 4 < 2) ? b % 2 : (b + (r() < 0.3 ? 1 : 0)) % 2];
+      var cd = d.prog[b % d.prog.length];
+      var mo2 = motifs[(b % 4 < 2) ? b % 2 : (b + (r() < 0.3 ? 1 : 0)) % 2];
+      var mo3 = motifs[2];
       for (s = 0; s < 8; s++) {
-        bass.push(s === 0 || s === 2 || s === 6 ? deg(cd) - 12 : (s === 4 ? deg(cd + 2) - 12 : null));
-        lead.push(mo2[s] === null ? null : deg(cd + mo2[s]) + 12);
+        // Arpeggierter Bass: Grundton, Terz, Quinte, Oktave
+        var bassNote = null;
+        if (s === 0) bassNote = deg(cd) - 12;
+        else if (s === 2) bassNote = deg(cd + 2) - 12;
+        else if (s === 4) bassNote = deg(cd + 4) - 12;
+        else if (s === 6) bassNote = deg(cd) - 24;
+        bass.push(bassNote);
+        var ln = mo2[s] === null ? null : deg(cd + mo2[s]) + 12;
+        lead.push(ln);
+        // Gegenstimme: 2 Skalenstufen tiefer als die Melodie
+        var hn = null;
+        if (ln !== null && mo3[s] !== null) hn = deg(cd + mo2[s] - 2) + 12;
+        harm.push(hn);
       }
     }
-    return { d: d, bass: bass, lead: lead, len: bars * 8, spb: 60 / d.bpm / 2 };
+    return { d: d, bass: bass, lead: lead, harm: harm, len: bars * 8, spb: 60 / d.bpm / 2 };
   }
   function playStep(i, t) {
     var p = pat, d = p.d, k = i % 8;
-    if (p.bass[i] != null) tone(freq(p.bass[i]), t, p.spb * 1.8, d.bassWave, 0.55);
-    if (p.lead[i] != null) tone(freq(p.lead[i]), t, p.spb * 1.5, d.leadWave, 0.2);
+    var bassLen = k % 4 === 0 ? p.spb * 1.9 : p.spb * 0.85;
+    if (p.bass[i] != null) tone(freq(p.bass[i]), t, bassLen, d.bassWave, k % 4 === 0 ? 0.52 : 0.35);
+    if (p.lead[i] != null) tone(freq(p.lead[i]), t, p.spb * 1.35, d.leadWave, 0.2);
+    if (p.harm && p.harm[i] != null) tone(freq(p.harm[i]), t, p.spb * 1.3, d.leadWave, d.harmony || 0.09);
     if (d.drums) {
       if (k === 0 || k === 4) slide2(t);
-      if (k === 2 || k === 6) noise(t, 0.08, 0.35, 1800);
-      if (k % 2 === 1) noise(t, 0.03, 0.12, 7000);
+      if (k === 2 || k === 6) noise(t, 0.08, 0.3, 1800);
+      if (k % 2 === 1) noise(t, 0.025, 0.1, 7000);
+      // Synkope für mehr Energie
+      if (k === 3 || k === 7) noise(t, 0.035, 0.12, 2800);
     }
   }
   function slide2(t) { // Bassdrum

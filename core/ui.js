@@ -1,6 +1,6 @@
 // DOM-Oberfläche: HUD, Begleiter-Slots, Menüs, Banner, Stumm-Knopf, Vollbild, Export/Import-Hilfen.
 MB.UI = (function () {
-  var els = {}, lastHud = '', bannerT = null;
+  var els = {}, lastHud = '', bannerT = null, slotAnimId = null, slotAnimT = 0;
   function $(id) { return document.getElementById(id); }
 
   function init(o) {
@@ -37,6 +37,19 @@ MB.UI = (function () {
     els.screen.classList.add('show'); setInGame(false); setMap(false); MB.Controls.reset();
   }
   function hideScreen() { els.screen.classList.remove('show'); }
+  function startSlotAnim() {
+    if (slotAnimId) return;
+    function tick() {
+      slotAnimT += 0.016;
+      els.slots.forEach(function (el) {
+        var cv = el.querySelector('canvas'), id = el.dataset.creatureId;
+        if (cv && id && MB.Renderer && MB.Renderer.drawCreatureForSlot) MB.Renderer.drawCreatureForSlot(id, cv, slotAnimT);
+      });
+      slotAnimId = requestAnimationFrame(tick);
+    }
+    slotAnimId = requestAnimationFrame(tick);
+  }
+
   // Begleiter-Slots: erst sichtbar, wenn ein Begleiter im Team ist (oder showLockedSlots)
   function updateSlots() {
     var team = MB.Save.data.team, any = team.some(Boolean);
@@ -44,9 +57,22 @@ MB.UI = (function () {
     els.slots.forEach(function (el, i) {
       var c = team[i] ? MB.data.creatures[team[i]] : null;
       el.classList.toggle('locked', !c);
-      el.textContent = c ? (c.short || c.name.charAt(0)) : '';
+      el.dataset.creatureId = c ? c.id : '';
       el.style.background = c ? c.color : ''; el.style.color = c ? '#222' : '';
+      var cv = el.querySelector('canvas');
+      if (c) {
+        if (!cv) {
+          cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
+          cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none;';
+          el.textContent = ''; el.appendChild(cv);
+        }
+        if (MB.Renderer && MB.Renderer.drawCreatureForSlot) MB.Renderer.drawCreatureForSlot(c.id, cv, slotAnimT);
+      } else {
+        if (cv) cv.remove();
+        el.textContent = '';
+      }
     });
+    if (any) startSlotAnim();
   }
   function banner(text) {
     els.banner.textContent = text; els.banner.classList.add('show');

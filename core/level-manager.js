@@ -13,8 +13,21 @@ MB.LevelManager = (function () {
     if (!SV.world.levelSeeds) SV.world.levelSeeds = {};
     if (!SV.world.levelSeeds[def.id]) { SV.world.levelSeeds[def.id] = (Date.now() & 0xFFFFFF) ^ (Math.random() * 0xFFFFFF | 0); MB.Save.save(); }
     var rng = seededRng(SV.world.levelSeeds[def.id]);
-    var pool = def.chunks.slice(), n = def.chunkCount || pool.length, selected = [];
-    for (var i = 0; i < n && pool.length; i++) { var j = pool.length - 1 - Math.floor(rng() * pool.length); selected.push(pool.splice(j, 1)[0]); }
+    var selected = [];
+    // Unterstützt zwei Formate:
+    // 1. Verschachtelt [[varA, varB, ...], [varA2, ...]] -> pro Slot eine Variante wählen
+    // 2. Flach [ck1, ck2, ...] mit chunkCount -> wie bisher
+    var chunks = def.chunks;
+    if (chunks.length > 0 && Array.isArray(chunks[0])) {
+      // Verschachteltes Format: Slot-Gruppen
+      chunks.forEach(function (group) {
+        var pick = group[Math.floor(rng() * group.length)];
+        selected.push(pick);
+      });
+    } else {
+      var pool = chunks.slice(), n = def.chunkCount || pool.length;
+      for (var i = 0; i < n && pool.length; i++) { var j = Math.floor(rng() * pool.length); selected.push(pool.splice(j, 1)[0]); }
+    }
     var out = { solids: [], cracked: [], oneways: [], items: [], enemies: [], spikes: [], checkpoints: [], movers: [] };
     var totalW = 0;
     selected.forEach(function (ck) {
@@ -23,7 +36,7 @@ MB.LevelManager = (function () {
       out.cracked = out.cracked.concat((ck.cracked || []).map(function (r) { return [r[0]+ox,r[1],r[2],r[3]]; }));
       out.oneways = out.oneways.concat((ck.oneways || []).map(function (r) { return [r[0]+ox,r[1],r[2],r[3]]; }));
       out.items = out.items.concat((ck.items || []).map(function (s) { var c=s.slice(); c[1]=(c[1]||0)+ox; return c; }));
-      out.enemies = out.enemies.concat((ck.enemies || []).map(function (e) { return [e[0],e[1]+ox,e[2]]; }));
+      out.enemies = out.enemies.concat((ck.enemies || []).map(function (e) { return [e[0],e[1]+ox,e[2],e[3]||null]; }));
       out.spikes = out.spikes.concat((ck.spikes || []).map(function (s) { return [s[0]+ox,s[1],s[2]]; }));
       out.checkpoints = out.checkpoints.concat((ck.checkpoints || []).map(function (c) { return [c[0]+ox,c[1]]; }));
       out.movers = out.movers.concat((ck.movers || []).map(function (m) { return Object.assign({},m,{x:(m.x||0)+ox}); }));

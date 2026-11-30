@@ -174,7 +174,13 @@ MB.Game = (function () {
       if (Col.overlap(player, level.spikes[s]) && MB.Player.hurt(player, player.x + player.w / 2 + (player.facing > 0 ? 40 : -40))) { if (player.hp <= 0) die(); break; }
     }
     var cpDelay = C.checkpointDelay || 60;
-    level.checkpoints.forEach(function (c) { if (!c.active && stats.time >= cpDelay && stats.time - (level.lastCpTime || 0) >= cpDelay && Math.abs(player.x + player.w / 2 - (c.x + 16)) < 24) { c.active = true; level.checkpoint = c; level.lastCpTime = stats.time; A.sfx('check'); } });
+    level.checkpoints.forEach(function (c) {
+      if (!c.active && stats.time >= cpDelay && stats.time - (level.lastCpTime || 0) >= cpDelay) {
+        var nearX = Math.abs(player.x + player.w / 2 - (c.x + 16)) < 36;
+        var nearY = player.y + player.h > c.y - 56 && player.y < c.y + 20;
+        if (nearX && nearY) { c.active = true; level.checkpoint = c; level.lastCpTime = stats.time; A.sfx('check'); }
+      }
+    });
     if (!player.dead && player.y > level.pxH + C.fallMargin) { fall(); return; }
     if (player.hp <= 0 && !player.dead) { die(); return; }
     if (level.goal && Col.overlap(player, level.goal.hit)) { complete(); return; }
@@ -185,7 +191,7 @@ MB.Game = (function () {
   function loop(ts) {
     requestAnimationFrame(loop);
     var dt = Math.min(0.1, (ts - lastTs) / 1000 || 0); lastTs = ts;
-    if (state === 'playing' && !MB.UI.isPortrait()) {
+    if (state === 'playing') {
       acc += dt; var n = 0;
       while (acc >= C.fixedStep && n < 5) { step(C.fixedStep); acc -= C.fixedStep; n++; if (state !== 'playing') break; }
       if (n >= 5) acc = 0;

@@ -15,7 +15,7 @@ MB.Controls = (function () {
     var dp = el.closest('#dpad');
     if (dp) {
       var r = dp.getBoundingClientRect(), dx = (x - (r.left + r.width / 2)) / (r.width / 2), dy = (y - (r.top + r.height / 2)) / (r.height / 2), out = [];
-      if (dx < -0.2) out.push('left'); else if (dx > 0.2) out.push('right');
+      if (dx < 0) out.push('left'); else if (dx > 0) out.push('right');
       if (dy < -0.4 && dpadUpJumps()) out.push('jump');
       return out;
     }
