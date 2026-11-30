@@ -9,7 +9,7 @@ MB.Save = (function () {
 
   function defaults() {
     return {
-      version: 2,
+      version: 3,
       unlockedLevels: [MB.config.progression.startLevel],
       unlockedBiomes: ['grassland'],
       creatures: [],                  // gefundene Begleiter (IDs)
@@ -33,7 +33,7 @@ MB.Save = (function () {
   var api = {
     load: async function () {
       data = defaults();
-      try { var raw = await store.load(KEY); if (raw) merge(data, raw); } catch (e) { console.warn('Save laden fehlgeschlagen', e); }
+      try { var raw = await store.load(KEY); if (raw) { var oldVer = raw.version || 1; merge(data, raw); if (oldVer < 3) data.settings = defaults().settings; } } catch (e) { console.warn('Save laden fehlgeschlagen', e); }
       return data;
     },
     save: function () { try { return store.save(KEY, data); } catch (e) { return false; } },   // sofort bei jeder Änderung
