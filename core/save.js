@@ -17,7 +17,7 @@ MB.Save = (function () {
       materials: { coins: 0 },
       abilities: [],                  // freigeschaltete Fähigkeiten
       upgrades: { maxHp: 0 },         // dauerhafte Upgrades
-      settings: { music: true, musicVol: 50, sfxVol: 50, dpadSize: 40, dpadX: 3, dpadY: 4, btnSize: 20, alpha: 45, dpadUp: true },
+      settings: { music: true, musicVol: 10, sfxVol: 15, dpadSize: 50, dpadX: 0, dpadY: 0, btnSize: 20, alpha: 10, dpadUp: true },
       world: { currentLevel: MB.config.progression.startLevel, currentNode: MB.config.progression.startLevel, revealed: [], levels: {}, levelSeeds: {} }
     };
   }

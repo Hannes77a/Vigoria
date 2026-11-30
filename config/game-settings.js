@@ -2,7 +2,7 @@
 MB.config.game = {
   tile: 32,
   fixedStep: 1 / 60,
-  player: { w: 22, h: 30, hp: 3, invulnTime: 1.4 },
+  player: { w: 26, h: 36, hp: 3, invulnTime: 1.4 },
   physics: {
     gravity: 1800,          // px/s²
     maxFall: 900,

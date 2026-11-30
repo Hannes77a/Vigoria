@@ -9,10 +9,12 @@ MB.Game = (function () {
     MB.UI.init({ onPause: pause, onGo: function () { MB.Overworld.enter(); }, onMenu: showTitle, onMute: toggleMute, onOptions: function () { MB.Options.open(state === 'overworld' ? null : showTitle); } });
     MB.Options.init();
     MB.Overworld.init({ onEnter: startLevel });
-    document.addEventListener('visibilitychange', function () { if (document.hidden && state === 'playing') pause(); });
+    var wakeLock = null;
+    function reqWL() { if ('wakeLock' in navigator) navigator.wakeLock.request('screen').then(function (w) { wakeLock = w; }).catch(function () {}); }
+    document.addEventListener('visibilitychange', function () { if (document.hidden && state === 'playing') pause(); if (!document.hidden) reqWL(); });
     window.addEventListener('pagehide', function () { S.save(); });
-    var _fsDone = false;
-    ['click', 'touchend', 'pointerup', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function () { A.unlock(); if (!_fsDone) { _fsDone = true; MB.UI.goFullscreen(); } }, { passive: true }); });
+    reqWL();
+    ['click', 'touchend', 'pointerup', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function () { A.unlock(); if (!document.fullscreenElement) MB.UI.goFullscreen(); }, { passive: true }); });
     S.load().then(function () { MB.Options.apply(); return MB.LevelManager.loadAll(); }).then(function () { return MB.Packs.load(); }).then(showTitle);
     requestAnimationFrame(loop);
   }
@@ -176,9 +178,8 @@ MB.Game = (function () {
     var cpDelay = C.checkpointDelay || 60;
     level.checkpoints.forEach(function (c) {
       if (!c.active && stats.time >= cpDelay && stats.time - (level.lastCpTime || 0) >= cpDelay) {
-        var nearX = Math.abs(player.x + player.w / 2 - (c.x + 16)) < 36;
-        var nearY = player.y + player.h > c.y - 56 && player.y < c.y + 20;
-        if (nearX && nearY) { c.active = true; level.checkpoint = c; level.lastCpTime = stats.time; A.sfx('check'); }
+        var nearX = Math.abs(player.x + player.w / 2 - (c.x + 16)) < 48;
+        if (nearX) { c.active = true; level.checkpoint = c; level.lastCpTime = stats.time; A.sfx('check'); }
       }
     });
     if (!player.dead && player.y > level.pxH + C.fallMargin) { fall(); return; }

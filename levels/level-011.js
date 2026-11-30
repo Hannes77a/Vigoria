@@ -1,5 +1,5 @@
-// level-011 – Hochplateau. Geheimweg: Felswände erfordern Doppelsprung.
-// Chunk-basiert: 3 Slots à 2 Varianten. Boden bei Reihe 14. Herzaufrüstung.
+// level-011 – Hochplateau. Boden bei Reihe 14. Herzaufrüstung.
+// Chunk-basiert: 3 Slots à 2 Varianten.
 MB.registerLevel({
   id: 'level-011', name: 'Hochplateau', biome: 'grassland_dry', music: 'dry',
   height: 20, start: { x: 2, y: 11 },
@@ -7,53 +7,57 @@ MB.registerLevel({
   chunks: [
     // ============ SLOT 1 ============
     [
-      // Slot-1-A: Plateau mit Felssäulen
+      // Slot-1-A: Plateau-Aufstieg (Bogen nach oben und zurück)
       {
         width: 70,
         solids: [
           [0,14,70,6],
-          [4,5,3,9],[12,14,8,6],[20,5,3,9],[28,14,8,6],[36,5,3,9],
-          [44,14,8,6],[52,5,3,9],[60,14,8,6]
+          [5,12,5,1],[14,10,5,1],[23,8,5,1],[32,7,6,1],
+          [42,9,5,1],[51,11,5,1],[61,13,7,1]
         ],
+        movers: [{x:28,y:9,w:3,dx:3,dy:0,period:3.5}],
+        spikes: [[10,13,2],[19,13,2]],
         items: [
-          ["coin",4,4,3],["coin",14,10,4],["coin",20,4,3],["coin",30,10,3],
-          ["gem",36,4],["coin",36,4,3],["coin",46,10,3],["coin",52,4,3],["coin",62,10,3]
+          ["coin",2,13,3],["coin",6,11,4],["coin",15,9,4],["coin",24,7,4],
+          ["gem",35,6],["heart",37,6],["coin",43,8,4],["coin",52,10,4],["coin",62,12,4]
         ],
-        enemies: [["walker",14,13],["walker",30,13],["walker",46,13]]
+        enemies: [["walker",9,13],["flyer",18,8,{range:3}],["hopper",28,8],["walker",46,13]],
+        checkpoints: [[62,13]]
       },
-      // Slot-1-B: Plateau mit Stufenfelsen
+      // Slot-1-B: Plateaustufen (Reihen 11/9 abwechselnd, erreichbar vom Boden)
       {
         width: 70,
         solids: [
-          [0,14,70,6],[6,10,5,1],[14,8,5,1],[22,10,5,1],[30,8,5,1],
-          [38,10,5,1],[46,8,5,1],[54,10,5,1],[62,8,6,1]
+          [0,14,70,6],[5,11,5,1],[13,9,5,1],[22,11,5,1],[30,9,5,1],
+          [38,11,5,1],[46,9,5,1],[55,11,5,1],[62,9,6,1]
         ],
-        spikes: [[11,13,2],[19,13,2],[27,13,2],[34,13,3],[42,13,2],[50,13,2],[58,13,2]],
+        spikes: [[10,13,2],[18,13,2],[26,13,2],[34,13,2],[42,13,2],[50,13,2]],
         items: [
-          ["coin",2,13,3],["coin",7,9,4],["coin",15,7,4],["coin",23,9,4],
-          ["gem",31,7],["coin",31,7,4],["coin",39,9,4],["coin",47,7,4],["coin",55,9,4],["coin",63,7,4]
+          ["coin",2,13,3],["coin",6,10,4],["coin",14,8,4],["coin",23,10,4],
+          ["gem",31,8],["coin",31,8,4],["coin",39,10,4],["coin",47,8,4],["coin",56,10,4],["coin",63,8,4]
         ],
-        enemies: [["hopper",13,13],["hopper",21,13],["hopper",35,13],["hopper",43,13],["hopper",56,13]]
+        enemies: [["hopper",12,13],["hopper",20,13],["flyer",28,8,{range:3}],["hopper",36,13],["hopper",44,13]],
+        checkpoints: [[62,13]]
       }
     ],
     // ============ SLOT 2 ============
     [
-      // Slot-2-A: Felsspalten-Sprünge
+      // Slot-2-A: Felsspalten-Sprünge (Bodensegmente mit Lücken, Einwege als Bonuspfad)
       {
         width: 72,
         solids: [
           [0,14,8,6],[12,14,8,6],[24,14,8,6],[36,14,8,6],[48,14,8,6],[60,14,10,6],
-          [8,11,4,1],[20,9,4,1],[32,11,4,1],[44,9,4,1],[56,11,4,1]
+          [8,11,4,1],[20,11,4,1],[32,11,4,1],[44,11,4,1],[56,11,4,1]
         ],
         movers: [{x:10,y:12,w:3,dx:0,dy:-3,period:2.0},{x:38,y:11,w:3,dx:3,dy:0,period:3.0}],
         items: [
-          ["coin",1,13,4],["coin",9,10,2],["coin",21,8,2],["coin",33,10,2],
-          ["gem",35,10],["coin",45,8,2],["coin",57,10,2],["coin",61,13,5]
+          ["coin",1,13,4],["coin",9,10,2],["coin",21,10,2],["coin",33,10,2],
+          ["gem",35,10],["coin",45,10,2],["coin",57,10,2],["coin",61,13,5]
         ],
         enemies: [["hopper",14,13],["walker",26,13],["hopper",38,13],["walker",50,13]],
         checkpoints: [[60,13]]
       },
-      // Slot-2-B: Kletter-Wanderung
+      // Slot-2-B: Kletter-Wanderung (Reihen 11→9→7 mit je 2-Tile-Abstand)
       {
         width: 72,
         solids: [
@@ -71,32 +75,34 @@ MB.registerLevel({
     ],
     // ============ SLOT 3 (enthält heartup) ============
     [
-      // Slot-3-A: Hochplateau-Finale mit Herzaufrüstung
+      // Slot-3-A: Hochplateau-Finale (Reihen 11/9 abwechselnd, mit Herzaufrüstung)
       {
         width: 68,
         solids: [
-          [0,14,68,6],[6,10,5,1],[14,8,5,1],[22,10,5,1],[30,8,5,1],
-          [38,10,5,1],[46,8,5,1],[54,10,6,1]
+          [0,14,68,6],[5,11,5,1],[13,9,5,1],[21,11,5,1],[29,9,5,1],
+          [37,11,5,1],[45,9,5,1],[54,11,6,1]
         ],
         movers: [{x:17,y:11,w:3,dx:0,dy:3,period:3.0},{x:42,y:10,w:3,dx:5,dy:0,period:4.0}],
         items: [
-          ["coin",2,13,3],["coin",7,9,4],["coin",15,7,4],["coin",23,9,4],
-          ["gem",25,7],["coin",31,7,4],["heartup",39,9],["coin",47,7,4],["coin",55,9,4]
+          ["coin",2,13,3],["coin",6,10,4],["coin",14,8,4],["coin",22,10,4],
+          ["gem",25,8],["coin",30,8,4],["heartup",38,10],["coin",46,8,4],["coin",55,10,4]
         ],
         enemies: [["walker",11,13],["hopper",20,13],["flyer",28,8,{range:4}],["walker",44,13],["hopper",56,13]]
       },
-      // Slot-3-B: Felswüste mit Herzaufrüstung
+      // Slot-3-B: Felswüste (Bogen nach oben und zurück, mit Herzaufrüstung)
       {
         width: 68,
         solids: [
-          [0,14,68,6],[4,5,3,9],[12,14,8,6],[20,5,3,9],[28,14,8,6],
-          [36,5,3,9],[44,14,8,6],[52,5,3,9],[60,14,8,6]
+          [0,14,68,6],
+          [4,12,5,1],[12,10,5,1],[21,8,5,1],[30,7,6,1],
+          [40,9,5,1],[49,11,5,1],[58,13,8,1]
         ],
+        spikes: [[9,13,2],[17,13,2]],
         items: [
-          ["coin",4,4,3],["coin",14,10,4],["coin",20,4,3],["coin",30,10,3],
-          ["gem",36,4],["coin",36,4,3],["heartup",46,10],["coin",52,4,3],["coin",62,10,3]
+          ["coin",2,13,3],["coin",5,11,4],["coin",13,9,4],["coin",22,7,4],
+          ["gem",33,6],["heartup",35,6],["coin",41,8,4],["coin",50,10,4],["coin",59,12,4]
         ],
-        enemies: [["walker",14,13],["walker",30,13],["hopper",48,13]]
+        enemies: [["walker",8,13],["flyer",16,8,{range:3}],["hopper",26,13],["walker",44,13]]
       }
     ]
   ]

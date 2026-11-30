@@ -1,7 +1,7 @@
 // Optionen: Musik, Lautstärke, Steuerung (Größe, Position, Transparenz), Level-Pakete. Wirkt sofort, gespeichert im Spielstand.
 MB.Options = (function () {
   var S = MB.Save, A = MB.Audio, back = null, el = null;
-  var DEF = { music: true, musicVol: 50, sfxVol: 50, dpadSize: 40, dpadX: 3, dpadY: 4, btnSize: 20, alpha: 45, dpadUp: true };
+  var DEF = { music: true, musicVol: 10, sfxVol: 15, dpadSize: 50, dpadX: 0, dpadY: 0, btnSize: 20, alpha: 10, dpadUp: true };
   var FIELDS = [['opt-musicvol', 'musicVol'], ['opt-sfxvol', 'sfxVol'], ['opt-dpad-size', 'dpadSize'], ['opt-dpad-x', 'dpadX'], ['opt-dpad-y', 'dpadY'], ['opt-btn-size', 'btnSize'], ['opt-alpha', 'alpha']];
   function $(id) { return document.getElementById(id); }
   function st() { var s = S.data.settings; Object.keys(DEF).forEach(function (k) { if (s[k] === undefined) s[k] = DEF[k]; }); return s; }

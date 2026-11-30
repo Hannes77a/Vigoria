@@ -1,6 +1,6 @@
 :root {
   /* Werden von den Optionen gesetzt (core/options.js) */
-  --dpad: 40vh; --dpad-x: 3vw; --dpad-y: 4vh; --btn: 20vh; --alpha: .45;
+  --dpad: 50vh; --dpad-x: 0vw; --dpad-y: 0vh; --btn: 20vh; --alpha: .10;
   --rx: calc(3vw + env(safe-area-inset-right, 0px));
   --by: calc(var(--dpad-y) + env(safe-area-inset-bottom, 0px));
   --edgeR: max(3vw, env(safe-area-inset-right));
@@ -38,18 +38,20 @@ body.opts #controls { z-index: 7; }
 #dpad {
   position: absolute; left: calc(var(--dpad-x) + env(safe-area-inset-left, 0px)); bottom: var(--by);
   width: var(--dpad); height: var(--dpad); pointer-events: auto; touch-action: none;
+  border-radius: 50%; overflow: hidden;
 }
 #dpad .arm {
-  position: absolute; background: rgba(20,30,50,var(--alpha)); border: 2px solid rgba(255,255,255,calc(var(--alpha) + .2));
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(20,30,50,var(--alpha)); border: none;
 }
-#dpad .a-u { left: 33.3%; top: 0; width: 33.4%; height: 36%; border-radius: 14px 14px 0 0; }
-#dpad .a-d { left: 33.3%; bottom: 0; width: 33.4%; height: 36%; border-radius: 0 0 14px 14px; }
-#dpad .a-l { left: 0; top: 33.3%; width: 36%; height: 33.4%; border-radius: 14px 0 0 14px; }
-#dpad .a-r { right: 0; top: 33.3%; width: 36%; height: 33.4%; border-radius: 0 14px 14px 0; }
-#dpad .a-c { left: 33.3%; top: 33.3%; width: 33.4%; height: 33.4%; border: 0; }
+#dpad .a-u { clip-path: polygon(0% 0%, 100% 0%, 50% 50%); }
+#dpad .a-d { clip-path: polygon(0% 100%, 100% 100%, 50% 50%); }
+#dpad .a-l { clip-path: polygon(0% 0%, 50% 50%, 0% 100%); }
+#dpad .a-r { clip-path: polygon(100% 0%, 50% 50%, 100% 100%); }
+#dpad .a-c { display: none; }
 #dpad.dl .a-l, #dpad.dr .a-r, #dpad.du .a-u { background: rgba(255,255,255,calc(var(--alpha) + .15)); }
-#dpad .g { position: absolute; color: rgba(255,255,255,calc(var(--alpha) + .35)); font-size: calc(var(--dpad) * .13); pointer-events: none; transform: translate(-50%, -50%); }
-#dpad .g-u { left: 50%; top: 16%; } #dpad .g-d { left: 50%; top: 84%; } #dpad .g-l { left: 16%; top: 50%; } #dpad .g-r { left: 84%; top: 50%; }
+#dpad .g { position: absolute; color: rgba(255,255,255,.8); font-size: calc(var(--dpad) * .14); pointer-events: none; transform: translate(-50%, -50%); }
+#dpad .g-u { left: 50%; top: 17%; } #dpad .g-d { left: 50%; top: 83%; } #dpad .g-l { left: 17%; top: 50%; } #dpad .g-r { left: 83%; top: 50%; }
 
 .btn {
   position: absolute; pointer-events: auto; width: var(--btn); height: var(--btn); border-radius: 50%; touch-action: none;

@@ -65,20 +65,20 @@ MB.registerLevel({
         enemies: [["hopper",18,13],["flyer",32,10,{range:3}],["hopper",46,13],["walker",62,13]],
         checkpoints: [[68,13]]
       },
-      // Slot-2-B: Waldlichtung mit Stacheln
+      // Slot-2-B: Waldlichtung mit Stacheln (Reihen 11/9 abwechselnd, alle Sprünge erreichbar)
       {
         width: 76,
         solids: [
-          [0,14,76,6],[7,11,5,1],[16,9,5,1],[26,11,5,1],
-          [36,8,6,1],[46,11,5,1],[56,9,6,1],[65,11,7,1]
+          [0,14,76,6],[7,11,5,1],[15,9,5,1],[23,11,5,1],[31,9,5,1],
+          [40,11,5,1],[49,9,5,1],[58,11,8,1]
         ],
-        spikes: [[13,13,2],[23,13,2],[33,13,3],[43,13,2]],
+        spikes: [[13,13,2],[21,13,2],[35,13,2],[46,13,2]],
         items: [
-          ["coin",2,13,4],["coin",8,10,4],["coin",17,8,4],["coin",27,10,4],
-          ["gem",38,7],["coin",37,7,4],["heart",40,7],["coin",47,10,4],
-          ["coin",57,8,4],["coin",66,10,4]
+          ["coin",2,13,4],["coin",8,10,4],["coin",16,8,4],["coin",24,10,4],
+          ["gem",33,8],["coin",32,8,4],["heart",35,8],["coin",42,10,4],
+          ["coin",50,8,4],["coin",61,10,4]
         ],
-        enemies: [["flyer",10,9,{range:3}],["walker",20,13],["flyer",30,8,{range:4}],["hopper",50,13],["flyer",60,9,{range:3}]],
+        enemies: [["flyer",10,9,{range:3}],["walker",18,13],["flyer",28,7,{range:4}],["hopper",45,13],["flyer",55,8,{range:3}]],
         checkpoints: [[68,13]]
       }
     ],

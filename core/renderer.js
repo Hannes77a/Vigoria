@@ -142,13 +142,13 @@ MB.Renderer = (function () {
     if (p.invuln > 0 && !p.dead && Math.floor(t * 14) % 2 === 0) return;
     var c = G.player, x = R(p.x - camX), y = R(p.y - camY), f = p.facing;
     var moving = Math.abs(p.vx) > 20 && p.onGround, st = moving ? Math.floor(t * 12) % 2 : 0;
-    if (p.gliding) { rect('#fff3d6', x - 8, y + 6, 8, 3); rect('#fff3d6', x + 22, y + 6, 8, 3); }
-    if (p.dashT > 0) rect('rgba(255,255,255,.4)', x - f * 16, y + 6, 16, 16);
-    rect(c.pants, x + 4, y + 21, 6, 9 - (moving && st ? 3 : 0)); rect(c.pants, x + 12, y + 21, 6, 9 - (moving && !st ? 3 : 0));
-    rect(c.body, x + 2, y + 11, 18, 11);
-    rect(c.head, x + 3, y, 16, 12); rect(c.hair, x + 3, y, 16, 4); rect(c.hair, f > 0 ? x + 3 : x + 14, y + 3, 5, 6);
-    rect(c.eye, x + (f > 0 ? 13 : 6), y + 5, 3, 4);
-    if (p.dead) rect(c.eye, x + (f > 0 ? 13 : 6), y + 8, 3, 1);
+    if (p.gliding) { rect('#fff3d6', x - 10, y + 7, 10, 4); rect('#fff3d6', x + 26, y + 7, 10, 4); }
+    if (p.dashT > 0) rect('rgba(255,255,255,.4)', x - f * 19, y + 7, 19, 19);
+    rect(c.pants, x + 4, y + 26, 7, 10 - (moving && st ? 4 : 0)); rect(c.pants, x + 15, y + 26, 7, 10 - (moving && !st ? 4 : 0));
+    rect(c.body, x + 2, y + 13, 22, 13);
+    rect(c.head, x + 3, y, 20, 14); rect(c.hair, x + 3, y, 20, 5); rect(c.hair, f > 0 ? x + 3 : x + 17, y + 4, 6, 7);
+    rect(c.eye, x + (f > 0 ? 16 : 7), y + 6, 3, 5);
+    if (p.dead) rect(c.eye, x + (f > 0 ? 16 : 7), y + 10, 3, 1);
   }
   function draw(s) {
     var lv = s.level; if (!lv) return;

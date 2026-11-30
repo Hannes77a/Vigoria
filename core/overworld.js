@@ -1,7 +1,7 @@
 // Overworld-Karte: Knoten = Level, Kanten = Wege (ggf. durch Fähigkeiten blockiert). Daten: data/world-map.js
 MB.Overworld = (function () {
   var W = MB.data.worldMap, S = MB.Save, R = MB.Renderer, UI = MB.UI;
-  var active = false, onEnter = null, t = 0;
+  var active = false, onEnter = null, t = 0, manualPanTimer = 0;
   var avatar = { x: 0, y: 0, node: null }, route = [], cam = { x: 0, y: 0 }, shake = { edge: null, t: 0 }, decor = null;
 
   function has(a) { return S.data.abilities.indexOf(a) >= 0; }
@@ -40,8 +40,28 @@ MB.Overworld = (function () {
   function init(o) {
     onEnter = o.onEnter;
     var c = document.getElementById('game');
+    var drag = { active: false, moved: false, startVX: 0, startVY: 0, camX0: 0, camY0: 0 };
     c.addEventListener('pointerdown', function (e) {
       if (!active) return;
+      var vp = R.toView(e.clientX, e.clientY);
+      drag.active = true; drag.moved = false;
+      drag.startVX = vp.x; drag.startVY = vp.y;
+      drag.camX0 = cam.x; drag.camY0 = cam.y;
+      c.setPointerCapture(e.pointerId);
+    });
+    c.addEventListener('pointermove', function (e) {
+      if (!active || !drag.active) return;
+      var vp = R.toView(e.clientX, e.clientY), dx = vp.x - drag.startVX, dy = vp.y - drag.startVY;
+      if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+      drag.moved = true; manualPanTimer = 2.5;
+      var v = R.getView();
+      cam.x = clampC(drag.camX0 - dx, W.width, v.w);
+      cam.y = clampC(drag.camY0 - dy, W.height, v.h);
+    });
+    c.addEventListener('pointerup', function (e) {
+      if (!active || !drag.active) return;
+      drag.active = false;
+      if (drag.moved) return;
       var v = R.toView(e.clientX, e.clientY), wx = v.x + cam.x, wy = v.y + cam.y, best = null, bd = 26;
       Object.keys(W.nodes).forEach(function (id) {
         if (!discovered(id)) return;
@@ -49,6 +69,7 @@ MB.Overworld = (function () {
       });
       if (best) tap(best);
     });
+    c.addEventListener('pointercancel', function () { drag.active = false; });
     window.addEventListener('keydown', function (e) {
       if (!active || route.length) return;
       if (e.code === 'Enter' || e.code === 'Space') { enter(); return; }
@@ -95,7 +116,9 @@ MB.Overworld = (function () {
       } else { avatar.x += dx / d * step; avatar.y += dy / d * step; }
     }
     var v = R.getView(), k = 1 - Math.exp(-6 * dt);
-    cam.x += (clampC(avatar.x - v.w / 2, W.width, v.w) - cam.x) * k; cam.y += (clampC(avatar.y - v.h / 2, W.height, v.h) - cam.y) * k;
+    if (route.length) manualPanTimer = 0;
+    if (manualPanTimer > 0) { manualPanTimer -= dt; }
+    else { cam.x += (clampC(avatar.x - v.w / 2, W.width, v.w) - cam.x) * k; cam.y += (clampC(avatar.y - v.h / 2, W.height, v.h) - cam.y) * k; }
   }
 
   // ---- Zeichnen ----
