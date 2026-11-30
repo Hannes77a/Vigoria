@@ -55,10 +55,20 @@ MB.UI = (function () {
   function isPortrait() { return window.matchMedia('(orientation: portrait) and (pointer: coarse)').matches; }
   function goFullscreen() {
     if (!window.matchMedia('(pointer: coarse)').matches) return;
+    var lockLandscape = function () {
+      return screen.orientation && screen.orientation.lock ? screen.orientation.lock('landscape').catch(function () {}) : Promise.resolve();
+    };
     try {
-      var el = document.documentElement, p = el.requestFullscreen ? el.requestFullscreen() : (el.webkitRequestFullscreen && el.webkitRequestFullscreen());
-      Promise.resolve(p).then(function () { return screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); }).catch(function () {});
+      var el = document.documentElement;
+      var p = el.requestFullscreen ? el.requestFullscreen() : (el.webkitRequestFullscreen ? el.webkitRequestFullscreen() : Promise.resolve());
+      Promise.resolve(p).then(lockLandscape).catch(function () {});
     } catch (e) {}
+    if (screen.orientation && !screen.orientation._vigoriaBound) {
+      screen.orientation._vigoriaBound = true;
+      screen.orientation.addEventListener('change', function () {
+        if (document.fullscreenElement && screen.orientation.type.indexOf('portrait') >= 0) lockLandscape();
+      });
+    }
   }
   function downloadText(name, text) {
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name;

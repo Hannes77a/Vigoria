@@ -1,7 +1,48 @@
 // Lädt levels/*.js (laut level-list.js) und baut aus einer Leveldefinition ein Laufzeit-Level.
 // Tiles: 1 fest | 2 One-Way (nur thematisch, z. B. Wolken/Äste) | 3 brüchig (Rammstoß)
+// Chunked Levels: Wenn def.chunks definiert ist, wird das Level zufällig aus Bauklötzen zusammengesetzt.
+// Jeder Chunk: { width, solids, items, enemies, spikes, checkpoints, movers, cracked, oneways }
+// Schnittstellen müssen kompatibel sein (entryFloor / exitFloor).
 MB.LevelManager = (function () {
   var T = MB.config.game.tile;
+
+  function seededRng(seed) {
+    var s = (seed ^ 0xDEADBEEF) >>> 0;
+    return function () { s = Math.imul(s ^ (s >>> 16), 0x45d9f3b); s = Math.imul(s ^ (s >>> 16), 0x45d9f3b); s = (s ^ (s >>> 16)) >>> 0; return s / 0x100000000; };
+  }
+
+  function assembleChunks(def) {
+    var SV = MB.Save.data;
+    if (!SV.world.levelSeeds) SV.world.levelSeeds = {};
+    if (!SV.world.levelSeeds[def.id]) { SV.world.levelSeeds[def.id] = (Date.now() & 0xFFFFFF) ^ (Math.random() * 0xFFFFFF | 0); MB.Save.save(); }
+    var rng = seededRng(SV.world.levelSeeds[def.id]);
+    var pool = def.chunks.slice();
+    var n = def.chunkCount || pool.length;
+    var selected = [];
+    for (var i = 0; i < n && pool.length; i++) { var j = pool.length - 1 - Math.floor(rng() * pool.length); selected.push(pool.splice(j, 1)[0]); }
+
+    var out = { solids: [], cracked: [], oneways: [], items: [], enemies: [], spikes: [], checkpoints: [], movers: [] };
+    var totalW = 0;
+    selected.forEach(function (ck) {
+      var ox = totalW;
+      var os = function (r) { return [r[0] + ox, r[1], r[2], r[3]]; };
+      var oi = function (s) { var c = s.slice(); c[1] = (c[1] || 0) + ox; return c; };
+      var oe = function (e) { return [e[0], e[1] + ox, e[2]]; };
+      var osp = function (s) { return [s[0] + ox, s[1], s[2]]; };
+      var om = function (m) { return Object.assign({}, m, { x: (m.x || 0) + ox }); };
+      out.solids = out.solids.concat((ck.solids || []).map(os));
+      out.cracked = out.cracked.concat((ck.cracked || []).map(os));
+      out.oneways = out.oneways.concat((ck.oneways || []).map(os));
+      out.items = out.items.concat((ck.items || []).map(oi));
+      out.enemies = out.enemies.concat((ck.enemies || []).map(oe));
+      out.spikes = out.spikes.concat((ck.spikes || []).map(osp));
+      out.checkpoints = out.checkpoints.concat((ck.checkpoints || []).map(function (c) { return [c[0] + ox, c[1]]; }));
+      out.movers = out.movers.concat((ck.movers || []).map(om));
+      totalW += ck.width;
+    });
+    var goalY = def.goal ? def.goal.y : (def.height - 4);
+    return Object.assign({}, def, out, { width: totalW, goal: { x: totalW - 8, y: goalY } });
+  }
 
   function loadScript(src) {
     return new Promise(function (res, rej) {
@@ -31,6 +72,7 @@ MB.LevelManager = (function () {
 
   function build(id) {
     var def = MB.levels[id]; if (!def) return null;
+    if (def.chunks && def.chunks.length > 0) def = assembleChunks(def);
     var w = def.width, h = def.height, grid = new Uint8Array(w * h), SV = MB.Save.data;
     (def.solids || []).forEach(function (r) { fill(grid, w, h, r[0], r[1], r[2], r[3], 1, false); });
     (def.cracked || []).forEach(function (r) { fill(grid, w, h, r[0], r[1], r[2], r[3], 3, false); });
@@ -65,7 +107,8 @@ MB.LevelManager = (function () {
       checkpoints: (def.checkpoints || []).map(function (c) { return { tx: c[0], ty: c[1], x: c[0] * T, y: (c[1] + 1) * T, active: false }; }),
       goal: g ? { tx: g.x, ty: g.y, hit: { x: g.x * T + 8, y: (g.y - 4) * T, w: T - 16, h: 5 * T } } : null,
       spawn: { tx: def.start.x, ty: def.start.y },
-      checkpoint: null
+      checkpoint: null,
+      lastCpTime: 0
     };
   }
   function updateMovers(lv, dt) {

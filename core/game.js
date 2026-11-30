@@ -10,7 +10,8 @@ MB.Game = (function () {
     MB.Overworld.init({ onEnter: startLevel });
     document.addEventListener('visibilitychange', function () { if (document.hidden && state === 'playing') pause(); });
     window.addEventListener('pagehide', function () { S.save(); });
-    ['click', 'touchend', 'pointerup', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function () { A.unlock(); }, { passive: true }); });
+    var _fsDone = false;
+    ['click', 'touchend', 'pointerup', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function () { A.unlock(); if (!_fsDone) { _fsDone = true; MB.UI.goFullscreen(); } }, { passive: true }); });
     S.load().then(function () { A.setMuted(!S.data.settings.music); MB.UI.updateMute(); return MB.LevelManager.loadAll(); }).then(showTitle);
     requestAnimationFrame(loop);
   }
@@ -24,15 +25,15 @@ MB.Game = (function () {
   function levelMusic(lv) { return lv.music || (MB.data.biomes[lv.biome] || {}).music || 'meadow'; }
   function showTitle() {
     var id = currentLevelId();
-    if (!id) { MB.UI.showScreen({ title: 'MONSTERBOUND', text: 'Keine Level gefunden. Bitte levels/level-list.js prüfen.' }); return; }
+    if (!id) { MB.UI.showScreen({ title: 'VIGORIA', text: 'Keine Level gefunden. Bitte levels/level-list.js prüfen.' }); return; }
     state = 'menu'; MB.Overworld.close(); A.play('map');
     S.data.world.currentLevel = id;
     level = MB.LevelManager.build(id); resetRun(); time = 0;
     var b = [{ label: 'Spielen', primary: true, onClick: openMap }];
     if (S.hasProgress()) b.push({ label: 'Neues Spiel', onClick: function () { var r = S.reset(); if (r && r.then) r.then(showTitle); else showTitle(); } });
-    b.push({ label: 'Daten sichern', small: true, onClick: function () { MB.UI.downloadText('monsterbound-spielstand.json', S.exportJSON()); } });
+    b.push({ label: 'Daten sichern', small: true, onClick: function () { MB.UI.downloadText('vigoria-spielstand.json', S.exportJSON()); } });
     b.push({ label: 'Daten laden', small: true, onClick: function () { MB.UI.pickFile(function (txt) { MB.UI.banner(S.importJSON(txt) ? 'Spielstand geladen' : 'Datei ungültig'); showTitle(); }); } });
-    MB.UI.showScreen({ title: 'MONSTERBOUND', text: 'Tippen zum Starten', buttons: b });
+    MB.UI.showScreen({ title: 'VIGORIA', text: 'Tippen zum Starten', buttons: b });
     MB.UI.updateSlots(); MB.UI.updateMute();
   }
   function openMap() {
@@ -158,7 +159,8 @@ MB.Game = (function () {
     for (var s = 0; s < level.spikes.length; s++) {
       if (Col.overlap(player, level.spikes[s]) && MB.Player.hurt(player, player.x + player.w / 2 + (player.facing > 0 ? 40 : -40))) { if (player.hp <= 0) die(); break; }
     }
-    level.checkpoints.forEach(function (c) { if (!c.active && Math.abs(player.x + player.w / 2 - (c.x + 16)) < 24 && Math.abs(player.y + player.h - c.y) < 40) { c.active = true; level.checkpoint = c; A.sfx('check'); } });
+    var cpDelay = C.checkpointDelay || 60;
+    level.checkpoints.forEach(function (c) { if (!c.active && stats.time >= cpDelay && stats.time - (level.lastCpTime || 0) >= cpDelay && Math.abs(player.x + player.w / 2 - (c.x + 16)) < 24) { c.active = true; level.checkpoint = c; level.lastCpTime = stats.time; A.sfx('check'); } });
     if (!player.dead && player.y > level.pxH + C.fallMargin) { fall(); return; }
     if (player.hp <= 0 && !player.dead) { die(); return; }
     if (level.goal && Col.overlap(player, level.goal.hit)) { complete(); return; }

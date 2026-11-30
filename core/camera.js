@@ -4,7 +4,7 @@ MB.Camera = (function () {
   function clampAxis(v, size, view) { return size <= view ? (size - view) / 2 : Math.max(0, Math.min(v, size - view)); }
   function target(p, lv, v) {
     return {
-      x: clampAxis(p.x + p.w / 2 - v.w / 2 + p.facing * G.lookAhead, lv.pxW, v.w),
+      x: clampAxis(p.x + p.w / 2 - v.w * (G.horizontalAnchor || 0.5) + p.facing * G.lookAhead, lv.pxW, v.w),
       y: clampAxis(p.y + p.h / 2 - v.h * G.verticalAnchor, lv.pxH, v.h)
     };
   }

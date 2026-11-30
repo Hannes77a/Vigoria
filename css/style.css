@@ -39,8 +39,8 @@ body.in-game #controls { display: block; }
 }
 .btn.down { background: rgba(255,255,255,.42); transform: scale(.94); }
 #btn-jump  { right: var(--edgeR); bottom: var(--edgeB); width: calc(var(--b) * 1.15); height: calc(var(--b) * 1.15); }
-#btn-right { right: calc(var(--edgeR) + var(--b) * 1.15 + 2.5vw); bottom: var(--edgeB); }
-#btn-left  { right: calc(var(--edgeR) + var(--b) * 2.15 + 4vw);   bottom: var(--edgeB); }
+#btn-right { right: calc(var(--edgeR) + var(--b) * 1.15); bottom: var(--edgeB); }
+#btn-left  { right: calc(var(--edgeR) + var(--b) * 2.15); bottom: var(--edgeB); }
 #slots { position: absolute; left: var(--edge); bottom: var(--edgeB); display: flex; flex-direction: column; gap: 2vh; }
 #slots[hidden] { display: none; }
 .slot { position: relative; width: calc(var(--b) * .85); height: calc(var(--b) * .85); border-radius: 16px; font-weight: 800; }

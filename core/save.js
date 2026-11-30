@@ -18,7 +18,7 @@ MB.Save = (function () {
       abilities: [],                  // freigeschaltete Fähigkeiten
       upgrades: { maxHp: 0 },         // dauerhafte Upgrades
       settings: { music: true },
-      world: { currentLevel: MB.config.progression.startLevel, currentNode: MB.config.progression.startLevel, revealed: [], levels: {} }
+      world: { currentLevel: MB.config.progression.startLevel, currentNode: MB.config.progression.startLevel, revealed: [], levels: {}, levelSeeds: {} }
     };
   }
   function merge(base, src) {

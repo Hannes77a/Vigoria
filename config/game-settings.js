@@ -21,5 +21,6 @@ MB.config.game = {
     glideFall: 85,          // max. Fallgeschwindigkeit beim Gleiten (Fähigkeit glide)
     dashSpeed: 520, dashTime: 0.22   // Fähigkeit dash (Rammstoß)
   },
-  fallMargin: 64            // px unter dem Levelrand, ab denen der Spieler als abgestürzt gilt
+  fallMargin: 64,           // px unter dem Levelrand, ab denen der Spieler als abgestürzt gilt
+  checkpointDelay: 60       // Mindestabstand zwischen Checkpoints in Sekunden (auch 1min nach Start)
 };
