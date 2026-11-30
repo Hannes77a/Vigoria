@@ -1,0 +1,2680 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Monsterbound</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111111">
+<style>
+:root {
+  --b: min(25vh, 20vw, 96px);
+  --edge: max(3vw, env(safe-area-inset-left));
+  --edgeR: max(3vw, env(safe-area-inset-right));
+  --edgeB: max(4vh, env(safe-area-inset-bottom));
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden; background: #111; overscroll-behavior: none;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+
+/* HUD */
+#hud {
+  position: fixed; top: 0; left: 0; right: 0; display: none; justify-content: space-between; align-items: flex-start;
+  padding: max(8px, env(safe-area-inset-top)) var(--edgeR) 0 var(--edge); pointer-events: none;
+  color: #fff; font-weight: 700; font-size: clamp(14px, 4.4vh, 22px); text-shadow: 0 2px 0 rgba(0,0,0,.45);
+}
+body.in-game #hud { display: flex; }
+#hud-left { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+#hud-hearts { color: #ff4d5e; letter-spacing: 2px; }
+#hud-coins { color: #ffd23f; }
+#hud-gems { color: #4de2ff; }
+#hud-level { opacity: .85; }
+#btn-pause {
+  pointer-events: auto; width: 44px; height: 44px; border: 0; border-radius: 12px;
+  background: rgba(0,0,0,.35); color: #fff; font-size: 16px; touch-action: manipulation;
+}
+
+/* Steuerung */
+#controls { position: fixed; inset: 0; display: none; pointer-events: none; }
+body.in-game #controls { display: block; }
+.btn {
+  position: absolute; pointer-events: auto; width: var(--b); height: var(--b); border-radius: 50%;
+  border: 3px solid rgba(255,255,255,.55); background: rgba(20,30,50,.38); color: rgba(255,255,255,.92);
+  display: flex; align-items: center; justify-content: center; font-size: calc(var(--b) * .42);
+}
+.btn.down { background: rgba(255,255,255,.42); transform: scale(.94); }
+#btn-jump  { right: var(--edgeR); bottom: var(--edgeB); width: calc(var(--b) * 1.15); height: calc(var(--b) * 1.15); }
+#btn-right { right: calc(var(--edgeR) + var(--b) * 1.15 + 2.5vw); bottom: var(--edgeB); }
+#btn-left  { right: calc(var(--edgeR) + var(--b) * 2.15 + 4vw);   bottom: var(--edgeB); }
+#slots { position: absolute; left: var(--edge); bottom: var(--edgeB); display: flex; flex-direction: column; gap: 2vh; }
+#slots[hidden] { display: none; }
+.slot { position: relative; width: calc(var(--b) * .85); height: calc(var(--b) * .85); border-radius: 16px; font-weight: 800; }
+.slot.locked { opacity: .35; }
+
+/* Menüs */
+#screen {
+  position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
+  background: rgba(10,20,40,.62); color: #fff; text-align: center; padding: 16px; z-index: 5;
+}
+#screen.show { display: flex; }
+#screen h1 { font-size: clamp(26px, 9vh, 56px); margin: 0 0 .25em; letter-spacing: .08em; text-shadow: 0 4px 0 rgba(0,0,0,.4); }
+#screen p { margin: 0 0 1em; font-size: clamp(14px, 4vh, 20px); opacity: .92; min-height: 1.2em; }
+#screen-buttons { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.menu-btn {
+  font: inherit; font-weight: 700; font-size: clamp(16px, 4.6vh, 22px); color: #fff; padding: .6em 1.4em;
+  border: 3px solid rgba(255,255,255,.7); border-radius: 14px; background: rgba(255,255,255,.12); touch-action: manipulation;
+}
+.menu-btn.primary { background: #e8473c; border-color: #fff; }
+.menu-btn:active { transform: scale(.96); }
+
+/* Querformat erzwingen (nur Touch-Geräte) */
+#rotate { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: #111; color: #fff; z-index: 9; font-size: 20px; text-align: center; padding: 24px; }
+@media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
+
+/* Overworld-Leiste */
+#ow-bar {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: max(10px, env(safe-area-inset-bottom)); display: none;
+  align-items: center; gap: 14px; padding: 8px 12px; border-radius: 16px; background: rgba(15,25,40,.72); color: #fff; z-index: 3;
+  font-weight: 700; font-size: clamp(14px, 4vh, 20px);
+}
+body.in-map #ow-bar { display: flex; }
+#ow-bar.walking { visibility: hidden; }
+.menu-btn.small { font-size: clamp(13px, 3.6vh, 17px); padding: .4em .9em; }
+.menu-btn:disabled { opacity: .5; }
+
+/* Stumm-Knopf + Banner */
+#btn-mute {
+  position: fixed; top: max(8px, env(safe-area-inset-top)); right: calc(var(--edgeR) + 54px); width: 44px; height: 44px; z-index: 6;
+  border: 0; border-radius: 12px; background: rgba(0,0,0,.35); color: #fff; font-size: 18px; touch-action: manipulation;
+}
+#banner {
+  position: fixed; top: 18%; left: 50%; transform: translateX(-50%); display: none; z-index: 7; pointer-events: none;
+  background: rgba(15,25,40,.88); color: #fff; padding: .6em 1.2em; border-radius: 14px; font-weight: 800; font-size: clamp(16px, 5vh, 26px);
+  border: 2px solid #ffd23f;
+}
+#banner.show { display: block; }
+
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<button id="btn-mute" aria-label="Musik an/aus">🔊</button>
+<div id="banner"></div>
+
+<div id="hud">
+  <div id="hud-left"><span id="hud-hearts"></span><span id="hud-coins"></span><span id="hud-gems"></span></div>
+  <div id="hud-level"></div>
+  <button id="btn-pause" aria-label="Pause">❚❚</button>
+</div>
+
+<div id="controls">
+  <!-- Links: Begleiter-Slots (erst sichtbar, wenn Begleiter freigeschaltet sind) -->
+  <div id="slots" hidden>
+    <div class="btn slot" data-act="slot1"></div>
+    <div class="btn slot" data-act="slot2"></div>
+    <div class="btn slot" data-act="slot3"></div>
+  </div>
+  <!-- Rechts: Steuerkreuz -->
+  <div class="btn" id="btn-left" data-act="left">◀</div>
+  <div class="btn" id="btn-right" data-act="right">▶</div>
+  <div class="btn" id="btn-jump" data-act="jump">▲</div>
+</div>
+
+<div id="ow-bar">
+  <button id="ow-menu" class="menu-btn small">Menü</button>
+  <span id="ow-name"></span>
+  <button id="ow-go" class="menu-btn primary">Spielen</button>
+</div>
+
+<div id="screen"><h1 id="screen-title"></h1><p id="screen-text"></p><div id="screen-buttons"></div></div>
+<div id="rotate"><div>Bitte das Gerät quer halten</div></div>
+
+<!-- Reihenfolge: Namespace -> Config -> Daten -> Kern -> Level-Liste -> Start -->
+<script>
+// Globaler Namespace + zentrale Level-Schnittstelle (registerLevel).
+(function () {
+  var MB = (window.MB = window.MB || {});
+  MB.config = MB.config || {};
+  MB.data = MB.data || {};
+  MB.levels = {};      // id -> Leveldefinition (von levels/*.js befüllt)
+  MB.levelList = [];   // Liste der zu ladenden Level (levels/level-list.js)
+  MB.registerLevel = function (def) {
+    if (!def || !def.id) { console.error('registerLevel: Level ohne id'); return; }
+    MB.levels[def.id] = def;
+  };
+})();
+
+</script>
+<script>
+// Spielphysik, Spielergröße, Leben. Hier "Spielgefühl" anpassen.
+MB.config.game = {
+  tile: 32,
+  fixedStep: 1 / 60,
+  player: { w: 22, h: 30, hp: 3, invulnTime: 1.4 },
+  physics: {
+    gravity: 1800,          // px/s²
+    maxFall: 900,
+    jumpVel: -640,          // ~3,5 Tiles Sprunghöhe
+    jumpCutMult: 2.4,       // Extra-Schwerkraft bei losgelassener Sprungtaste (variable Sprunghöhe)
+    coyoteTime: 0.1,
+    jumpBuffer: 0.12,
+    runSpeed: 230,
+    groundAccel: 2200,
+    airAccel: 1500,
+    groundFriction: 2600,
+    airFriction: 500,
+    stompBounce: -430,
+    stompBounceHigh: -600,  // Sprungtaste gehalten
+    doubleJumpVel: -560,    // Fähigkeit double_jump
+    glideFall: 85,          // max. Fallgeschwindigkeit beim Gleiten (Fähigkeit glide)
+    dashSpeed: 520, dashTime: 0.22   // Fähigkeit dash (Rammstoß)
+  },
+  fallMargin: 64            // px unter dem Levelrand, ab denen der Spieler als abgestürzt gilt
+};
+
+</script>
+<script>
+// Darstellung: Sichthöhe, Kamera, Spielerfarben.
+MB.config.graphics = {
+  viewHeight: 360,          // logische Pixelhöhe (wird ganzzahlig hochskaliert)
+  maxDpr: 3,
+  camera: { lerp: 6, lookAhead: 50, verticalAnchor: 0.58 },
+  parallax: { clouds: 0.12, hillsFar: 0.25, hillsNear: 0.5 },
+  player: { body: '#e8473c', head: '#ffd9b3', hair: '#5b3a1e', pants: '#2f5fb8', eye: '#222222' }
+};
+
+</script>
+<script>
+// Tastatur-Belegung (Desktop-Test). Touch-Buttons stehen in index.html (data-act).
+MB.config.controls = {
+  keys: {
+    left: ['KeyA', 'ArrowLeft'],
+    right: ['KeyD', 'ArrowRight'],
+    jump: ['Space', 'KeyW', 'ArrowUp'],
+    slot1: ['Digit1'],
+    slot2: ['Digit2'],
+    slot3: ['Digit3'],
+    pause: ['Escape', 'KeyP']
+  }
+};
+
+</script>
+<script>
+// Fortschritt: Start-Bedingungen und Team-Regeln.
+MB.config.progression = {
+  startLevel: 'level-001',
+  startCompanions: 0,       // Das Spiel beginnt OHNE Begleiter
+  maxTeam: 3,
+  showLockedSlots: false    // false = Slots erst sichtbar, wenn ein Begleiter freigeschaltet ist
+};
+
+</script>
+<script>
+// Allgemeine Begleiter-Regeln (Phase 2+). Kreaturen selbst: data/creatures.js
+MB.config.creatures = {
+  teamSize: 3,
+  baseCooldown: 1.0
+};
+
+</script>
+<script>
+// Lautstärke (0..1). Musik und Effekte werden komplett im Browser erzeugt (keine Audiodateien nötig).
+MB.config.audio = { musicVolume: 0.2, sfxVolume: 0.35 };
+
+</script>
+<script>
+// Biome = Farbpaletten + Musik. Teilbereiche des Anfangsbioms: grassland_wood (Nord), _dry (Ost), _marsh (Süd).
+// Neues Biom: Eintrag ergänzen (gleiche Palette-Schlüssel).
+MB.data.biomes = {
+  grassland: { name: 'Grasland', music: 'meadow', palette: {
+    skyTop: '#3f9cf5', skyBottom: '#bfe8ff', cloud: '#ffffff', hillsFar: '#9bd9b0', hillsNear: '#63bd7f',
+    dirt: '#8a5a34', dirtDark: '#6e4527', grass: '#4cc34a', grassLight: '#86e472', plank: '#c98f4a', plankDark: '#9b6a30', spike: '#d5dbe6' } },
+  grassland_wood: { name: 'Grasland (Waldrand)', music: 'wood', palette: {
+    skyTop: '#2f7fb8', skyBottom: '#a9d8d0', cloud: '#e9f6ee', hillsFar: '#6fae8a', hillsNear: '#3f8a63',
+    dirt: '#6f4a2d', dirtDark: '#573820', grass: '#2f9a4e', grassLight: '#62c274', plank: '#b87f45', plankDark: '#8b5c2c', spike: '#cfd6e0' } },
+  grassland_dry: { name: 'Grasland (Trockenland)', music: 'dry', palette: {
+    skyTop: '#f2a65a', skyBottom: '#ffe7b0', cloud: '#fff6e0', hillsFar: '#e3c77a', hillsNear: '#c9a45a',
+    dirt: '#b5833f', dirtDark: '#8f6428', grass: '#b7c24a', grassLight: '#dbe27a', plank: '#d9a05b', plankDark: '#a8742f', spike: '#e0dccb' } },
+  grassland_marsh: { name: 'Grasland (Moor)', music: 'marsh', palette: {
+    skyTop: '#5f7f9f', skyBottom: '#c3d6cf', cloud: '#dfe8e4', hillsFar: '#7fa59a', hillsNear: '#4f8478',
+    dirt: '#5a4a3a', dirtDark: '#43362a', grass: '#3d8f6f', grassLight: '#6fc09c', plank: '#9f7a4c', plankDark: '#74552f', spike: '#c8d2d6' } }
+};
+
+</script>
+<script>
+// Sammelobjekte. collect: coins | gems | heal | maxhp | creature. persistent = wird im Savegame gemerkt (nicht erneut einsammelbar).
+MB.data.items = {
+  coin:     { color: '#ffd23f', radius: 10, collect: { coins: 1 } },
+  heart:    { color: '#ff4d5e', radius: 12, collect: { heal: 1 } },
+  gem:      { color: '#4de2ff', radius: 12, collect: { gems: 1 }, persistent: true },
+  heartup:  { color: '#ffd23f', radius: 14, collect: { maxhp: 1 }, persistent: true },   // dauerhaft +1 Leben
+  // Begleiter-Belohnungen (eine pro Kreatur in data/creatures.js)
+  c_hoppel:  { color: '#f2c48d', radius: 18, collect: { creature: 'hoppel' },  persistent: true },
+  c_flatter: { color: '#9b8cff', radius: 18, collect: { creature: 'flatter' }, persistent: true },
+  c_brocki:  { color: '#b0793c', radius: 18, collect: { creature: 'brocki' },  persistent: true }
+};
+
+</script>
+<script>
+// Gegnertypen. behavior: 'walk' | 'hop' | 'fly' (siehe core/enemy.js)
+MB.data.enemies = {
+  walker: { behavior: 'walk', w: 26, h: 24, speed: 45, turnAtLedge: true, stompable: true, color: '#9b4dca' },
+  hopper: { behavior: 'hop',  w: 24, h: 24, speed: 60, jump: -430, interval: 1.3, stompable: true, color: '#2fb59a' },
+  flyer:  { behavior: 'fly',  w: 26, h: 20, speed: 60, range: 3, bob: 10, stompable: true, color: '#e8873c' }
+};
+
+</script>
+<script>
+// Begleiter. ability -> data/abilities.js. Neue Kreatur: Eintrag hier + Item "c_<id>" in data/items.js + Level-Belohnung.
+MB.data.creatures = {
+  hoppel:  { id: 'hoppel',  name: 'Hoppel',  short: 'H', color: '#f2c48d', ability: 'double_jump' },
+  flatter: { id: 'flatter', name: 'Flatter', short: 'F', color: '#9b8cff', ability: 'glide' },
+  brocki:  { id: 'brocki',  name: 'Brocki',  short: 'B', color: '#b0793c', ability: 'dash' }
+};
+
+</script>
+<script>
+// Fähigkeiten. activate(ctx, creature) beim Antippen des Slots; hold:true = wirkt, solange der Slot gehalten wird (Logik im Spielerkern).
+// ctx = { player, level, stats }. activate gibt false zurück, wenn nichts passiert (dann kein Cooldown).
+MB.data.abilities = {
+  double_jump: { id: 'double_jump', type: 'movement', cooldown: 0,   activate: function (ctx) { return MB.Player.tryDoubleJump(ctx.player); } },
+  glide:       { id: 'glide',       type: 'movement', cooldown: 0,   hold: true },
+  dash:        { id: 'dash',        type: 'movement', cooldown: 0.8, activate: function (ctx) { return MB.Player.startDash(ctx.player); } }
+};
+
+</script>
+<script>
+// Overworld-Karte des Anfangsbioms. Jeder Knoten = ein Level (Schlüssel = Level-ID). Nicht-linear: Knoten bilden einen Graphen.
+// nodes[id]: name, biome, x, y (Kartenpixel); portal:true = Übergang in ein neues Biom (Level folgen später);
+//            secret/reveal = versteckt, bis Bedingung erfüllt ist.
+// edges: a<->b. requires = Fähigkeiten-IDs (wird dem Spieler NICHT erklärt), obstacle = nur Optik ('rock'|'water'|'vines'|'chasm').
+// Ein Knoten wird sichtbar, sobald ein Nachbar abgeschlossen ist. Man läuft nur über abgeschlossene Knoten weiter.
+//
+// Aufbau: Start in der Mitte, drei Himmelsrichtungen mit je 3 Leveln. Am Ende jeder Richtung wartet ein Begleiter
+// (N: Hoppel, O: Flatter, S: Brocki) und ein Tor zu einem neuen Biom. Die Fähigkeiten öffnen Geheimwege in den anderen Richtungen.
+MB.data.worldMap = {
+  start: 'level-001',
+  width: 1000, height: 720,
+  labels: [{ x: 500, y: 30, text: 'Nord' }, { x: 960, y: 360, text: 'Ost' }, { x: 500, y: 700, text: 'Süd' }],
+  nodes: {
+    'level-001': { name: 'Wiesenpfad',      biome: 'grassland',       x: 500, y: 380 },
+    // Nord
+    'level-002': { name: 'Blumenhang',      biome: 'grassland',       x: 500, y: 290 },
+    'level-003': { name: 'Birkenpfad',      biome: 'grassland_wood',  x: 430, y: 200 },
+    'level-004': { name: 'Hoppels Hügel',   biome: 'grassland_wood',  x: 500, y: 110 },
+    'forest-01': { name: 'Waldtor',         biome: 'forest',          x: 600, y: 60, portal: true },
+    // Ost
+    'level-005': { name: 'Trockenwiese',    biome: 'grassland_dry',   x: 610, y: 380 },
+    'level-006': { name: 'Staubweg',        biome: 'grassland_dry',   x: 720, y: 330 },
+    'level-007': { name: 'Flatters Klippe', biome: 'grassland_dry',   x: 830, y: 390 },
+    'desert-01': { name: 'Wüstentor',       biome: 'desert',          x: 920, y: 470, portal: true },
+    // Süd
+    'level-008': { name: 'Schilfufer',      biome: 'grassland_marsh', x: 500, y: 480 },
+    'level-009': { name: 'Moorpfad',        biome: 'grassland_marsh', x: 430, y: 570 },
+    'level-010': { name: 'Brockis Grotte',  biome: 'grassland_marsh', x: 520, y: 650 },
+    'swamp-01':  { name: 'Sumpftor',        biome: 'swamp',           x: 640, y: 670, portal: true },
+    // Geheimwege (Fähigkeiten aus den anderen Richtungen nötig)
+    'level-011': { name: 'Hochplateau',     biome: 'grassland_dry',   x: 780, y: 200 },
+    'level-012': { name: 'Windschlucht',    biome: 'grassland_wood',  x: 310, y: 620 },
+    'level-013': { name: 'Felsenkammer',    biome: 'grassland_marsh', x: 300, y: 140 },
+    // Geheimes Bonuslevel (erscheint nach Edelstein-Fund in Level 1)
+    'level-014': { name: 'Pilzhain',        biome: 'grassland_wood',  x: 360, y: 440, secret: true, reveal: { level: 'level-001', allGems: true } }
+  },
+  edges: [
+    { a: 'level-001', b: 'level-002' }, { a: 'level-002', b: 'level-003' }, { a: 'level-003', b: 'level-004' }, { a: 'level-004', b: 'forest-01' },
+    { a: 'level-001', b: 'level-005' }, { a: 'level-005', b: 'level-006' }, { a: 'level-006', b: 'level-007' }, { a: 'level-007', b: 'desert-01' },
+    { a: 'level-001', b: 'level-008' }, { a: 'level-008', b: 'level-009' }, { a: 'level-009', b: 'level-010' }, { a: 'level-010', b: 'swamp-01' },
+    { a: 'level-006', b: 'level-011', requires: ['double_jump'], obstacle: 'vines' },
+    { a: 'level-009', b: 'level-012', requires: ['glide'],       obstacle: 'chasm' },
+    { a: 'level-003', b: 'level-013', requires: ['dash'],        obstacle: 'rock' },
+    { a: 'level-001', b: 'level-014' }
+  ]
+};
+
+</script>
+<script>
+// Musik-Stücke (werden aus diesen Parametern erzeugt). Neues Stück: Eintrag ergänzen, in Biom/Level per "music" nutzen.
+// root = MIDI-Grundton, scale = Halbtonschritte, prog = Akkord-Grundstufen pro Takt, seed = Melodie-Zufall, rest = Pausenanteil
+MB.data.music = {
+  map:    { bpm: 92,  root: 60, scale: [0, 2, 4, 7, 9],           prog: [0, 3, 1, 2], seed: 3,  leadWave: 'triangle', bassWave: 'sine',     rest: 0.45, drums: false },
+  meadow: { bpm: 136, root: 62, scale: [0, 2, 4, 5, 7, 9, 11],    prog: [0, 4, 5, 3], seed: 7,  leadWave: 'square',   bassWave: 'triangle', rest: 0.25, drums: true },
+  wood:   { bpm: 116, root: 57, scale: [0, 2, 3, 5, 7, 9, 10],    prog: [0, 5, 3, 4], seed: 21, leadWave: 'square',   bassWave: 'triangle', rest: 0.3,  drums: true },
+  dry:    { bpm: 146, root: 64, scale: [0, 2, 4, 5, 7, 9, 10],    prog: [0, 6, 3, 0], seed: 33, leadWave: 'square',   bassWave: 'triangle', rest: 0.2,  drums: true },
+  marsh:  { bpm: 100, root: 55, scale: [0, 2, 3, 5, 7, 8, 10],    prog: [0, 5, 2, 6], seed: 45, leadWave: 'triangle', bassWave: 'sine',     rest: 0.35, drums: true }
+};
+
+</script>
+<script>
+// Tile-Abfragen + AABB-Überlappung. Gitter: 0 leer, 1 fest, 2 One-Way (nur für thematisch passende Dinge), 3 brüchig.
+MB.Collision = (function () {
+  function solidAt(lv, tx, ty) {
+    if (tx < 0 || tx >= lv.width) return true;       // Levelränder links/rechts sind Wände
+    if (ty < 0 || ty >= lv.height) return false;
+    var v = lv.grid[ty * lv.width + tx]; return v === 1 || v === 3;   // 1 fest, 3 brüchig (Rammstoß)
+  }
+  function onewayAt(lv, tx, ty) {
+    if (tx < 0 || tx >= lv.width || ty < 0 || ty >= lv.height) return false;
+    return lv.grid[ty * lv.width + tx] === 2;
+  }
+  function overlap(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+  return { solidAt: solidAt, onewayAt: onewayAt, overlap: overlap };
+})();
+
+</script>
+<script>
+// Achsenweise Bewegung + Tile-Kollision für jeden Körper {x,y,w,h,vx,vy}.
+MB.Physics = (function () {
+  var T = MB.config.game.tile, Col = MB.Collision;
+  function moveBody(b, dt, lv) {
+    var hit = { left: false, right: false, up: false, down: false };
+    var tx, ty, i, dx = b.vx * dt, dy;
+    if (dx !== 0) {
+      b.x += dx;
+      var top = Math.floor(b.y / T), bot = Math.floor((b.y + b.h - 0.01) / T);
+      if (dx > 0) {
+        tx = Math.floor((b.x + b.w) / T);
+        for (ty = top; ty <= bot; ty++) if (Col.solidAt(lv, tx, ty)) { b.x = tx * T - b.w; b.vx = 0; hit.right = true; break; }
+      } else {
+        tx = Math.floor(b.x / T);
+        for (ty = top; ty <= bot; ty++) if (Col.solidAt(lv, tx, ty)) { b.x = (tx + 1) * T; b.vx = 0; hit.left = true; break; }
+      }
+    }
+    dy = b.vy * dt;
+    var prevBottom = b.y + b.h;
+    b.y += dy;
+    var l = Math.floor(b.x / T), r = Math.floor((b.x + b.w - 0.01) / T);
+    if (dy >= 0) {
+      ty = Math.floor((b.y + b.h) / T);
+      for (i = l; i <= r; i++) {
+        if (Col.solidAt(lv, i, ty) || (Col.onewayAt(lv, i, ty) && prevBottom <= ty * T + 0.01)) {
+          b.y = ty * T - b.h; b.vy = 0; hit.down = true; break;
+        }
+      }
+    } else {
+      ty = Math.floor(b.y / T);
+      for (i = l; i <= r; i++) if (Col.solidAt(lv, i, ty)) { b.y = (ty + 1) * T; b.vy = 0; hit.up = true; break; }
+    }
+    return hit;
+  }
+  return { moveBody: moveBody };
+})();
+
+</script>
+<script>
+// Spielerfigur: Laufen, Springen (Coyote, Buffer, variable Höhe), Begleiter-Fähigkeiten (Doppelsprung, Gleiten, Rammstoß).
+MB.Player = (function () {
+  var cfg = MB.config.game, P = cfg.physics, T = cfg.tile, Col = MB.Collision;
+
+  function create(tx, ty) {
+    var extra = (MB.Save.data.upgrades && MB.Save.data.upgrades.maxHp) || 0, hp = cfg.player.hp + extra;
+    var p = { w: cfg.player.w, h: cfg.player.h, vx: 0, vy: 0, facing: 1, onGround: false, coyote: 0, jumpBuf: 0,
+      hp: hp, maxHp: hp, invuln: 0, stun: 0, standingOn: null, dead: false, prevBottom: 0,
+      airJumps: 1, dashT: 0, dashDir: 1, gliding: false };
+    place(p, tx, ty); return p;
+  }
+  function place(p, tx, ty) {
+    p.x = (tx + 0.5) * T - p.w / 2; p.y = (ty + 1) * T - p.h;
+    p.vx = 0; p.vy = 0; p.standingOn = null; p.prevBottom = p.y + p.h; p.dashT = 0;
+  }
+  function approach(v, t, d) { return v < t ? Math.min(v + d, t) : Math.max(v - d, t); }
+  function sfx(n) { if (MB.Audio) MB.Audio.sfx(n); }
+
+  // Rammstoß zerbricht brüchige Blöcke (Tile 3) direkt vor dem Spieler
+  function breakAhead(p, lv) {
+    var px = p.dashDir > 0 ? p.x + p.w + 10 : p.x - 10, tx = Math.floor(px / T), broke = false;
+    var top = Math.floor(p.y / T), bot = Math.floor((p.y + p.h - 0.01) / T);
+    if (tx < 0 || tx >= lv.width) return;
+    for (var ty = top; ty <= bot; ty++) {
+      if (ty >= 0 && ty < lv.height && lv.grid[ty * lv.width + tx] === 3) { lv.grid[ty * lv.width + tx] = 0; broke = true; }
+    }
+    if (broke) sfx('smash');
+  }
+
+  function update(p, dt, input, lv) {
+    if (p.dead) { p.vy = Math.min(p.vy + P.gravity * dt, P.maxFall); p.y += p.vy * dt; p.x += p.vx * dt; return; }
+    if (p.invuln > 0) p.invuln -= dt;
+    if (p.stun > 0) p.stun -= dt;
+
+    var so = p.standingOn; p.standingOn = null;
+    if (so) { p.x += so.dx; p.y += so.dy; }
+    p.gliding = false;
+
+    var dashing = p.dashT > 0;
+    if (dashing) {
+      p.dashT -= dt; p.vx = p.dashDir * P.dashSpeed; p.vy = 0; breakAhead(p, lv);
+    } else {
+      var ax = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+      if (p.stun <= 0) {
+        if (ax !== 0) {
+          var a = p.onGround ? P.groundAccel : P.airAccel, turn = (p.vx * ax < 0) ? 1.6 : 1;
+          p.vx = approach(p.vx, ax * P.runSpeed, a * turn * dt); p.facing = ax;
+        } else p.vx = approach(p.vx, 0, (p.onGround ? P.groundFriction : P.airFriction) * dt);
+      }
+      p.jumpBuf = input.jumpPressed ? P.jumpBuffer : p.jumpBuf - dt;
+      p.coyote = p.onGround ? P.coyoteTime : p.coyote - dt;
+      if (p.jumpBuf > 0 && p.coyote > 0) { p.vy = P.jumpVel; p.jumpBuf = 0; p.coyote = 0; p.onGround = false; sfx('jump'); }
+      var g = P.gravity; if (p.vy < 0 && !input.jump) g *= P.jumpCutMult;
+      p.vy = Math.min(p.vy + g * dt, P.maxFall);
+      if (input.glide && p.vy > P.glideFall && !p.onGround) { p.vy = P.glideFall; p.gliding = true; }
+    }
+
+    p.prevBottom = p.y + p.h;
+    var vyBefore = p.vy, hit = MB.Physics.moveBody(p, dt, lv);
+    if (dashing && p.dashT <= 0) p.vx = p.dashDir * P.runSpeed * 0.7;
+    p.onGround = hit.down;
+    if (hit.down) p.airJumps = 1;
+
+    if (lv.movers) {
+      for (var i = 0; i < lv.movers.length; i++) {
+        var m = lv.movers[i], overlapX = p.x + p.w > m.x + 2 && p.x < m.x + m.w - 2;
+        if (!overlapX) continue;
+        if (!hit.down && vyBefore >= 0 && p.prevBottom <= m.y + 6 + Math.max(0, m.dy) && p.y + p.h >= m.y) {
+          p.y = m.y - p.h; p.vy = 0; p.onGround = true; p.airJumps = 1; p.standingOn = m; break;
+        }
+        // von unten gegen die Plattform springen: Kopf stoßen
+        if (vyBefore < 0 && p.prevBottom - p.h >= m.y + m.h - 4 && p.y < m.y + m.h && p.y + p.h > m.y) { p.y = m.y + m.h; p.vy = 0; }
+      }
+    }
+  }
+
+  function hurt(p, srcX) {
+    if (p.invuln > 0 || p.dead || p.dashT > 0) return false;
+    p.hp--; p.invuln = cfg.player.invulnTime; p.stun = 0.25;
+    p.vy = -320; p.vx = (p.x + p.w / 2 < srcX ? -1 : 1) * 190; p.onGround = false; p.standingOn = null;
+    sfx('hurt'); return true;
+  }
+  // Fähigkeiten (von data/abilities.js aufgerufen)
+  function tryDoubleJump(p) {
+    if (p.dead || p.onGround || p.coyote > 0 || p.airJumps <= 0 || p.dashT > 0) return false;
+    p.vy = P.doubleJumpVel; p.airJumps--; return true;
+  }
+  function startDash(p) {
+    if (p.dead || p.dashT > 0) return false;
+    p.dashT = P.dashTime; p.dashDir = p.facing; return true;
+  }
+  return { create: create, place: place, update: update, hurt: hurt, tryDoubleJump: tryDoubleJump, startDash: startDash };
+})();
+
+</script>
+<script>
+// Gegner. Verhalten über data/enemies.js -> behavior ('walk' | 'fly'). Neues Verhalten: in "behaviors" ergänzen.
+MB.Enemies = (function () {
+  var cfg = MB.config.game, T = cfg.tile, P = cfg.physics, Col = MB.Collision;
+
+  var behaviors = {
+    walk: function (e, dt, lv) {
+      e.vx = e.dir * e.def.speed;
+      e.vy = Math.min(e.vy + P.gravity * dt, P.maxFall);
+      var hit = MB.Physics.moveBody(e, dt, lv);
+      if (hit.left || hit.right) e.dir *= -1;
+      else if (e.def.turnAtLedge && hit.down) {
+        var ax = e.dir > 0 ? e.x + e.w + 1 : e.x - 1;
+        var tx = Math.floor(ax / T), ty = Math.floor((e.y + e.h + 1) / T);
+        if (!Col.solidAt(lv, tx, ty) && !Col.onewayAt(lv, tx, ty)) e.dir *= -1;
+      }
+    },
+    hop: function (e, dt, lv) {
+      e.vy = Math.min(e.vy + P.gravity * dt, P.maxFall);
+      e.hopT = (e.hopT === undefined ? e.phase : e.hopT) - dt;
+      if (e.grounded && e.hopT <= 0) { e.vy = e.def.jump; e.hopT = e.def.interval; }
+      e.vx = e.grounded ? 0 : e.dir * e.def.speed;
+      var hit = MB.Physics.moveBody(e, dt, lv); e.grounded = hit.down;
+      if (hit.left || hit.right) e.dir *= -1;
+    },
+    fly: function (e, dt) {
+      e.phase += dt * e.def.speed / e.range;
+      var nx = e.x0 + Math.sin(e.phase) * e.range;
+      e.vx = (nx - e.x) / dt; e.x = nx;
+      e.y = e.y0 + Math.sin(e.phase * 2.1) * e.def.bob;
+      e.dir = Math.cos(e.phase) >= 0 ? 1 : -1;
+    }
+  };
+
+  // spec: [typ, tileX, tileY, {optionen}]
+  function create(spec) {
+    var def = MB.data.enemies[spec[0]];
+    if (!def) { console.warn('Unbekannter Gegner:', spec[0]); return null; }
+    var o = spec[3] || {};
+    var e = { type: spec[0], def: def, w: def.w, h: def.h, vx: 0, vy: 0, dir: o.dir || -1, alive: true, deadT: 0, phase: o.phase || 0 };
+    if (def.behavior === 'fly') {
+      e.x0 = (spec[1] + 0.5) * T - e.w / 2; e.y0 = (spec[2] + 0.5) * T - e.h / 2;
+      e.x = e.x0; e.y = e.y0; e.range = (o.range || def.range) * T;
+    } else {
+      e.x = (spec[1] + 0.5) * T - e.w / 2; e.y = (spec[2] + 1) * T - e.h;
+    }
+    return e;
+  }
+  function update(e, dt, lv) { (behaviors[e.def.behavior] || behaviors.walk)(e, dt, lv); }
+  return { create: create, update: update };
+})();
+
+</script>
+<script>
+// Weiche Kamera mit Vorausschau, an Levelgrenzen geklemmt.
+MB.Camera = (function () {
+  var G = MB.config.graphics.camera, cam = { x: 0, y: 0 };
+  function clampAxis(v, size, view) { return size <= view ? (size - view) / 2 : Math.max(0, Math.min(v, size - view)); }
+  function target(p, lv, v) {
+    return {
+      x: clampAxis(p.x + p.w / 2 - v.w / 2 + p.facing * G.lookAhead, lv.pxW, v.w),
+      y: clampAxis(p.y + p.h / 2 - v.h * G.verticalAnchor, lv.pxH, v.h)
+    };
+  }
+  cam.snap = function (p, lv, v) { var t = target(p, lv, v); cam.x = t.x; cam.y = t.y; };
+  cam.update = function (dt, p, lv, v) {
+    var t = target(p, lv, v), k = 1 - Math.exp(-G.lerp * dt);
+    cam.x += (t.x - cam.x) * k; cam.y += (t.y - cam.y) * k;
+  };
+  return cam;
+})();
+
+</script>
+<script>
+// Savegame. Speicher-Schicht: window.appStorage (Desktop-Rahmen), sonst localStorage (Browser/Handy).
+// Alle Daten liegen unter EINEM Schlüssel; Fehlende Felder werden mit Defaults ergänzt (zukunftssicher).
+MB.Save = (function () {
+  var store = window.appStorage || {
+    load: async function (k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
+    save: async function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  };
+  var KEY = 'monsterbound_save_v1', data = null;
+
+  function defaults() {
+    return {
+      version: 2,
+      unlockedLevels: [MB.config.progression.startLevel],
+      unlockedBiomes: ['grassland'],
+      creatures: [],                  // gefundene Begleiter (IDs)
+      team: [null, null, null],       // aktuelles Team (3 Slots)
+      materials: { coins: 0 },
+      abilities: [],                  // freigeschaltete Fähigkeiten
+      upgrades: { maxHp: 0 },         // dauerhafte Upgrades
+      settings: { music: true },
+      world: { currentLevel: MB.config.progression.startLevel, currentNode: MB.config.progression.startLevel, revealed: [], levels: {} }
+    };
+  }
+  function merge(base, src) {
+    if (!src || typeof src !== 'object') return base;
+    Object.keys(src).forEach(function (k) {
+      if (base[k] && typeof base[k] === 'object' && !Array.isArray(base[k]) && src[k] && typeof src[k] === 'object') merge(base[k], src[k]);
+      else base[k] = src[k];
+    });
+    return base;
+  }
+  data = defaults();
+  var api = {
+    load: async function () {
+      data = defaults();
+      try { var raw = await store.load(KEY); if (raw) merge(data, raw); } catch (e) { console.warn('Save laden fehlgeschlagen', e); }
+      return data;
+    },
+    save: function () { try { return store.save(KEY, data); } catch (e) { return false; } },   // sofort bei jeder Änderung
+    reset: function () { data = defaults(); return api.save(); },
+    hasProgress: function () { return Object.keys(data.world.levels).length > 0 || data.creatures.length > 0; },
+    exportJSON: function () { return JSON.stringify(data); },
+    importJSON: function (text) {
+      try { var o = JSON.parse(text); if (!o || typeof o !== 'object' || !o.world) return false; data = merge(defaults(), o); api.save(); return true; } catch (e) { return false; }
+    },
+    levelRec: function (id) { return data.world.levels[id] || (data.world.levels[id] = { completed: false, bestTime: null, coins: 0, gems: [] }); }
+  };
+  Object.defineProperty(api, 'data', { get: function () { return data; } });
+  return api;
+})();
+
+</script>
+<script>
+// Musik + Effekte per WebAudio (offline, ohne Dateien). Startet erst nach der ersten Berührung/Taste (Browser-Regel).
+MB.Audio = (function () {
+  var cfg = MB.config.audio, ctx = null, master, musicGain, sfxGain, noiseBuf;
+  var muted = false, wanted = null, current = null, timer = null, step = 0, nextT = 0, pat = null, cache = {};
+
+  function ensure() {
+    if (ctx) return true;
+    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+    try { ctx = new AC(); } catch (e) { ctx = null; return false; }
+    master = ctx.createGain(); master.gain.value = muted ? 0 : 1; master.connect(ctx.destination);
+    musicGain = ctx.createGain(); musicGain.gain.value = cfg.musicVolume; musicGain.connect(master);
+    sfxGain = ctx.createGain(); sfxGain.gain.value = cfg.sfxVolume; sfxGain.connect(master);
+    var len = Math.floor(ctx.sampleRate * 0.5); noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+    var d = noiseBuf.getChannelData(0); for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    return true;
+  }
+  function unlock() {
+    if (!ensure()) return;
+    if (ctx.state === 'suspended') { var p = ctx.resume(); if (p && p.then) p.then(startWanted); } else startWanted();
+  }
+  function startWanted() { if (wanted && current !== wanted && ctx && ctx.state === 'running') start(wanted); }
+  function freq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+  function tone(f, t, dur, type, vol, dest) {
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(dest || musicGain); o.start(t); o.stop(t + dur + 0.03);
+  }
+  function slide(t, f0, f1, dur, type, vol) {
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function noise(t, dur, vol, hp, dest) {
+    var s = ctx.createBufferSource(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+    s.buffer = noiseBuf; f.type = 'highpass'; f.frequency.value = hp;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(dest || musicGain); s.start(t); s.stop(t + dur + 0.02);
+  }
+
+  // ---- Stück aus Parametern erzeugen (deterministisch) ----
+  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function build(id) {
+    var d = MB.data.music[id]; if (!d) return null;
+    var r = rng(d.seed), sc = d.scale, n = sc.length, bars = d.prog.length * 2, bass = [], lead = [], motifs = [], m, s, b;
+    function deg(g) { return d.root + sc[((g % n) + n) % n] + 12 * Math.floor(g / n); }
+    for (m = 0; m < 2; m++) {
+      var mo = [], pos = 0;
+      for (s = 0; s < 8; s++) {
+        if (s % 2 === 1 && r() < d.rest) { mo.push(null); continue; }
+        pos = Math.max(-2, Math.min(7, pos + Math.floor(r() * 5) - 2)); mo.push(pos);
+      }
+      motifs.push(mo);
+    }
+    for (b = 0; b < bars; b++) {
+      var cd = d.prog[b % d.prog.length], mo2 = motifs[(b % 4 < 2) ? b % 2 : (b + (r() < 0.3 ? 1 : 0)) % 2];
+      for (s = 0; s < 8; s++) {
+        bass.push(s === 0 || s === 2 || s === 6 ? deg(cd) - 12 : (s === 4 ? deg(cd + 2) - 12 : null));
+        lead.push(mo2[s] === null ? null : deg(cd + mo2[s]) + 12);
+      }
+    }
+    return { d: d, bass: bass, lead: lead, len: bars * 8, spb: 60 / d.bpm / 2 };
+  }
+  function playStep(i, t) {
+    var p = pat, d = p.d, k = i % 8;
+    if (p.bass[i] != null) tone(freq(p.bass[i]), t, p.spb * 1.8, d.bassWave, 0.55);
+    if (p.lead[i] != null) tone(freq(p.lead[i]), t, p.spb * 1.5, d.leadWave, 0.2);
+    if (d.drums) {
+      if (k === 0 || k === 4) slide2(t);
+      if (k === 2 || k === 6) noise(t, 0.08, 0.35, 1800);
+      if (k % 2 === 1) noise(t, 0.03, 0.12, 7000);
+    }
+  }
+  function slide2(t) { // Bassdrum
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.1);
+    g.gain.setValueAtTime(0.7, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    o.connect(g); g.connect(musicGain); o.start(t); o.stop(t + 0.14);
+  }
+  function sched() {
+    if (!ctx || !pat) return;
+    if (nextT < ctx.currentTime - 0.5) nextT = ctx.currentTime + 0.05;
+    while (nextT < ctx.currentTime + 0.15) { playStep(step, nextT); nextT += pat.spb; step = (step + 1) % pat.len; }
+  }
+  function start(id) {
+    stop(); pat = cache[id] || (cache[id] = build(id)); if (!pat) return;
+    current = id; step = 0; nextT = ctx.currentTime + 0.08; timer = setInterval(sched, 25);
+  }
+  function stop() { if (timer) clearInterval(timer); timer = null; current = null; }
+  function play(id) {
+    wanted = id; if (current === id) return;
+    if (!ensure()) return;
+    if (ctx.state === 'running') start(id);
+  }
+
+  // ---- Effekte ----
+  function notes(list, wave, vol) {
+    if (!ctx) return; var t = ctx.currentTime + 0.02;
+    list.forEach(function (n) { tone(freq(n[0]), t, n[1] * 1.3, wave || 'square', vol || 0.3, sfxGain); t += n[1]; });
+  }
+  var SFX = {
+    jump:    function (t) { slide(t, 300, 640, 0.16, 'square', 0.25); },
+    ability: function (t) { slide(t, 500, 1100, 0.2, 'triangle', 0.35); },
+    coin:    function (t) { tone(988, t, 0.07, 'square', 0.25, sfxGain); tone(1319, t + 0.06, 0.14, 'square', 0.25, sfxGain); },
+    gem:     function (t) { tone(1175, t, 0.08, 'triangle', 0.4, sfxGain); tone(1568, t + 0.07, 0.08, 'triangle', 0.4, sfxGain); tone(2093, t + 0.14, 0.2, 'triangle', 0.4, sfxGain); },
+    heal:    function (t) { tone(660, t, 0.1, 'triangle', 0.4, sfxGain); tone(880, t + 0.09, 0.18, 'triangle', 0.4, sfxGain); },
+    stomp:   function (t) { slide(t, 380, 90, 0.12, 'square', 0.3); },
+    hurt:    function (t) { slide(t, 260, 70, 0.3, 'sawtooth', 0.3); noise(t, 0.15, 0.3, 600, sfxGain); },
+    dash:    function (t) { noise(t, 0.22, 0.4, 900, sfxGain); },
+    check:   function (t) { tone(784, t, 0.1, 'square', 0.2, sfxGain); tone(1047, t + 0.1, 0.2, 'square', 0.2, sfxGain); },
+    smash:   function (t) { noise(t, 0.25, 0.5, 300, sfxGain); slide(t, 160, 50, 0.2, 'square', 0.3); }
+  };
+  function sfx(name) { if (!ctx || muted || ctx.state !== 'running') return; var f = SFX[name]; if (f) f(ctx.currentTime); }
+  var JINGLES = {
+    clear:     [[72, .12], [76, .12], [79, .12], [84, .3], [79, .1], [84, .4]],
+    companion: [[67, .1], [71, .1], [74, .1], [79, .12], [74, .1], [79, .1], [83, .1], [86, .45]]
+  };
+  function jingle(name) { if (muted || !ctx || ctx.state !== 'running') return; notes(JINGLES[name] || [], 'square', 0.3); }
+
+  function setMuted(b) { muted = !!b; if (master) master.gain.value = muted ? 0 : 1; }
+  document.addEventListener('visibilitychange', function () {
+    if (!ctx) return;
+    if (document.hidden) { if (ctx.suspend) ctx.suspend(); } else if (ctx.resume) ctx.resume();
+  });
+  return { unlock: unlock, play: play, stop: stop, sfx: sfx, jingle: jingle, setMuted: setMuted, isMuted: function () { return muted; } };
+})();
+
+</script>
+<script>
+// Fähigkeiten-Schnittstelle. Liest Team aus dem Save, Fähigkeiten aus data/abilities.js.
+MB.Abilities = (function () {
+  var cooldowns = [0, 0, 0];
+  function creatureAt(i) { var id = MB.Save.data.team[i]; return id ? MB.data.creatures[id] : null; }
+  function activate(i, ctx) {
+    if (cooldowns[i] > 0) return false;
+    var c = creatureAt(i); if (!c) return false;
+    var a = MB.data.abilities[c.ability];
+    if (!a || typeof a.activate !== 'function') return false;
+    var ok = a.activate(ctx, c);
+    if (ok !== false) cooldowns[i] = a.cooldown || 0;
+    return ok !== false;
+  }
+  // true, wenn ein gehaltener Slot eine Fähigkeit mit dieser ID hat
+  function isHeld(abilityId, held) {
+    for (var i = 0; i < 3; i++) { var c = creatureAt(i); if (c && c.ability === abilityId && held['slot' + (i + 1)]) return true; }
+    return false;
+  }
+  function update(dt) { for (var i = 0; i < cooldowns.length; i++) if (cooldowns[i] > 0) cooldowns[i] -= dt; }
+  function reset() { cooldowns[0] = cooldowns[1] = cooldowns[2] = 0; }
+  return { activate: activate, isHeld: isHeld, update: update, reset: reset, cooldowns: cooldowns, creatureAt: creatureAt };
+})();
+
+</script>
+<script>
+// Lädt levels/*.js (laut level-list.js) und baut aus einer Leveldefinition ein Laufzeit-Level.
+// Tiles: 1 fest | 2 One-Way (nur thematisch, z. B. Wolken/Äste) | 3 brüchig (Rammstoß)
+MB.LevelManager = (function () {
+  var T = MB.config.game.tile;
+
+  function loadScript(src) {
+    return new Promise(function (res, rej) {
+      var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = function () { rej(src); };
+      document.head.appendChild(s);
+    });
+  }
+  function loadAll() {
+    if (MB.inlineLevels) return Promise.resolve();   // Einzeldatei-Build: Level sind schon eingebettet
+    return Promise.all((MB.levelList || []).map(function (id) {
+      return loadScript('levels/' + id + '.js').catch(function (s) { console.error('Level nicht ladbar:', s); });
+    }));
+  }
+  function fill(grid, w, h, x, y, rw, rh, v, onlyEmpty) {
+    for (var ty = y; ty < y + rh; ty++) {
+      if (ty < 0 || ty >= h) continue;
+      for (var tx = x; tx < x + rw; tx++) {
+        if (tx < 0 || tx >= w) continue;
+        var i = ty * w + tx; if (onlyEmpty && grid[i]) continue; grid[i] = v;
+      }
+    }
+  }
+  function placeMover(m) {
+    var s = 0.5 - 0.5 * Math.cos(2 * Math.PI * m.t / m.period);
+    m.x = m.x0 + m.rx * s; m.y = m.y0 + m.ry * s;
+  }
+
+  function build(id) {
+    var def = MB.levels[id]; if (!def) return null;
+    var w = def.width, h = def.height, grid = new Uint8Array(w * h), SV = MB.Save.data;
+    (def.solids || []).forEach(function (r) { fill(grid, w, h, r[0], r[1], r[2], r[3], 1, false); });
+    (def.cracked || []).forEach(function (r) { fill(grid, w, h, r[0], r[1], r[2], r[3], 3, false); });
+    (def.oneways || []).forEach(function (r) { fill(grid, w, h, r[0], r[1], r[2], 1, 2, true); });
+
+    var rec = SV.world.levels[id] || {}, seen = rec.gems || [];
+    var items = [], totals = { coins: 0, gems: 0 };
+    (def.items || []).forEach(function (s) {            // [typ, x, y, anzahl=1, schrittX=1, schrittY=0]
+      var idef = MB.data.items[s[0]]; if (!idef) { console.warn('Unbekanntes Item:', s[0]); return; }
+      var n = s[3] || 1, dx = s[4] === undefined ? 1 : s[4], dy = s[5] || 0, c = idef.collect || {};
+      for (var i = 0; i < n; i++) {
+        var tx = s[1] + i * dx, ty = s[2] + i * dy, key = s[0] + '@' + tx + ',' + ty;
+        var ghost = !!(idef.persistent && (c.creature ? SV.creatures.indexOf(c.creature) >= 0 : seen.indexOf(key) >= 0));
+        items.push({ type: s[0], def: idef, key: key, x: (tx + 0.5) * T, y: (ty + 0.5) * T, r: idef.radius || 10, taken: false, ghost: ghost, phase: i * 0.7 });
+        totals.coins += c.coins || 0; totals.gems += c.gems || 0;
+      }
+    });
+
+    var movers = (def.movers || []).map(function (m) {  // {x,y,w,dx,dy,period,phase} in Tiles
+      var o = { x0: m.x * T, y0: m.y * T, w: m.w * T, h: 10, rx: (m.dx || 0) * T, ry: (m.dy || 0) * T,
+        period: m.period || 4, t: m.phase || 0, x: 0, y: 0, dx: 0, dy: 0 };
+      placeMover(o); return o;
+    });
+
+    var g = def.goal;
+    return {
+      id: id, name: def.name || id, biome: def.biome || 'grassland', music: def.music || null,
+      width: w, height: h, pxW: w * T, pxH: h * T, grid: grid,
+      items: items, totals: totals, movers: movers,
+      enemies: (def.enemies || []).map(MB.Enemies.create).filter(Boolean),
+      spikes: (def.spikes || []).map(function (s) { return { tx: s[0], ty: s[1], n: s[2], x: s[0] * T + 4, y: (s[1] + 1) * T - 14, w: s[2] * T - 8, h: 14 }; }),
+      checkpoints: (def.checkpoints || []).map(function (c) { return { tx: c[0], ty: c[1], x: c[0] * T, y: (c[1] + 1) * T, active: false }; }),
+      goal: g ? { tx: g.x, ty: g.y, hit: { x: g.x * T + 8, y: (g.y - 4) * T, w: T - 16, h: 5 * T } } : null,
+      spawn: { tx: def.start.x, ty: def.start.y },
+      checkpoint: null
+    };
+  }
+  function updateMovers(lv, dt) {
+    lv.movers.forEach(function (m) { var ox = m.x, oy = m.y; m.t += dt; placeMover(m); m.dx = m.x - ox; m.dy = m.y - oy; });
+  }
+  return { loadAll: loadAll, build: build, updateMovers: updateMovers };
+})();
+
+</script>
+<script>
+// Eingabe: Multi-Touch-Buttons (data-act), Tastatur, Maus (zum Testen). Liefert held/pressed pro Aktion.
+MB.Controls = (function () {
+  var ACTS = ['left', 'right', 'jump', 'slot1', 'slot2', 'slot3', 'pause'];
+  var keys = MB.config.controls.keys;
+  var keyDown = {}, touches = {}, mouseAct = null;
+  var state = {}, latched = {}, held = {}, pressed = {};
+  var btns = [];
+  ACTS.forEach(function (a) { state[a] = false; latched[a] = false; held[a] = false; pressed[a] = false; });
+
+  function keyAct(code) { for (var a in keys) if (keys[a].indexOf(code) >= 0) return a; return null; }
+  function actAt(x, y) {
+    var el = document.elementFromPoint(x, y), b = el && el.closest ? el.closest('[data-act]') : null;
+    return b ? b.getAttribute('data-act') : null;
+  }
+  function recompute(silent) {
+    var on = {}, id;
+    ACTS.forEach(function (a) { on[a] = !!keyDown[a]; });
+    for (id in touches) if (touches[id]) on[touches[id]] = true;
+    if (mouseAct) on[mouseAct] = true;
+    ACTS.forEach(function (a) { if (on[a] && !state[a] && !silent) latched[a] = true; state[a] = on[a]; });
+    btns.forEach(function (b) { b.classList.toggle('down', !!state[b.getAttribute('data-act')]); });
+  }
+  function onTouch(e) {
+    var i, t, over = e.target && e.target.closest ? e.target.closest('#controls, #game') : null;
+    for (i = 0; i < e.changedTouches.length; i++) {
+      t = e.changedTouches[i];
+      if (e.type === 'touchend' || e.type === 'touchcancel') delete touches[t.identifier];
+      else touches[t.identifier] = actAt(t.clientX, t.clientY);
+    }
+    if (over && e.cancelable) e.preventDefault();    // kein Scrollen/Zoomen/Emulated-Mouse im Spielbereich
+    recompute();
+  }
+  function init() {
+    btns = [].slice.call(document.querySelectorAll('[data-act]'));
+    window.addEventListener('keydown', function (e) {
+      var a = keyAct(e.code); if (!a) return; e.preventDefault(); if (!e.repeat) { keyDown[a] = true; recompute(); }
+    });
+    window.addEventListener('keyup', function (e) { var a = keyAct(e.code); if (!a) return; e.preventDefault(); keyDown[a] = false; recompute(); });
+    ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function (n) { document.addEventListener(n, onTouch, { passive: false }); });
+    document.addEventListener('mousedown', function (e) { mouseAct = actAt(e.clientX, e.clientY); recompute(); });
+    document.addEventListener('mousemove', function (e) { if (e.buttons) { mouseAct = actAt(e.clientX, e.clientY); recompute(); } });
+    document.addEventListener('mouseup', function () { mouseAct = null; recompute(); });
+    window.addEventListener('blur', reset);
+    document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  }
+  function reset() { keyDown = {}; touches = {}; mouseAct = null; ACTS.forEach(function (a) { latched[a] = false; }); recompute(true); }
+  // Pro Spielschritt aufrufen: aktualisiert held/pressed
+  function poll() {
+    ACTS.forEach(function (a) { held[a] = state[a]; pressed[a] = latched[a]; latched[a] = false; });
+    return { held: held, pressed: pressed };
+  }
+  return { init: init, poll: poll, reset: reset };
+})();
+
+</script>
+<script>
+// DOM-Oberfläche: HUD, Begleiter-Slots, Menüs, Banner, Stumm-Knopf, Vollbild, Export/Import-Hilfen.
+MB.UI = (function () {
+  var els = {}, lastHud = '', bannerT = null;
+  function $(id) { return document.getElementById(id); }
+
+  function init(o) {
+    els = { hearts: $('hud-hearts'), coins: $('hud-coins'), gems: $('hud-gems'), level: $('hud-level'),
+      screen: $('screen'), title: $('screen-title'), text: $('screen-text'), buttons: $('screen-buttons'),
+      slotsBox: $('slots'), slots: [].slice.call(document.querySelectorAll('.slot')),
+      owBar: $('ow-bar'), owName: $('ow-name'), owGo: $('ow-go'), banner: $('banner'), mute: $('btn-mute') };
+    $('btn-pause').addEventListener('click', function () { o.onPause(); });
+    els.owGo.addEventListener('click', function () { o.onGo(); });
+    $('ow-menu').addEventListener('click', function () { o.onMenu(); });
+    els.mute.addEventListener('click', function () { o.onMute(); });
+  }
+  function setHud(h) {
+    var key = [h.hp, h.maxHp, h.coins, h.coinsTotal, h.gems, h.gemsTotal, h.name].join('|');
+    if (key === lastHud) return; lastHud = key;
+    els.hearts.textContent = '♥'.repeat(Math.max(0, h.hp)) + '♡'.repeat(Math.max(0, h.maxHp - h.hp));
+    els.coins.textContent = '● ' + h.coins + (h.coinsTotal ? '/' + h.coinsTotal : '');
+    els.gems.textContent = h.gemsTotal ? '◆ ' + h.gems + '/' + h.gemsTotal : '';
+    els.level.textContent = h.name;
+  }
+  function setInGame(on) { document.body.classList.toggle('in-game', on); }
+  function setMap(on) { document.body.classList.toggle('in-map', on); if (on) setInGame(false); }
+  function setMapBar(o) {
+    els.owBar.classList.toggle('walking', !o.visible); els.owName.textContent = o.name; els.owGo.textContent = o.enabled ? o.label : 'Bald verfügbar'; els.owGo.disabled = !o.enabled;
+  }
+  function showScreen(o) {
+    els.title.textContent = o.title || ''; els.text.textContent = o.text || '';
+    els.buttons.innerHTML = '';
+    (o.buttons || []).forEach(function (b) {
+      var el = document.createElement('button'); el.className = 'menu-btn' + (b.primary ? ' primary' : '') + (b.small ? ' small' : '');
+      el.textContent = b.label; el.addEventListener('click', b.onClick); els.buttons.appendChild(el);
+    });
+    els.screen.classList.add('show'); setInGame(false); setMap(false); MB.Controls.reset();
+  }
+  function hideScreen() { els.screen.classList.remove('show'); }
+  // Begleiter-Slots: erst sichtbar, wenn ein Begleiter im Team ist (oder showLockedSlots)
+  function updateSlots() {
+    var team = MB.Save.data.team, any = team.some(Boolean);
+    els.slotsBox.hidden = !any && !MB.config.progression.showLockedSlots;
+    els.slots.forEach(function (el, i) {
+      var c = team[i] ? MB.data.creatures[team[i]] : null;
+      el.classList.toggle('locked', !c);
+      el.textContent = c ? (c.short || c.name.charAt(0)) : '';
+      el.style.background = c ? c.color : ''; el.style.color = c ? '#222' : '';
+    });
+  }
+  function banner(text) {
+    els.banner.textContent = text; els.banner.classList.add('show');
+    clearTimeout(bannerT); bannerT = setTimeout(function () { els.banner.classList.remove('show'); }, 2800);
+  }
+  function updateMute() { els.mute.textContent = MB.Audio.isMuted() ? '🔇' : '🔊'; }
+  function isPortrait() { return window.matchMedia('(orientation: portrait) and (pointer: coarse)').matches; }
+  function goFullscreen() {
+    if (!window.matchMedia('(pointer: coarse)').matches) return;
+    try {
+      var el = document.documentElement, p = el.requestFullscreen ? el.requestFullscreen() : (el.webkitRequestFullscreen && el.webkitRequestFullscreen());
+      Promise.resolve(p).then(function () { return screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); }).catch(function () {});
+    } catch (e) {}
+  }
+  function downloadText(name, text) {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  function pickFile(cb) {
+    var i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
+    i.onchange = function () { var f = i.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { cb(String(r.result)); }; r.readAsText(f); };
+    i.click();
+  }
+  return { init: init, setHud: setHud, setInGame: setInGame, setMap: setMap, setMapBar: setMapBar, showScreen: showScreen, hideScreen: hideScreen,
+    updateSlots: updateSlots, banner: banner, updateMute: updateMute, isPortrait: isPortrait, goFullscreen: goFullscreen, downloadText: downloadText, pickFile: pickFile };
+})();
+
+</script>
+<script>
+// Zeichnen: nur einfache Formen (Platzhalter-Pixelart). Ganzzahlige Skalierung für scharfe Pixel.
+MB.Renderer = (function () {
+  var G = MB.config.graphics, T = MB.config.game.tile;
+  var canvas, ctx, scale = 1, viewW = 640, viewH = G.viewHeight;
+  var HEART = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
+
+  function init(c) { canvas = c; ctx = c.getContext('2d'); window.addEventListener('resize', resize); window.addEventListener('orientationchange', resize); resize(); }
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, G.maxDpr);
+    canvas.width = Math.round(window.innerWidth * dpr); canvas.height = Math.round(window.innerHeight * dpr);
+    var s = canvas.height / G.viewHeight;
+    scale = s >= 1 ? Math.floor(s) : s;
+    viewW = canvas.width / scale; viewH = canvas.height / scale;
+  }
+  function getView() { return { w: viewW, h: viewH }; }
+  function begin() { ctx.setTransform(scale, 0, 0, scale, 0, 0); return ctx; }
+  function toView(cx, cy) { var k = canvas.width / window.innerWidth; return { x: cx * k / scale, y: cy * k / scale }; }
+  function R(v) { return Math.round(v); }
+  function rect(c, x, y, w, h) { ctx.fillStyle = c; ctx.fillRect(R(x), R(y), R(w), R(h)); }
+
+  function hills(color, par, base, a1, a2, f, camX, camY) {
+    ctx.fillStyle = color;
+    for (var x = 0; x < viewW + 8; x += 8) {
+      var wx = x + camX * par, h = base + a1 * Math.sin(wx * f) + a2 * Math.sin(wx * f * 2.3 + 1);
+      var top = viewH - h - camY * 0.35; ctx.fillRect(x, R(top), 8, R(viewH - top + 1));
+    }
+  }
+  function background(pal, camX, camY) {
+    var g = ctx.createLinearGradient(0, 0, 0, viewH);
+    g.addColorStop(0, pal.skyTop); g.addColorStop(1, pal.skyBottom);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, viewW + 1, viewH + 1);
+    ctx.fillStyle = pal.cloud;
+    var span = viewW + 240;
+    for (var i = 0; i < 7; i++) {
+      var cx = (((i * 197 - camX * G.parallax.clouds) % span) + span) % span - 120, cy = 24 + (i * 53) % 90;
+      ctx.fillRect(R(cx), cy, 64, 14); ctx.fillRect(R(cx + 10), cy - 8, 38, 10); ctx.fillRect(R(cx + 40), cy + 6, 44, 10);
+    }
+    hills(pal.hillsFar, G.parallax.hillsFar, 120, 30, 14, 0.008, camX, camY);
+    hills(pal.hillsNear, G.parallax.hillsNear, 70, 22, 10, 0.013, camX, camY);
+  }
+  function tiles(lv, pal, camX, camY) {
+    var x0 = Math.max(0, Math.floor(camX / T)), x1 = Math.min(lv.width - 1, Math.floor((camX + viewW) / T));
+    var y0 = Math.max(0, Math.floor(camY / T)), y1 = Math.min(lv.height - 1, Math.floor((camY + viewH) / T));
+    for (var ty = y0; ty <= y1; ty++) for (var tx = x0; tx <= x1; tx++) {
+      var v = lv.grid[ty * lv.width + tx]; if (!v) continue;
+      var px = tx * T - camX, py = ty * T - camY, hsh = ((tx * 73856093) ^ (ty * 19349663)) >>> 0;
+      if (v === 3) {
+        rect('#8d8f99', px, py, T, T); rect('#b4b7c3', px, py, T, 3); rect('#6f717b', px, py + T - 3, T, 3);
+        rect('#5d5f69', px + 6, py + 4, 2, 10); rect('#5d5f69', px + 8, py + 12, 8, 2); rect('#5d5f69', px + 16, py + 14, 2, 12); rect('#5d5f69', px + 20, py + 6, 6, 2);
+        continue;
+      }
+      if (v === 1) {
+        rect(pal.dirt, px, py, T, T);
+        if (hsh % 5 === 0) rect(pal.dirtDark, px + (hsh % 3) * 8 + 4, py + 12 + (hsh % 2) * 8, 6, 4);
+        var above = ty > 0 ? lv.grid[(ty - 1) * lv.width + tx] : 0;
+        if (above !== 1) { rect(pal.grass, px, py, T, 8); rect(pal.grassLight, px, py, T, 3); rect(pal.dirtDark, px + (hsh % 4) * 7, py + 8, 4, 4); }
+      } else {
+        rect(pal.plank, px, py, T, 9); rect(pal.plankDark, px, py + 7, T, 2); rect(pal.plankDark, px + 2, py + 2, 2, 2); rect(pal.plankDark, px + T - 4, py + 2, 2, 2);
+      }
+    }
+  }
+  function spikes(lv, pal, camX, camY) {
+    ctx.fillStyle = pal.spike;
+    lv.spikes.forEach(function (s) {
+      for (var i = 0; i < s.n; i++) {
+        var px = (s.tx + i) * T - camX, py = (s.ty + 1) * T - camY;
+        if (px < -T || px > viewW) continue;
+        ctx.beginPath(); ctx.moveTo(R(px), py); ctx.lineTo(R(px + 8), py - 16); ctx.lineTo(R(px + 16), py); ctx.lineTo(R(px + 24), py - 16); ctx.lineTo(R(px + 32), py); ctx.closePath(); ctx.fill();
+      }
+    });
+  }
+  var itemDraw = {
+    coin: function (it, x, y, t) { var w = Math.abs(Math.cos(t * 4 + it.phase)) * 8 + 2; ctx.fillStyle = it.def.color; ctx.beginPath(); ctx.ellipse(x, y, w, 9, 0, 0, 6.283); ctx.fill(); rect('#c9961a', x - 1, y - 5, 2, 10); },
+    heart: function (it, x, y) { for (var r = 0; r < 6; r++) for (var c = 0; c < 7; c++) if (HEART[r][c] === 'X') rect(it.def.color, x - 10 + c * 3, y - 9 + r * 3, 3, 3); },
+    gem: function (it, x, y) {
+      ctx.fillStyle = it.def.color; ctx.beginPath(); ctx.moveTo(x, y - 12); ctx.lineTo(x + 10, y - 2); ctx.lineTo(x, y + 12); ctx.lineTo(x - 10, y - 2); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#d9f8ff'; ctx.beginPath(); ctx.moveTo(x, y - 12); ctx.lineTo(x + 3, y - 2); ctx.lineTo(x - 7, y - 2); ctx.closePath(); ctx.fill();
+    }
+  };
+  function creatureArt(id, x, y, t) {
+    var c = (MB.data.creatures[id] || {}).color || '#fff', b = Math.sin(t * 5) * 2;
+    ctx.fillStyle = c;
+    if (id === 'hoppel') { ctx.beginPath(); ctx.ellipse(x, y + 4 + b, 11, 9, 0, 0, 6.283); ctx.fill(); rect(c, x - 8, y - 16 + b, 4, 12); rect(c, x + 4, y - 16 + b, 4, 12); rect('#f7a8a8', x - 7, y - 14 + b, 2, 8); rect('#f7a8a8', x + 5, y - 14 + b, 2, 8); }
+    else if (id === 'flatter') { var fl = Math.sin(t * 14) * 5; ctx.beginPath(); ctx.ellipse(x, y + 2 + b, 9, 9, 0, 0, 6.283); ctx.fill(); ctx.fillStyle = '#d6ceff'; ctx.beginPath(); ctx.moveTo(x - 7, y); ctx.lineTo(x - 20, y - 8 + fl); ctx.lineTo(x - 6, y + 8); ctx.fill(); ctx.beginPath(); ctx.moveTo(x + 7, y); ctx.lineTo(x + 20, y - 8 + fl); ctx.lineTo(x + 6, y + 8); ctx.fill(); }
+    else { rect(c, x - 12, y - 6 + b, 24, 16); rect('#7c5224', x - 12, y - 6 + b, 24, 5); rect('#e8e2d0', x + 8, y - 12 + b, 4, 8); }
+    rect('#fff', x - 5, y - 1 + b, 4, 4); rect('#fff', x + 2, y - 1 + b, 4, 4); rect('#111', x - 4, y + b, 2, 2); rect('#111', x + 3, y + b, 2, 2);
+  }
+  function pickDrawer(it) {
+    var c = it.def.collect || {};
+    if (itemDraw[it.type]) return itemDraw[it.type];
+    if (c.creature) return function (i, x, y, t) { ctx.globalAlpha *= 0.3; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 20 + Math.sin(t * 4) * 2, 0, 6.283); ctx.fill(); ctx.globalAlpha = ctx.globalAlpha / 0.3; creatureArt(c.creature, x, y, t); };
+    if (c.maxhp) return function (i, x, y) { for (var r = 0; r < 6; r++) for (var cc = 0; cc < 7; cc++) if (HEART[r][cc] === 'X') rect('#ffd23f', x - 14 + cc * 4, y - 12 + r * 4, 4, 4); rect('#fff6c0', x - 10, y - 8, 4, 4); };
+    return function (i, px, py) { ctx.fillStyle = i.def.color; ctx.beginPath(); ctx.arc(px, py, 8, 0, 6.283); ctx.fill(); };
+  }
+  function items(lv, camX, camY, t) {
+    lv.items.forEach(function (it) {
+      if (it.taken) return;
+      var x = R(it.x - camX), y = R(it.y - camY + Math.sin(t * 3 + it.phase) * 2);
+      if (x < -20 || x > viewW + 20) return;
+      ctx.globalAlpha = it.ghost ? 0.3 : 1;
+      pickDrawer(it)(it, x, y, t);
+      ctx.globalAlpha = 1;
+    });
+  }
+  function checkpoints(lv, camX, camY) {
+    lv.checkpoints.forEach(function (c) {
+      var x = R(c.x + 16 - camX), y = R(c.y - camY);
+      rect('#8b8f99', x - 1, y - 48, 3, 48);
+      ctx.fillStyle = c.active ? '#3ddc5a' : '#c04b4b'; ctx.beginPath(); ctx.moveTo(x + 2, y - 48); ctx.lineTo(x + 20, y - 41); ctx.lineTo(x + 2, y - 34); ctx.fill();
+    });
+  }
+  function goal(lv, camX, camY, t) {
+    if (!lv.goal) return;
+    var x = R(lv.goal.tx * T + 16 - camX), y = R((lv.goal.ty + 1) * T - camY);
+    rect('#6b6f7a', x - 6, y - 6, 12, 6); rect('#e6e9f0', x - 2, y - 5 * T, 4, 5 * T - 6); rect('#ffd23f', x - 4, y - 5 * T - 4, 8, 5);
+    for (var r = 0; r < 3; r++) for (var c = 0; c < 5; c++) rect((r + c) % 2 ? '#111' : '#fff', x + 2 + c * 5, y - 5 * T + 2 + r * 5 + Math.round(Math.sin(t * 5 + c) * 1), 5, 5);
+  }
+  function movers(lv, pal, camX, camY) {
+    lv.movers.forEach(function (m) { var x = m.x - camX, y = m.y - camY; rect(pal.plank, x, y, m.w, m.h); rect(pal.plankDark, x, y + 7, m.w, 3); rect(pal.grassLight, x, y, m.w, 2); });
+  }
+  function enemies(lv, camX, camY, t) {
+    lv.enemies.forEach(function (e) {
+      if (!e.alive && e.deadT <= 0) return;
+      var x = R(e.x - camX), y = R(e.y - camY), w = e.w, h = e.h, c = e.def.color;
+      if (x < -40 || x > viewW + 40) return;
+      if (!e.alive) { rect(c, x, y + h * 0.7, w, h * 0.3); return; }
+      if (e.def.behavior === 'fly') {
+        var fl = Math.sin(t * 18) * 5;
+        ctx.fillStyle = '#fff3d6'; ctx.beginPath(); ctx.moveTo(x + 4, y + 6); ctx.lineTo(x - 6, y - 4 + fl); ctx.lineTo(x + 10, y + 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(x + w - 4, y + 6); ctx.lineTo(x + w + 6, y - 4 + fl); ctx.lineTo(x + w - 10, y + 2); ctx.fill();
+        ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 6.283); ctx.fill();
+      } else {
+        rect(c, x, y + 4, w, h - 8); rect(c, x + 3, y, w - 6, h - 4);
+        var st = Math.floor(t * 6 + e.x * 0.05) % 2; rect('#3b1d52', x + 2, y + h - 5, 8, 5 - st * 2); rect('#3b1d52', x + w - 10, y + h - 5, 8, 3 + st * 2);
+      }
+      var ex = e.dir > 0 ? 1 : 0;
+      rect('#fff', x + 5 + ex * 3, y + 6, 6, 6); rect('#fff', x + w - 11 + ex * 3, y + 6, 6, 6);
+      rect('#111', x + 7 + ex * 4, y + 8, 3, 3); rect('#111', x + w - 9 + ex * 4, y + 8, 3, 3);
+    });
+  }
+  function player(p, camX, camY, t) {
+    if (p.invuln > 0 && !p.dead && Math.floor(t * 14) % 2 === 0) return;
+    var c = G.player, x = R(p.x - camX), y = R(p.y - camY), f = p.facing;
+    var moving = Math.abs(p.vx) > 20 && p.onGround, st = moving ? Math.floor(t * 12) % 2 : 0;
+    if (p.gliding) { rect('#fff3d6', x - 8, y + 6, 8, 3); rect('#fff3d6', x + 22, y + 6, 8, 3); }
+    if (p.dashT > 0) rect('rgba(255,255,255,.4)', x - f * 16, y + 6, 16, 16);
+    rect(c.pants, x + 4, y + 21, 6, 9 - (moving && st ? 3 : 0)); rect(c.pants, x + 12, y + 21, 6, 9 - (moving && !st ? 3 : 0));
+    rect(c.body, x + 2, y + 11, 18, 11);
+    rect(c.head, x + 3, y, 16, 12); rect(c.hair, x + 3, y, 16, 4); rect(c.hair, f > 0 ? x + 3 : x + 14, y + 3, 5, 6);
+    rect(c.eye, x + (f > 0 ? 13 : 6), y + 5, 3, 4);
+    if (p.dead) rect(c.eye, x + (f > 0 ? 13 : 6), y + 8, 3, 1);
+  }
+  function draw(s) {
+    var lv = s.level; if (!lv) return;
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    var pal = (MB.data.biomes[lv.biome] || MB.data.biomes.grassland).palette, camX = R(s.cam.x), camY = R(s.cam.y), t = s.time;
+    background(pal, camX, camY); tiles(lv, pal, camX, camY); spikes(lv, pal, camX, camY);
+    checkpoints(lv, camX, camY); goal(lv, camX, camY, t); movers(lv, pal, camX, camY);
+    items(lv, camX, camY, t); enemies(lv, camX, camY, t); if (s.player) player(s.player, camX, camY, t);
+  }
+  return { init: init, draw: draw, getView: getView, begin: begin, toView: toView };
+})();
+
+</script>
+<script>
+// Overworld-Karte: Knoten = Level, Kanten = Wege (ggf. durch Fähigkeiten blockiert). Daten: data/world-map.js
+MB.Overworld = (function () {
+  var W = MB.data.worldMap, S = MB.Save, R = MB.Renderer, UI = MB.UI;
+  var active = false, onEnter = null, t = 0;
+  var avatar = { x: 0, y: 0, node: null }, route = [], cam = { x: 0, y: 0 }, shake = { edge: null, t: 0 }, decor = null;
+
+  function has(a) { return S.data.abilities.indexOf(a) >= 0; }
+  function done(id) { var r = S.data.world.levels[id]; return !!(r && r.completed); }
+  function edgesOf(id) { return W.edges.filter(function (e) { return e.a === id || e.b === id; }); }
+  function other(e, id) { return e.a === id ? e.b : e.a; }
+  function open(e) { return (e.requires || []).every(has); }
+  function discovered(id) {
+    var n = W.nodes[id]; if (!n) return false;
+    if (id === W.start) return true;
+    if (n.secret) return S.data.world.revealed.indexOf(id) >= 0;
+    return edgesOf(id).some(function (e) { return done(other(e, id)); });
+  }
+  // Breitensuche über offene Wege; weiter geht es nur von abgeschlossenen Knoten (oder vom Startknoten aus)
+  function bfs(from) {
+    var prev = {}; prev[from] = null; var q = [from];
+    while (q.length) {
+      var cur = q.shift();
+      if (cur !== from && !done(cur)) continue;
+      edgesOf(cur).forEach(function (e) {
+        var nb = other(e, cur);
+        if (!(nb in prev) && open(e) && discovered(nb)) { prev[nb] = cur; q.push(nb); }
+      });
+    }
+    return prev;
+  }
+  function pathTo(from, to) {
+    var prev = bfs(from); if (!(to in prev)) return null;
+    var p = [], c = to; while (c) { p.unshift(c); c = prev[c]; } return p;
+  }
+
+  function refreshBar() {
+    var id = avatar.node, exists = !!MB.levels[id];
+    UI.setMapBar({ visible: !route.length, name: W.nodes[id].name, label: done(id) ? 'Nochmal spielen' : 'Spielen', enabled: exists });
+  }
+  function init(o) {
+    onEnter = o.onEnter;
+    var c = document.getElementById('game');
+    c.addEventListener('pointerdown', function (e) {
+      if (!active) return;
+      var v = R.toView(e.clientX, e.clientY), wx = v.x + cam.x, wy = v.y + cam.y, best = null, bd = 26;
+      Object.keys(W.nodes).forEach(function (id) {
+        if (!discovered(id)) return;
+        var n = W.nodes[id], d = Math.hypot(n.x - wx, n.y - wy); if (d < bd) { bd = d; best = id; }
+      });
+      if (best) tap(best);
+    });
+    window.addEventListener('keydown', function (e) {
+      if (!active || route.length) return;
+      if (e.code === 'Enter' || e.code === 'Space') { enter(); return; }
+      var dir = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] }[e.code];
+      if (!dir) return;
+      var me = W.nodes[avatar.node], best = null, bs = 0.3;
+      edgesOf(avatar.node).forEach(function (ed) {
+        var nb = other(ed, avatar.node); if (!discovered(nb)) return;
+        var n = W.nodes[nb], dx = n.x - me.x, dy = n.y - me.y, l = Math.hypot(dx, dy), s = (dx * dir[0] + dy * dir[1]) / l;
+        if (s > bs) { bs = s; best = nb; }
+      });
+      if (best) tap(best);
+    });
+  }
+  function tap(id) {
+    if (route.length) return;
+    if (id === avatar.node) { enter(); return; }
+    var p = pathTo(avatar.node, id);
+    if (p) { route = p.slice(1); refreshBar(); return; }
+    // Weg blockiert: Hindernis wackelt (keine Erklärung)
+    var from = bfs(avatar.node);
+    edgesOf(id).forEach(function (e) { if (!open(e) && (other(e, id) in from) && (other(e, id) === avatar.node || done(other(e, id)))) shake = { edge: e, t: 0.5 }; });
+  }
+  function enter() { if (route.length || !MB.levels[avatar.node]) return; onEnter(avatar.node); }
+
+  function openMap() {
+    active = true;
+    var id = S.data.world.currentNode;
+    avatar.node = (id && W.nodes[id] && discovered(id)) ? id : W.start;
+    avatar.x = W.nodes[avatar.node].x; avatar.y = W.nodes[avatar.node].y; route = [];
+    var v = R.getView(); cam.x = clampC(avatar.x - v.w / 2, W.width, v.w); cam.y = clampC(avatar.y - v.h / 2, W.height, v.h);
+    UI.setMap(true); refreshBar();
+  }
+  function close() { active = false; UI.setMap(false); }
+  function clampC(val, size, view) { return size <= view ? (size - view) / 2 : Math.max(0, Math.min(val, size - view)); }
+
+  function update(dt) {
+    t += dt; if (shake.t > 0) shake.t -= dt;
+    if (route.length) {
+      var n = W.nodes[route[0]], dx = n.x - avatar.x, dy = n.y - avatar.y, d = Math.hypot(dx, dy), step = 160 * dt;
+      if (d <= step) {
+        avatar.x = n.x; avatar.y = n.y; avatar.node = route.shift();
+        if (!route.length) { S.data.world.currentNode = avatar.node; S.save(); refreshBar(); }
+      } else { avatar.x += dx / d * step; avatar.y += dy / d * step; }
+    }
+    var v = R.getView(), k = 1 - Math.exp(-6 * dt);
+    cam.x += (clampC(avatar.x - v.w / 2, W.width, v.w) - cam.x) * k; cam.y += (clampC(avatar.y - v.h / 2, W.height, v.h) - cam.y) * k;
+  }
+
+  // ---- Zeichnen ----
+  function makeDecor() {
+    var out = [], seed = 7, i;
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    function near(x, y) {
+      var k, a, b, e, dx, dy, l, tt, px, py;
+      for (k in W.nodes) if (Math.hypot(W.nodes[k].x - x, W.nodes[k].y - y) < 38) return true;
+      for (i = 0; i < W.edges.length; i++) {
+        e = W.edges[i]; a = W.nodes[e.a]; b = W.nodes[e.b]; dx = b.x - a.x; dy = b.y - a.y; l = dx * dx + dy * dy;
+        tt = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / l)); px = a.x + dx * tt; py = a.y + dy * tt;
+        if (Math.hypot(px - x, py - y) < 22) return true;
+      }
+      return false;
+    }
+    var count = Math.round(W.width * W.height / 2200);
+    for (var n = 0; n < count; n++) {
+      var x = rnd() * W.width, y = rnd() * W.height, r = rnd();
+      if (near(x, y)) continue;
+      out.push({ x: x, y: y, kind: r < 0.35 ? 'tree' : (r < 0.6 ? 'bush' : 'tuft') });
+    }
+    out.sort(function (a, b) { return a.y - b.y; });
+    return out;
+  }
+  function drawObstacle(ctx, kind, x, y, sh) {
+    x += sh; ctx.save(); ctx.translate(x, y);
+    if (kind === 'water') { ctx.fillStyle = '#3d8fe0'; ctx.beginPath(); ctx.ellipse(0, 0, 22, 11, 0, 0, 6.283); ctx.fill(); ctx.strokeStyle = '#bfe3ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-10, -1); ctx.lineTo(-4, -4); ctx.lineTo(2, -1); ctx.lineTo(8, -4); ctx.stroke(); }
+    else if (kind === 'chasm') { ctx.fillStyle = '#2a2233'; ctx.beginPath(); ctx.moveTo(-24, -4); ctx.lineTo(-8, -9); ctx.lineTo(10, -3); ctx.lineTo(24, -8); ctx.lineTo(22, 4); ctx.lineTo(4, 9); ctx.lineTo(-14, 5); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#5b4a70'; ctx.lineWidth = 2; ctx.stroke(); }
+    else if (kind === 'vines') { ctx.strokeStyle = '#2f7d32'; ctx.lineWidth = 4; for (var i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * 6, 10); ctx.quadraticCurveTo(i * 6 + 6, 0, i * 6 - 2, -12); ctx.stroke(); } }
+    else { ctx.fillStyle = '#7a7f8c'; ctx.beginPath(); ctx.moveTo(-18, 10); ctx.lineTo(-10, -10); ctx.lineTo(2, -14); ctx.lineTo(16, -6); ctx.lineTo(20, 10); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#9aa0ad'; ctx.beginPath(); ctx.moveTo(-10, -10); ctx.lineTo(2, -14); ctx.lineTo(4, -2); ctx.lineTo(-8, 0); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+  }
+  function draw() {
+    var ctx = R.begin(), v = R.getView(), pal = MB.data.biomes.grassland.palette, cx = Math.round(cam.x), cy = Math.round(cam.y);
+    if (!decor) decor = makeDecor();
+    ctx.fillStyle = '#7fcf8f'; ctx.fillRect(0, 0, v.w + 1, v.h + 1);
+    ctx.save(); ctx.translate(-cx, -cy);
+    ctx.fillStyle = '#6fbf80'; ctx.fillRect(0, 0, W.width, W.height);
+    ctx.strokeStyle = '#2b3a2f'; ctx.lineWidth = 4; ctx.strokeRect(0, 0, W.width, W.height);
+    decor.forEach(function (d) {
+      if (d.x < cx - 30 || d.x > cx + v.w + 30 || d.y < cy - 30 || d.y > cy + v.h + 30) return;
+      if (d.kind === 'tree') { ctx.fillStyle = '#6e4527'; ctx.fillRect(d.x - 2, d.y - 6, 4, 10); ctx.fillStyle = '#2f9e4f'; ctx.beginPath(); ctx.arc(d.x, d.y - 12, 10, 0, 6.283); ctx.fill(); ctx.fillStyle = '#4cc34a'; ctx.beginPath(); ctx.arc(d.x - 3, d.y - 15, 5, 0, 6.283); ctx.fill(); }
+      else if (d.kind === 'bush') { ctx.fillStyle = '#3fae5c'; ctx.beginPath(); ctx.arc(d.x, d.y, 7, 0, 6.283); ctx.arc(d.x + 7, d.y + 2, 5, 0, 6.283); ctx.fill(); }
+      else { ctx.fillStyle = '#58c070'; ctx.fillRect(d.x, d.y, 2, 5); ctx.fillRect(d.x + 4, d.y + 1, 2, 4); }
+    });
+    var reach = bfs(avatar.node);
+    // Wege
+    W.edges.forEach(function (e) {
+      if (!discovered(e.a) || !discovered(e.b)) return;
+      var a = W.nodes[e.a], b = W.nodes[e.b], blocked = !open(e);
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#a58650'; ctx.lineWidth = 11; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.strokeStyle = blocked ? '#cdb98c' : '#ecd9a6'; ctx.lineWidth = 7; ctx.setLineDash(blocked ? [8, 7] : []); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
+      if (blocked) drawObstacle(ctx, e.obstacle, (a.x + b.x) / 2, (a.y + b.y) / 2, shake.t > 0 && shake.edge === e ? Math.sin(t * 60) * 3 : 0);
+    });
+    // Knoten
+    Object.keys(W.nodes).forEach(function (id) {
+      if (!discovered(id)) return;
+      var n = W.nodes[id], isDone = done(id), isReach = id in reach, r = 13 + (isReach && !isDone ? Math.sin(t * 4) * 1.5 : 0);
+      if (n.portal) {
+        ctx.fillStyle = '#2b2040'; ctx.beginPath(); ctx.moveTo(n.x, n.y - r - 6); ctx.lineTo(n.x + r + 6, n.y); ctx.lineTo(n.x, n.y + r + 6); ctx.lineTo(n.x - r - 6, n.y); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = isReach ? '#c9a6ff' : '#7d7390'; ctx.beginPath(); ctx.moveTo(n.x, n.y - r); ctx.lineTo(n.x + r, n.y); ctx.lineTo(n.x, n.y + r); ctx.lineTo(n.x - r, n.y); ctx.closePath(); ctx.fill();
+      } else {
+      ctx.fillStyle = '#2b3a2f'; ctx.beginPath(); ctx.arc(n.x, n.y, r + 3, 0, 6.283); ctx.fill();
+      ctx.fillStyle = isDone ? '#ffd23f' : (isReach ? '#ffffff' : '#9aa3b2'); ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, 6.283); ctx.fill();
+      }
+      if (isDone) { ctx.fillStyle = '#c9961a'; ctx.fillRect(n.x - 1, n.y - 6, 3, 9); ctx.fillRect(n.x - 6, n.y - 1, 12, 3); }
+      var label = (isDone || isReach) ? n.name : '?';
+      ctx.font = 'bold 10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(20,30,20,.85)'; ctx.strokeText(label, n.x, n.y + 28); ctx.fillStyle = '#fff'; ctx.fillText(label, n.x, n.y + 28);
+    });
+    (W.labels || []).forEach(function (l) { ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillText(l.text, l.x, l.y); });
+    // Spielfigur
+    var walking = route.length > 0, bob = walking ? Math.abs(Math.sin(t * 14)) * 4 : Math.sin(t * 3) * 1, px = Math.round(avatar.x), py = Math.round(avatar.y - 14 - bob), c = MB.config.graphics.player;
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(px, avatar.y - 4, 9, 4, 0, 0, 6.283); ctx.fill();
+    ctx.fillStyle = c.pants; ctx.fillRect(px - 6, py + 12, 5, 8); ctx.fillRect(px + 1, py + 12, 5, 8);
+    ctx.fillStyle = c.body; ctx.fillRect(px - 7, py + 4, 14, 9); ctx.fillStyle = c.head; ctx.fillRect(px - 6, py - 6, 12, 10); ctx.fillStyle = c.hair; ctx.fillRect(px - 6, py - 6, 12, 3);
+    ctx.restore();
+    ctx.font = 'bold 14px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(20,30,20,.85)';
+    ctx.strokeText('Grasland', 14, 24); ctx.fillStyle = '#fff'; ctx.fillText('Grasland', 14, 24);
+  }
+  return { init: init, open: openMap, close: close, update: update, draw: draw, enter: enter };
+})();
+
+</script>
+<script>
+// Hauptschleife und Spielablauf (Menü, Karte, Level starten, Tod/Respawn, Begleiter, Level-Abschluss).
+MB.Game = (function () {
+  var C = MB.config.game, T = C.tile, S = MB.Save, R = MB.Renderer, Col = MB.Collision, A = MB.Audio;
+  var level = null, player = null, state = 'boot', time = 0, acc = 0, lastTs = 0, stats = null, deathTimer = 0, ctrlHeld = {};
+
+  function init() {
+    R.init(document.getElementById('game'));
+    MB.Controls.init();
+    MB.UI.init({ onPause: pause, onGo: function () { MB.Overworld.enter(); }, onMenu: showTitle, onMute: toggleMute });
+    MB.Overworld.init({ onEnter: startLevel });
+    document.addEventListener('visibilitychange', function () { if (document.hidden && state === 'playing') pause(); });
+    window.addEventListener('pagehide', function () { S.save(); });
+    ['click', 'touchend', 'pointerup', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function () { A.unlock(); }, { passive: true }); });
+    S.load().then(function () { A.setMuted(!S.data.settings.music); MB.UI.updateMute(); return MB.LevelManager.loadAll(); }).then(showTitle);
+    requestAnimationFrame(loop);
+  }
+  function toggleMute() { A.setMuted(!A.isMuted()); S.data.settings.music = !A.isMuted(); S.save(); MB.UI.updateMute(); A.unlock(); }
+
+  // ---------- Ablauf ----------
+  function currentLevelId() {
+    var id = S.data.world.currentLevel;
+    return MB.levels[id] ? id : (MB.levels[MB.data.worldMap.start] ? MB.data.worldMap.start : Object.keys(MB.levels)[0]);
+  }
+  function levelMusic(lv) { return lv.music || (MB.data.biomes[lv.biome] || {}).music || 'meadow'; }
+  function showTitle() {
+    var id = currentLevelId();
+    if (!id) { MB.UI.showScreen({ title: 'MONSTERBOUND', text: 'Keine Level gefunden. Bitte levels/level-list.js prüfen.' }); return; }
+    state = 'menu'; MB.Overworld.close(); A.play('map');
+    S.data.world.currentLevel = id;
+    level = MB.LevelManager.build(id); resetRun(); time = 0;
+    var b = [{ label: 'Spielen', primary: true, onClick: openMap }];
+    if (S.hasProgress()) b.push({ label: 'Neues Spiel', onClick: function () { var r = S.reset(); if (r && r.then) r.then(showTitle); else showTitle(); } });
+    b.push({ label: 'Daten sichern', small: true, onClick: function () { MB.UI.downloadText('monsterbound-spielstand.json', S.exportJSON()); } });
+    b.push({ label: 'Daten laden', small: true, onClick: function () { MB.UI.pickFile(function (txt) { MB.UI.banner(S.importJSON(txt) ? 'Spielstand geladen' : 'Datei ungültig'); showTitle(); }); } });
+    MB.UI.showScreen({ title: 'MONSTERBOUND', text: 'Tippen zum Starten', buttons: b });
+    MB.UI.updateSlots(); MB.UI.updateMute();
+  }
+  function openMap() {
+    MB.UI.goFullscreen(); state = 'overworld'; MB.Controls.reset(); A.play('map');
+    MB.UI.hideScreen(); MB.Overworld.open(); MB.UI.updateSlots();
+  }
+  function startLevel(id) {
+    MB.UI.goFullscreen(); MB.Overworld.close(); MB.Controls.reset(); MB.Abilities.reset();
+    level = MB.LevelManager.build(id); S.data.world.currentLevel = id; S.data.world.currentNode = id; S.save();
+    resetRun(); state = 'playing'; acc = 0; A.play(levelMusic(level));
+    MB.UI.hideScreen(); MB.UI.setInGame(true); MB.UI.updateSlots(); MB.UI.updateMute();
+  }
+  function resetRun() {
+    player = MB.Player.create(level.spawn.tx, level.spawn.ty);
+    var ghosts = 0; level.items.forEach(function (i) { if (i.ghost) ghosts += (i.def.collect || {}).gems || 0; });
+    stats = { coins: 0, gems: ghosts, gemKeys: [], time: 0, deaths: 0 };
+    MB.Camera.snap(player, level, R.getView());
+  }
+  function restart() { var d = stats ? stats.deaths : 0; level = MB.LevelManager.build(level.id); resetRun(); stats.deaths = d; }
+  function respawn() {
+    var cp = level.checkpoint;
+    if (cp) MB.Player.place(player, cp.tx, cp.ty); else MB.Player.place(player, level.spawn.tx, level.spawn.ty);
+    player.invuln = 1.2; MB.Camera.snap(player, level, R.getView());
+  }
+  function die() { player.dead = true; player.vy = -480; player.vx = 0; deathTimer = 1.0; stats.deaths++; }
+  function fall() { player.hp--; stats.deaths++; A.sfx('hurt'); if (player.hp <= 0) { var d = stats.deaths; restart(); stats.deaths = d; } else respawn(); }
+
+  function pause() {
+    if (state !== 'playing') return;
+    state = 'paused';
+    MB.UI.showScreen({ title: 'Pause', buttons: [
+      { label: 'Weiter', primary: true, onClick: function () { state = 'playing'; acc = 0; MB.UI.hideScreen(); MB.UI.setInGame(true); } },
+      { label: 'Neustart', onClick: function () { startLevel(level.id); } },
+      { label: 'Zur Karte', onClick: openMap },
+      { label: 'Menü', onClick: showTitle }
+    ] });
+  }
+  function fmt(sec) { var m = Math.floor(sec / 60), s = Math.floor(sec % 60); return m + ':' + (s < 10 ? '0' : '') + s; }
+  function complete() {
+    state = 'complete'; A.jingle('clear');
+    var id = level.id, rec = S.levelRec(id), prevCoins = rec.coins || 0;
+    rec.completed = true; rec.bestTime = rec.bestTime === null ? stats.time : Math.min(rec.bestTime, stats.time);
+    rec.coins = Math.max(prevCoins, stats.coins);
+    stats.gemKeys.forEach(function (k) { if (rec.gems.indexOf(k) < 0) rec.gems.push(k); });
+    S.data.materials.coins += Math.max(0, stats.coins - prevCoins);
+    var WM = MB.data.worldMap, me = WM.nodes[id];
+    if (me && S.data.unlockedBiomes.indexOf(me.biome) < 0) S.data.unlockedBiomes.push(me.biome);
+    WM.edges.forEach(function (e) {   // Nachbarn werden entdeckt
+      var nb = e.a === id ? e.b : (e.b === id ? e.a : null);
+      if (nb && S.data.unlockedLevels.indexOf(nb) < 0 && !(WM.nodes[nb] || {}).secret) S.data.unlockedLevels.push(nb);
+    });
+    Object.keys(WM.nodes).forEach(function (nid) {   // Geheimknoten erscheinen, wenn ihre Bedingung erfüllt ist
+      var n = WM.nodes[nid]; if (!n.secret || !n.reveal || n.reveal.level !== id) return;
+      var ok = !n.reveal.allGems || (level.totals.gems > 0 && stats.gems >= level.totals.gems);
+      if (ok && S.data.world.revealed.indexOf(nid) < 0) S.data.world.revealed.push(nid);
+    });
+    S.save();
+    MB.UI.showScreen({ title: 'Geschafft!',
+      text: 'Münzen ' + stats.coins + '/' + level.totals.coins + (level.totals.gems ? '   Edelsteine ' + stats.gems + '/' + level.totals.gems : '') + '   Zeit ' + fmt(stats.time),
+      buttons: [{ label: 'Zur Karte', primary: true, onClick: openMap }, { label: 'Nochmal', onClick: function () { startLevel(id); } }, { label: 'Menü', onClick: showTitle }] });
+  }
+
+  // ---------- Begleiter ----------
+  function unlockCreature(id) {
+    var c = MB.data.creatures[id]; if (!c) return;
+    if (S.data.creatures.indexOf(id) < 0) S.data.creatures.push(id);
+    if (S.data.abilities.indexOf(c.ability) < 0) S.data.abilities.push(c.ability);
+    if (S.data.team.indexOf(id) < 0) { var i = S.data.team.indexOf(null); if (i >= 0) S.data.team[i] = id; }
+    S.save(); MB.UI.updateSlots(); A.jingle('companion'); MB.UI.banner('Neuer Begleiter: ' + c.name + '!');
+  }
+  function persistNow(it) { var rec = S.levelRec(level.id); if (rec.gems.indexOf(it.key) < 0) rec.gems.push(it.key); S.save(); }
+
+  // ---------- Spielschritt ----------
+  function collectItems() {
+    var cx = player.x + player.w / 2, cy = player.y + player.h / 2;
+    level.items.forEach(function (it) {
+      if (it.taken || it.ghost) return;
+      if (Math.abs(it.x - cx) >= it.r + player.w / 2 || Math.abs(it.y - cy) >= it.r + player.h / 2) return;
+      var c = it.def.collect || {};
+      if (c.heal && !c.coins && !c.gems && !c.maxhp && !c.creature && player.hp >= player.maxHp) return;
+      if (c.coins) { stats.coins += c.coins; A.sfx('coin'); }
+      if (c.gems) { stats.gems += c.gems; stats.gemKeys.push(it.key); A.sfx('gem'); }
+      if (c.heal) { player.hp = Math.min(player.maxHp, player.hp + c.heal); A.sfx('heal'); }
+      if (c.maxhp) { S.data.upgrades.maxHp += c.maxhp; player.maxHp += c.maxhp; player.hp = player.maxHp; persistNow(it); A.sfx('gem'); MB.UI.banner('Mehr Leben!'); }
+      if (c.creature) { persistNow(it); unlockCreature(c.creature); }
+      it.taken = true;
+    });
+  }
+  function updateEnemies(dt) {
+    level.enemies.forEach(function (e) {
+      if (!e.alive) { if (e.deadT > 0) e.deadT -= dt; return; }
+      MB.Enemies.update(e, dt, level);
+      if (e.y > level.pxH + 100) { e.alive = false; e.deadT = 0; return; }
+      if (!Col.overlap(player, e) || player.dead) return;
+      var stomp = e.def.stompable && player.vy > 0 && (player.y + player.h) - e.y < 16 + player.vy * dt;
+      if (stomp) {
+        e.alive = false; e.deadT = 0.25; A.sfx('stomp');
+        player.vy = ctrlHeld.jump ? C.physics.stompBounceHigh : C.physics.stompBounce; player.onGround = false; player.airJumps = 1;
+      } else if (player.dashT > 0) { e.alive = false; e.deadT = 0.25; A.sfx('stomp'); }
+      else if (MB.Player.hurt(player, e.x + e.w / 2) && player.hp <= 0) die();
+    });
+  }
+  function step(dt) {
+    var ctrl = MB.Controls.poll(); ctrlHeld = ctrl.held;
+    if (ctrl.pressed.pause) { pause(); return; }
+    time += dt;
+    MB.LevelManager.updateMovers(level, dt);
+    var view = R.getView();
+    if (player.dead) {
+      MB.Player.update(player, dt, {}, level); deathTimer -= dt;
+      MB.Camera.update(dt, player, level, view);
+      if (deathTimer <= 0) restart();
+      return;
+    }
+    stats.time += dt;
+    var input = { left: ctrl.held.left, right: ctrl.held.right, jump: ctrl.held.jump, jumpPressed: ctrl.pressed.jump, glide: MB.Abilities.isHeld('glide', ctrl.held) };
+    var ctx = { player: player, level: level, stats: stats };
+    for (var i = 0; i < 3; i++) if (ctrl.pressed['slot' + (i + 1)] && MB.Abilities.activate(i, ctx)) A.sfx((MB.Abilities.creatureAt(i) || {}).ability === 'dash' ? 'dash' : 'ability');
+    MB.Player.update(player, dt, input, level);
+    MB.Abilities.update(dt);
+    updateEnemies(dt);
+    collectItems();
+    for (var s = 0; s < level.spikes.length; s++) {
+      if (Col.overlap(player, level.spikes[s]) && MB.Player.hurt(player, player.x + player.w / 2 + (player.facing > 0 ? 40 : -40))) { if (player.hp <= 0) die(); break; }
+    }
+    level.checkpoints.forEach(function (c) { if (!c.active && Math.abs(player.x + player.w / 2 - (c.x + 16)) < 24 && Math.abs(player.y + player.h - c.y) < 40) { c.active = true; level.checkpoint = c; A.sfx('check'); } });
+    if (!player.dead && player.y > level.pxH + C.fallMargin) { fall(); return; }
+    if (player.hp <= 0 && !player.dead) { die(); return; }
+    if (level.goal && Col.overlap(player, level.goal.hit)) { complete(); return; }
+    MB.Camera.update(dt, player, level, view);
+    MB.UI.setHud({ hp: player.hp, maxHp: player.maxHp, coins: stats.coins, coinsTotal: level.totals.coins, gems: stats.gems, gemsTotal: level.totals.gems, name: level.name });
+  }
+
+  function loop(ts) {
+    requestAnimationFrame(loop);
+    var dt = Math.min(0.1, (ts - lastTs) / 1000 || 0); lastTs = ts;
+    if (state === 'playing' && !MB.UI.isPortrait()) {
+      acc += dt; var n = 0;
+      while (acc >= C.fixedStep && n < 5) { step(C.fixedStep); acc -= C.fixedStep; n++; if (state !== 'playing') break; }
+      if (n >= 5) acc = 0;
+    } else if (state === 'menu') { time += dt; }
+    if (state === 'overworld') { MB.Overworld.update(dt); MB.Overworld.draw(); return; }
+    if (level) R.draw({ level: level, player: player, cam: MB.Camera, time: time });
+  }
+  return { init: init };
+})();
+
+</script>
+<script>
+// Liste aller Level-Dateien in levels/. Neues Level: Datei anlegen + hier eintragen (+ Knoten in data/world-map.js).
+MB.levelList = ['level-001', 'level-002', 'level-003', 'level-004', 'level-005', 'level-006', 'level-007', 'level-008', 'level-009', 'level-010', 'level-011', 'level-012', 'level-013', 'level-014'];
+
+</script>
+<script>
+// level-001 – Wiesenpfad. Einstieg, ohne Fähigkeiten spielbar
+// Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
+MB.registerLevel({
+  id: 'level-001', name: 'Wiesenpfad', biome: 'grassland', music: 'meadow',
+  width: 186, height: 14,
+  start: { x: 2, y: 10 }, goal: { x: 178, y: 10 },
+  checkpoints: [[11, 10], [69, 10], [134, 10]],
+  solids: [
+    [0, 11, 10, 3],
+    [10, 11, 8, 3],
+    [21, 11, 8, 3],
+    [29, 11, 8, 3],
+    [41, 11, 9, 3],
+    [50, 11, 18, 3],
+    [52, 9, 3, 1],
+    [56, 7, 3, 1],
+    [60, 5, 3, 1],
+    [68, 11, 6, 3],
+    [74, 11, 16, 3],
+    [74, 10, 2, 1],
+    [76, 9, 2, 2],
+    [78, 8, 8, 3],
+    [86, 9, 2, 2],
+    [88, 10, 2, 1],
+    [90, 11, 9, 3],
+    [103, 11, 7, 3],
+    [110, 11, 12, 3],
+    [114, 6, 3, 1],
+    [122, 11, 8, 3],
+    [133, 11, 9, 3],
+    [142, 11, 15, 3],
+    [142, 10, 2, 1],
+    [144, 9, 2, 2],
+    [146, 8, 7, 3],
+    [153, 9, 2, 2],
+    [155, 10, 2, 1],
+    [157, 11, 7, 3],
+    [164, 11, 6, 3],
+    [170, 11, 12, 3]
+  ],
+  items: [
+    ["coin", 3, 10, 3],
+    ["coin", 12, 9, 3],
+    ["coin", 18, 8, 3],
+    ["coin", 32, 9, 3],
+    ["coin", 37, 8, 4],
+    ["coin", 44, 10, 3],
+    ["coin", 52, 8, 3],
+    ["coin", 56, 6, 3],
+    ["gem", 62, 4],
+    ["coin", 60, 4, 2],
+    ["coin", 79, 7, 5],
+    ["coin", 92, 10, 3],
+    ["coin", 99, 8, 4],
+    ["coin", 105, 9, 3],
+    ["gem", 115, 5],
+    ["coin", 124, 9, 3],
+    ["coin", 130, 8, 3],
+    ["coin", 137, 10, 3],
+    ["coin", 147, 7, 5],
+    ["coin", 159, 9, 3]
+  ],
+  enemies: [
+    ["walker", 65, 10],
+    ["walker", 82, 7],
+    ["walker", 149, 7]
+  ]
+});
+
+</script>
+<script>
+// level-002 – Blumenhang
+// Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
+MB.registerLevel({
+  id: 'level-002', name: 'Blumenhang', biome: 'grassland', music: 'meadow',
+  width: 219, height: 14,
+  start: { x: 2, y: 10 }, goal: { x: 211, y: 10 },
+  checkpoints: [[11, 10], [70, 10], [135, 10], [198, 10]],
+  solids: [
+    [0, 11, 10, 3],
+    [10, 11, 8, 3],
+    [21, 11, 10, 3],
+    [34, 11, 6, 3],
+    [40, 11, 12, 3],
+    [40, 10, 2, 1],
+    [42, 9, 8, 2],
+    [50, 10, 2, 1],
+    [52, 11, 9, 3],
+    [61, 11, 8, 3],
+    [69, 11, 18, 3],
+    [71, 9, 3, 1],
+    [75, 7, 3, 1],
+    [79, 5, 3, 1],
+    [87, 11, 7, 3],
+    [94, 11, 12, 3],
+    [94, 10, 2, 1],
+    [96, 9, 8, 2],
+    [104, 10, 2, 1],
+    [106, 11, 10, 3],
+    [116, 11, 18, 3],
+    [116, 10, 2, 1],
+    [118, 9, 2, 2],
+    [120, 8, 10, 3],
+    [130, 9, 2, 2],
+    [132, 10, 2, 1],
+    [134, 11, 9, 3],
+    [143, 11, 12, 3],
+    [147, 6, 3, 1],
+    [155, 11, 10, 3],
+    [165, 11, 14, 3],
+    [165, 10, 2, 1],
+    [167, 9, 10, 2],
+    [177, 10, 2, 1],
+    [179, 11, 10, 3],
+    [189, 11, 8, 3],
+    [197, 11, 6, 3],
+    [203, 11, 12, 3]
+  ],
+  items: [
+    ["coin", 4, 9, 3],
+    ["coin", 12, 10, 3],
+    ["coin", 18, 8, 3],
+    ["coin", 24, 10, 3],
+    ["coin", 31, 8, 3],
+    ["coin", 43, 8, 5],
+    ["coin", 56, 10, 3],
+    ["coin", 71, 8, 3],
+    ["coin", 75, 6, 3],
+    ["gem", 81, 4],
+    ["coin", 79, 4, 2],
+    ["coin", 89, 10, 3],
+    ["coin", 97, 8, 5],
+    ["coin", 110, 10, 3],
+    ["coin", 121, 7, 5],
+    ["coin", 138, 10, 3],
+    ["gem", 148, 5],
+    ["coin", 160, 9, 3],
+    ["coin", 168, 8, 5],
+    ["coin", 181, 10, 3],
+    ["coin", 192, 10, 3]
+  ],
+  enemies: [
+    ["walker", 46, 8],
+    ["walker", 84, 10],
+    ["walker", 100, 8],
+    ["walker", 125, 7],
+    ["walker", 172, 8]
+  ]
+});
+
+</script>
+<script>
+// level-003 – Birkenpfad
+// Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
+MB.registerLevel({
+  id: 'level-003', name: 'Birkenpfad', biome: 'grassland_wood', music: 'wood',
+  width: 237, height: 14,
+  start: { x: 2, y: 10 }, goal: { x: 229, y: 10 },
+  checkpoints: [[11, 10], [73, 10], [137, 10], [207, 10]],
+  solids: [
+    [0, 11, 10, 3],
+    [10, 11, 8, 3],
+    [20, 10, 2, 1],
+    [25, 11, 9, 3],
+    [34, 11, 12, 3],
+    [53, 11, 7, 3],
+    [72, 11, 9, 3],
+    [81, 11, 18, 3],
+    [83, 9, 3, 1],
+    [87, 7, 3, 1],
+    [91, 5, 3, 1],
+    [99, 11, 7, 3],
+    [118, 11, 9, 3],
+    [136, 11, 9, 3],
+    [145, 11, 14, 3],
+    [148, 9, 7, 1],
+    [154, 10, 1, 1],
+    [159, 11, 6, 3],
+    [165, 11, 10, 3],
+    [175, 11, 8, 3],
+    [187, 11, 10, 3],
+    [206, 11, 9, 3],
+    [215, 11, 6, 3],
+    [221, 11, 12, 3]
+  ],
+  cracked: [
+    [148, 10, 1, 1]
+  ],
+  movers: [
+    {"x": 48, "y": 8, "w": 3, "dx": 0, "dy": 3, "period": 3.2},
+    {"x": 61, "y": 10, "w": 3, "dx": 8, "dy": 0, "period": 5.0},
+    {"x": 107, "y": 10, "w": 3, "dx": 8, "dy": 0, "period": 5.0},
+    {"x": 128, "y": 10, "w": 3, "dx": 5, "dy": 0, "period": 4.7},
+    {"x": 198, "y": 10, "w": 3, "dx": 5, "dy": 0, "period": 4.7}
+  ],
+  spikes: [
+    [169, 10, 2]
+  ],
+  items: [
+    ["coin", 12, 9, 3],
+    ["coin", 19, 8, 5],
+    ["coin", 28, 9, 3],
+    ["coin", 48, 6, 3],
+    ["coin", 55, 9, 3],
+    ["coin", 61, 8, 10],
+    ["coin", 76, 9, 3],
+    ["coin", 83, 8, 3],
+    ["coin", 87, 6, 3],
+    ["gem", 93, 4],
+    ["coin", 91, 4, 2],
+    ["coin", 101, 10, 3],
+    ["coin", 107, 8, 10],
+    ["coin", 122, 10, 3],
+    ["coin", 128, 8, 7],
+    ["coin", 138, 10, 3],
+    ["coin", 150, 10, 3],
+    ["gem", 152, 10],
+    ["coin", 168, 8, 4],
+    ["coin", 177, 9, 3],
+    ["coin", 183, 8, 4],
+    ["coin", 192, 10, 3],
+    ["coin", 198, 8, 7],
+    ["coin", 209, 10, 3]
+  ],
+  enemies: [
+    ["walker", 39, 10],
+    ["walker", 96, 10]
+  ]
+});
+
+</script>
+<script>
+// level-004 – Hoppels Hügel. Ende der Nordroute: Begleiter Hoppel
+// Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
+MB.registerLevel({
+  id: 'level-004', name: 'Hoppels Hügel', biome: 'grassland_wood', music: 'wood',
+  width: 283, height: 14,
+  start: { x: 2, y: 10 }, goal: { x: 275, y: 10 },
+  checkpoints: [[11, 10], [68, 10], [135, 10], [192, 10], [246, 10]],
+  solids: [
+    [0, 11, 10, 3],
+    [10, 11, 8, 3],
+    [22, 11, 6, 3],
+    [37, 11, 7, 3],
+    [46, 10, 2, 1],
+    [50, 11, 6, 3],
+    [56, 11, 11, 3],
+    [67, 11, 8, 3],
+    [78, 11, 9, 3],
+    [87, 11, 18, 3],
+    [89, 9, 3, 1],
+    [93, 7, 3, 1],
+    [97, 5, 3, 1],
+    [105, 11, 10, 3],
+    [119, 11, 8, 3],
+    [134, 11, 7, 3],
+    [143, 10, 2, 1],
+    [147, 11, 10, 3],
+    [157, 11, 34, 3],
+    [158, 9, 2, 1],
+    [161, 7, 2, 1],
+    [164, 5, 3, 1],
+    [177, 5, 3, 1],
+    [191, 11, 7, 3],
+    [198, 11, 10, 3],
+    [208, 11, 7, 3],
+    [218, 11, 7, 3],
+    [225, 11, 12, 3],
+    [237, 11, 8, 3],
+    [245, 11, 16, 3],
+    [251, 10, 4, 1],
+    [261, 11, 6, 3],
+    [267, 11, 12, 3]
+  ],
+  movers: [
+    {"x": 29, "y": 10, "w": 3, "dx": 5, "dy": 0, "period": 4.7},
+    {"x": 129, "y": 8, "w": 3, "dx": 0, "dy": 3, "period": 3.2}
+  ],
+  spikes: [
+    [60, 10, 3],
+    [202, 10, 2]
+  ],
+  items: [
+    ["coin", 18, 8, 4],
+    ["coin", 29, 8, 7],
+    ["coin", 39, 9, 3],
+    ["coin", 45, 8, 4],
+    ["coin", 59, 8, 5],
+    ["coin", 75, 8, 3],
+    ["coin", 80, 10, 3],
+    ["coin", 89, 8, 3],
+    ["coin", 93, 6, 3],
+    ["gem", 99, 4],
+    ["coin", 97, 4, 2],
+    ["coin", 107, 9, 3],
+    ["coin", 115, 8, 4],
+    ["coin", 129, 6, 3],
+    ["coin", 142, 8, 4],
+    ["coin", 150, 9, 3],
+    ["coin", 168, 4, 9],
+    ["gem", 179, 4],
+    ["coin", 201, 8, 4],
+    ["coin", 210, 10, 3],
+    ["coin", 215, 8, 3],
+    ["coin", 230, 10, 3],
+    ["coin", 239, 9, 3],
+    ["c_hoppel", 252, 9],
+    ["coin", 256, 10, 3]
+  ],
+  enemies: [
+    ["walker", 102, 10],
+    ["hopper", 230, 10]
+  ]
+});
+
+</script>
+<script>
+// level-005 – Trockenwiese
+// Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
+MB.registerLevel({
+  id: 'level-005', name: 'Trockenwiese', biome: 'grassland_dry', music: 'dry',
+  width: 222, height: 14,
+  start: { x: 2, y: 10 }, goal: { x: 214, y: 10 },
+  checkpoints: [[11, 10], [69, 10], [142, 10], [201, 10]],
+  solids: [
+    [0, 11, 10, 3],
+    [10, 11, 8, 3],
+    [18, 11, 11, 3],
+    [29, 11, 8, 3],
+    [37, 11, 13, 3],
+    [50, 11, 11, 3],
+    [61, 11, 7, 3],
+    [68, 11, 18, 3],
+    [70, 9, 3, 1],
+    [74, 7, 3, 1],
+    [78, 5, 3, 1],
+    [86, 11, 10, 3],
+    [99, 11, 8, 3],
+    [109, 10, 2, 1],
+    [114, 11, 9, 3],
+    [123, 11, 18, 3],
+    [123, 10, 2, 1],
+    [125, 9, 2, 2],
+    [127, 8, 10, 3],
+    [137, 9, 2, 2],
+    [139, 10, 2, 1],
+    [141, 11, 10, 3],
+    [151, 11, 12, 3],
+    [155, 6, 3, 1],
+    [163, 11, 8, 3],
+    [175, 11, 10, 3],
+    [187, 10, 2, 1],
+    [191, 11, 9, 3],
+    [200, 11, 6, 3],
+    [206, 11, 12, 3]
+  ],
+  spikes: [
+    [22, 10, 3],
+    [54, 10, 3]
+  ],
+  items: [
+    ["coin", 12, 9, 3],
+    ["coin", 21, 8, 5],
+    ["coin", 32, 9, 3],
+    ["coin", 40, 10, 3],
+    ["coin", 53, 8, 5],
+    ["coin", 63, 10, 3],
+    ["coin", 70, 8, 3],
+    ["coin", 74, 6, 3],
+    ["gem", 80, 4],
+    ["coin", 78, 4, 2],
+    ["coin", 96, 8, 3],
+    ["coin", 108, 8, 5],
+    ["coin", 128, 7, 5],
+    ["coin", 143, 10, 3],
+    ["gem", 156, 5],
+    ["coin", 165, 10, 3],
+    ["coin", 171, 8, 4],
+    ["coin", 178, 9, 3],
+    ["coin", 186, 8, 4],
+    ["coin", 195, 9, 3]
+  ],
+  enemies: [
+    ["walker", 83, 10],
+    ["walker", 132, 7]
+  ]
+});
+
+</script>
+<script>
+// level-006 – Staubweg
+// Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
+MB.registerLevel({
+  id: 'level-006', name: 'Staubweg', biome: 'grassland_dry', music: 'dry',
+  width: 246, height: 14,
+  start: { x: 2, y: 10 }, goal: { x: 238, y: 10 },
+  checkpoints: [[11, 10], [74, 10], [134, 10], [190, 10]],
+  solids: [
+    [0, 11, 10, 3],
+    [10, 11, 8, 3],
+    [21, 11, 7, 3],
+    [28, 11, 18, 3],
+    [28, 10, 2, 1],
+    [30, 9, 2, 2],
+    [32, 8, 10, 3],
+    [42, 9, 2, 2],
+    [44, 10, 2, 1],
+    [46, 11, 9, 3],
+    [55, 11, 18, 3],
+    [57, 9, 3, 1],
+    [61, 7, 3, 1],
+    [65, 5, 3, 1],
+    [73, 11, 8, 3],
+    [90, 11, 7, 3],
+    [97, 11, 9, 3],
+    [110, 11, 9, 3],
+    [119, 11, 14, 3],
+    [122, 9, 7, 1],
+    [128, 10, 1, 1],
+    [133, 11, 9, 3],
+    [151, 11, 7, 3],
+    [158, 11, 12, 3],
+    [158, 10, 2, 1],
+    [160, 9, 8, 2],
+    [168, 10, 2, 1],
+    [170, 11, 7, 3],
+    [177, 11, 12, 3],
+    [181, 6, 3, 1],
+    [189, 11, 9, 3],
+    [201, 11, 8, 3],
+    [211, 10, 2, 1],
+    [215, 11, 9, 3],
+    [224, 11, 6, 3],
+    [230, 11, 12, 3]
+  ],
+  cracked: [
+    [122, 10, 1, 1]
+  ],
+  movers: [
+    {"x": 82, "y": 10, "w": 3, "dx": 5, "dy": 0, "period": 4.7},
+    {"x": 143, "y": 10, "w": 3, "dx": 5, "dy": 0, "period": 4.7}
+  ],
+  items: [
+    ["coin", 5, 9, 3],
+    ["coin", 13, 9, 3],
+    ["coin", 18, 8, 3],
+    ["coin", 33, 7, 5],
+    ["coin", 49, 9, 3],
+    ["coin", 57, 8, 3],
+    ["coin", 61, 6, 3],
+    ["gem", 67, 4],
+    ["coin", 65, 4, 2],
+    ["coin", 75, 10, 3],
+    ["coin", 82, 8, 7],
+    ["coin", 92, 9, 3],
+    ["coin", 100, 10, 3],
+    ["coin", 106, 8, 4],
+    ["coin", 112, 9, 3],
+    ["coin", 124, 10, 3],
+    ["gem", 126, 10],
+    ["coin", 135, 9, 3],
+    ["coin", 143, 8, 7],
+    ["coin", 153, 10, 3],
+    ["coin", 161, 8, 5],
+    ["coin", 172, 10, 3],
+    ["gem", 182, 5],
+    ["coin", 198, 8, 3],
+    ["coin", 203, 9, 3],
+    ["coin", 210, 8, 4],
+    ["coin", 217, 9, 3]
+  ],
+  enemies: [
+    ["walker", 37, 7],
+    ["walker", 70, 10],
+    ["walker", 164, 8]
+  ]
+});
+
+</script>
+<script>
+// level-007 – Flatters Klippe. Ende der Ostroute: Begleiter Flatter
+// Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
+MB.registerLevel({
+  id: 'level-007', name: 'Flatters Klippe', biome: 'grassland_dry', music: 'dry',
+  width: 293, height: 14,
+  start: { x: 2, y: 10 }, goal: { x: 285, y: 10 },
+  checkpoints: [[11, 10], [72, 10], [140, 10], [198, 10], [256, 10]],
+  solids: [
+    [0, 11, 10, 3],
+    [10, 11, 8, 3],
+    [28, 11, 8, 3],
+    [43, 11, 7, 3],
+    [54, 11, 6, 3],
+    [64, 11, 7, 3],
+    [71, 11, 10, 3],
+    [81, 11, 6, 3],
+    [87, 11, 18, 3],
+    [89, 9, 3, 1],
+    [93, 7, 3, 1],
+    [97, 5, 3, 1],
+    [105, 11, 9, 3],
+    [121, 11, 6, 3],
+    [139, 11, 8, 3],
+    [156, 11, 7, 3],
+    [163, 11, 34, 3],
+    [164, 9, 2, 1],
+    [167, 7, 2, 1],
+    [170, 5, 3, 1],
+    [183, 5, 3, 1],
+    [197, 11, 10, 3],
+    [207, 11, 12, 3],
+    [207, 10, 2, 1],
+    [209, 9, 8, 2],
+    [217, 10, 2, 1],
+    [219, 11, 9, 3],
+    [228, 11, 11, 3],
+    [239, 11, 8, 3],
+    [247, 11, 8, 3],
+    [255, 11, 16, 3],
+    [261, 10, 4, 1],
+    [271, 11, 6, 3],
+    [277, 11, 12, 3]
+  ],
+  movers: [
+    {"x": 19, "y": 10, "w": 3, "dx": 6, "dy": 0, "period": 4.8},
+    {"x": 38, "y": 8, "w": 3, "dx": 0, "dy": 3, "period": 3.2},
+    {"x": 116, "y": 8, "w": 3, "dx": 0, "dy": 3, "period": 3.2},
+    {"x": 128, "y": 10, "w": 3, "dx": 8, "dy": 0, "period": 5.0},
+    {"x": 148, "y": 10, "w": 3, "dx": 5, "dy": 0, "period": 4.7}
+  ],
+  spikes: [
+    [75, 10, 2],
+    [232, 10, 3]
+  ],
+  items: [
+    ["coin", 5, 10, 3],
+    ["coin", 12, 10, 3],
+    ["coin", 19, 8, 8],
+    ["coin", 31, 10, 3],
+    ["coin", 38, 6, 3],
+    ["coin", 50, 8, 4],
+    ["coin", 60, 8, 4],
+    ["coin", 66, 9, 3],
+    ["coin", 74, 8, 4],
+    ["coin", 89, 8, 3],
+    ["coin", 93, 6, 3],
+    ["gem", 99, 4],
+    ["coin", 97, 4, 2],
+    ["coin", 116, 6, 3],
+    ["coin", 128, 8, 10],
+    ["coin", 141, 9, 3],
+    ["coin", 148, 8, 7],
+    ["coin", 158, 10, 3],
+    ["coin", 174, 4, 9],
+    ["gem", 185, 4],
+    ["coin", 210, 8, 5],
+    ["coin", 231, 8, 5],
+    ["coin", 242, 10, 3],
+    ["coin", 250, 9, 3],
+    ["c_flatter", 262, 9],
+    ["coin", 266, 10, 3]
+  ],
+  enemies: [
+    ["walker", 102, 10],
+    ["walker", 213, 8]
+  ]
+});
+
+</script>
+<script>
+// level-008 – Schilfufer
+// Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
+MB.registerLevel({
+  id: 'level-008', name: 'Schilfufer', biome: 'grassland_marsh', music: 'marsh',
+  width: 240, height: 14,
+  start: { x: 2, y: 10 }, goal: { x: 232, y: 10 },
+  checkpoints: [[11, 10], [67, 10], [139, 10], [209, 10]],
+  solids: [
+    [0, 11, 10, 3],
+    [10, 11, 8, 3],
+    [21, 11, 7, 3],
+    [28, 11, 12, 3],
+    [40, 11, 12, 3],
+    [40, 10, 2, 1],
+    [42, 9, 8, 2],
+    [50, 10, 2, 1],
+    [52, 11, 10, 3],
+    [66, 11, 7, 3],
+    [73, 11, 18, 3],
+    [75, 9, 3, 1],
+    [79, 7, 3, 1],
+    [83, 5, 3, 1],
+    [91, 11, 6, 3],
+    [100, 11, 9, 3],
+    [109, 11, 10, 3],
+    [119, 11, 8, 3],
+    [127, 11, 11, 3],
+    [127, 10, 2, 1],
+    [129, 9, 7, 2],
+    [136, 10, 2, 1],
+    [138, 11, 9, 3],
+    [147, 11, 12, 3],
+    [151, 6, 3, 1],
+    [159, 11, 10, 3],
+    [169, 11, 14, 3],
+    [187, 11, 10, 3],
+    [197, 11, 11, 3],
+    [197, 10, 2, 1],
+    [199, 9, 7, 2],
+    [206, 10, 2, 1],
+    [208, 11, 10, 3],
+    [218, 11, 6, 3],
+    [224, 11, 12, 3]
+  ],
+  spikes: [
+    [113, 10, 2]
+  ],
+  items: [
+    ["coin", 2, 10, 3],
+    ["coin", 13, 9, 3],
+    ["coin", 18, 8, 3],
+    ["coin", 23, 9, 3],
+    ["coin", 43, 8, 5],
+    ["coin", 62, 8, 4],
+    ["coin", 68, 9, 3],
+    ["coin", 75, 8, 3],
+    ["coin", 79, 6, 3],
+    ["gem", 85, 4],
+    ["coin", 83, 4, 2],
+    ["coin", 97, 8, 3],
+    ["coin", 103, 9, 3],
+    ["coin", 112, 8, 4],
+    ["coin", 121, 9, 3],
+    ["coin", 130, 8, 5],
+    ["coin", 142, 9, 3],
+    ["gem", 152, 5],
+    ["coin", 162, 10, 3],
+    ["coin", 173, 10, 3],
+    ["coin", 183, 8, 4],
+    ["coin", 191, 10, 3],
+    ["coin", 200, 8, 5]
+  ],
+  enemies: [
+    ["flyer", 33, 8, {"range": 2}],
+    ["walker", 46, 8],
+    ["walker", 88, 10],
+    ["walker", 132, 8],
+    ["walker", 202, 8]
+  ]
+});
+
+</script>
+<script>
+// level-009 – Moorpfad
+// Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
+MB.registerLevel({
+  id: 'level-009', name: 'Moorpfad', biome: 'grassland_marsh', music: 'marsh',
+  width: 248, height: 14,
+  start: { x: 2, y: 10 }, goal: { x: 240, y: 10 },
+  checkpoints: [[11, 10], [71, 10], [139, 10], [218, 10]],
+  solids: [
+    [0, 11, 10, 3],
+    [10, 11, 8, 3],
+    [25, 11, 10, 3],
+    [39, 11, 9, 3],
+    [60, 11, 10, 3],
+    [70, 11, 18, 3],
+    [72, 9, 3, 1],
+    [76, 7, 3, 1],
+    [80, 5, 3, 1],
+    [88, 11, 10, 3],
+    [101, 11, 9, 3],
+    [110, 11, 14, 3],
+    [113, 9, 7, 1],
+    [119, 10, 1, 1],
+    [124, 11, 9, 3],
+    [134, 10, 2, 1],
+    [138, 11, 9, 3],
+    [147, 11, 14, 3],
+    [161, 11, 14, 3],
+    [161, 10, 2, 1],
+    [163, 9, 10, 2],
+    [173, 10, 2, 1],
+    [175, 11, 8, 3],
+    [183, 11, 34, 3],
+    [184, 9, 2, 1],
+    [187, 7, 2, 1],
+    [190, 5, 3, 1],
+    [203, 5, 3, 1],
+    [217, 11, 9, 3],
+    [226, 11, 6, 3],
+    [232, 11, 12, 3]
+  ],
+  cracked: [
+    [113, 10, 1, 1]
+  ],
+  movers: [
+    {"x": 20, "y": 8, "w": 3, "dx": 0, "dy": 3, "period": 3.2},
+    {"x": 49, "y": 10, "w": 3, "dx": 8, "dy": 0, "period": 5.0}
+  ],
+  items: [
+    ["coin", 5, 10, 3],
+    ["coin", 12, 9, 3],
+    ["coin", 20, 6, 3],
+    ["coin", 35, 8, 4],
+    ["coin", 49, 8, 10],
+    ["coin", 72, 8, 3],
+    ["coin", 76, 6, 3],
+    ["gem", 82, 4],
+    ["coin", 80, 4, 2],
+    ["coin", 90, 10, 3],
+    ["coin", 98, 8, 3],
+    ["coin", 115, 10, 3],
+    ["gem", 117, 10],
+    ["coin", 127, 9, 3],
+    ["coin", 134, 8, 3],
+    ["coin", 164, 8, 5],
+    ["coin", 178, 9, 3],
+    ["coin", 194, 4, 9],
+    ["gem", 205, 4],
+    ["coin", 220, 9, 3]
+  ],
+  enemies: [
+    ["walker", 85, 10],
+    ["walker", 168, 8]
+  ]
+});
+
+</script>
+<script>
+// level-010 – Brockis Grotte. Ende der Südroute: Begleiter Brocki
+// Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
+MB.registerLevel({
+  id: 'level-010', name: 'Brockis Grotte', biome: 'grassland_marsh', music: 'marsh',
+  width: 291, height: 14,
+  start: { x: 2, y: 10 }, goal: { x: 283, y: 10 },
+  checkpoints: [[11, 10], [81, 10], [139, 10], [201, 10], [254, 10]],
+  solids: [
+    [0, 11, 10, 3],
+    [10, 11, 8, 3],
+    [18, 11, 14, 3],
+    [18, 10, 2, 1],
+    [20, 9, 10, 2],
+    [30, 10, 2, 1],
+    [32, 11, 10, 3],
+    [49, 11, 7, 3],
+    [65, 11, 8, 3],
+    [80, 11, 9, 3],
+    [89, 11, 18, 3],
+    [91, 9, 3, 1],
+    [95, 7, 3, 1],
+    [99, 5, 3, 1],
+    [107, 11, 9, 3],
+    [120, 11, 8, 3],
+    [138, 11, 7, 3],
+    [145, 11, 10, 3],
+    [155, 11, 9, 3],
+    [164, 11, 12, 3],
+    [168, 6, 3, 1],
+    [176, 11, 9, 3],
+    [188, 11, 9, 3],
+    [200, 11, 7, 3],
+    [207, 11, 10, 3],
+    [217, 11, 10, 3],
+    [227, 11, 11, 3],
+    [227, 10, 2, 1],
+    [229, 9, 7, 2],
+    [236, 10, 2, 1],
+    [238, 11, 7, 3],
+    [245, 11, 8, 3],
+    [253, 11, 16, 3],
+    [259, 10, 4, 1],
+    [269, 11, 6, 3],
+    [275, 11, 12, 3]
+  ],
+  movers: [
+    {"x": 44, "y": 8, "w": 3, "dx": 0, "dy": 3, "period": 3.2},
+    {"x": 57, "y": 10, "w": 3, "dx": 5, "dy": 0, "period": 4.7},
+    {"x": 75, "y": 8, "w": 3, "dx": 0, "dy": 3, "period": 3.2},
+    {"x": 129, "y": 10, "w": 3, "dx": 6, "dy": 0, "period": 4.8}
+  ],
+  spikes: [
+    [149, 10, 2],
+    [211, 10, 2]
+  ],
+  items: [
+    ["coin", 12, 10, 3],
+    ["coin", 21, 8, 5],
+    ["coin", 34, 9, 3],
+    ["coin", 44, 6, 3],
+    ["coin", 51, 10, 3],
+    ["coin", 57, 8, 7],
+    ["coin", 68, 9, 3],
+    ["coin", 75, 6, 3],
+    ["coin", 84, 9, 3],
+    ["coin", 91, 8, 3],
+    ["coin", 95, 6, 3],
+    ["gem", 101, 4],
+    ["coin", 99, 4, 2],
+    ["coin", 109, 10, 3],
+    ["coin", 116, 8, 4],
+    ["coin", 123, 9, 3],
+    ["coin", 129, 8, 8],
+    ["coin", 140, 9, 3],
+    ["coin", 148, 8, 4],
+    ["coin", 158, 10, 3],
+    ["gem", 169, 5],
+    ["coin", 178, 10, 3],
+    ["coin", 185, 8, 3],
+    ["coin", 190, 9, 3],
+    ["coin", 197, 8, 3],
+    ["coin", 202, 10, 3],
+    ["coin", 210, 8, 4],
+    ["coin", 219, 9, 3],
+    ["coin", 230, 8, 5],
+    ["coin", 240, 10, 3],
+    ["coin", 247, 9, 3],
+    ["c_brocki", 260, 9],
+    ["coin", 264, 10, 3]
+  ],
+  enemies: [
+    ["walker", 25, 8],
+    ["walker", 104, 10],
+    ["walker", 232, 8]
+  ]
+});
+
+</script>
+<script>
+// level-011 – Hochplateau. Geheimweg: Felswände (Doppelsprung)
+// Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
+MB.registerLevel({
+  id: 'level-011', name: 'Hochplateau', biome: 'grassland_dry', music: 'dry',
+  width: 208, height: 14,
+  start: { x: 2, y: 10 }, goal: { x: 200, y: 10 },
+  checkpoints: [[11, 10], [73, 10], [132, 10], [171, 10]],
+  solids: [
+    [0, 11, 10, 3],
+    [10, 11, 8, 3],
+    [18, 11, 14, 3],
+    [24, 6, 3, 5],
+    [32, 11, 6, 3],
+    [41, 11, 8, 3],
+    [49, 11, 14, 3],
+    [55, 6, 3, 5],
+    [63, 11, 6, 3],
+    [72, 11, 8, 3],
+    [80, 11, 14, 3],
+    [86, 6, 3, 5],
+    [94, 11, 6, 3],
+    [103, 11, 8, 3],
+    [111, 11, 12, 3],
+    [115, 6, 3, 1],
+    [123, 11, 8, 3],
+    [131, 11, 14, 3],
+    [137, 6, 3, 5],
+    [145, 11, 6, 3],
+    [151, 11, 11, 3],
+    [162, 11, 8, 3],
+    [170, 11, 16, 3],
+    [176, 10, 4, 1],
+    [186, 11, 6, 3],
+    [192, 11, 12, 3]
+  ],
+  spikes: [
+    [155, 10, 3]
+  ],
+  items: [
+    ["coin", 13, 10, 3],
+    ["coin", 24, 5, 3],
+    ["coin", 38, 8, 3],
+    ["coin", 55, 5, 3],
+    ["coin", 69, 8, 3],
+    ["coin", 74, 10, 3],
+    ["coin", 86, 5, 3],
+    ["coin", 100, 8, 3],
+    ["coin", 105, 10, 3],
+    ["gem", 116, 5],
+    ["coin", 125, 10, 3],
+    ["coin", 137, 5, 3],
+    ["coin", 154, 8, 5],
+    ["coin", 164, 10, 3],
+    ["heartup", 177, 9],
+    ["coin", 181, 10, 3]
+  ]
+});
+
+</script>
+<script>
+// level-012 – Windschlucht. Geheimweg: breite Schluchten (Gleiten)
+// Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
+MB.registerLevel({
+  id: 'level-012', name: 'Windschlucht', biome: 'grassland_wood', music: 'wood',
+  width: 260, height: 14,
+  start: { x: 2, y: 10 }, goal: { x: 252, y: 10 },
+  checkpoints: [[11, 10], [71, 10], [131, 10], [195, 10], [223, 10]],
+  solids: [
+    [0, 11, 10, 3],
+    [10, 11, 10, 3],
+    [30, 11, 8, 3],
+    [38, 11, 12, 3],
+    [38, 10, 2, 1],
+    [40, 9, 8, 2],
+    [48, 10, 2, 1],
+    [50, 11, 10, 3],
+    [70, 11, 8, 3],
+    [78, 11, 12, 3],
+    [78, 10, 2, 1],
+    [80, 9, 8, 2],
+    [88, 10, 2, 1],
+    [90, 11, 10, 3],
+    [110, 11, 8, 3],
+    [118, 11, 12, 3],
+    [118, 10, 2, 1],
+    [120, 9, 8, 2],
+    [128, 10, 2, 1],
+    [130, 11, 8, 3],
+    [138, 11, 10, 3],
+    [148, 11, 10, 3],
+    [168, 11, 8, 3],
+    [176, 11, 18, 3],
+    [178, 9, 3, 1],
+    [182, 7, 3, 1],
+    [186, 5, 3, 1],
+    [194, 11, 8, 3],
+    [212, 11, 10, 3],
+    [222, 11, 16, 3],
+    [228, 10, 4, 1],
+    [238, 11, 6, 3],
+    [244, 11, 12, 3]
+  ],
+  spikes: [
+    [142, 10, 2]
+  ],
+  items: [
+    ["coin", 4, 10, 3],
+    ["coin", 21, 6, 8],
+    ["coin", 32, 10, 3],
+    ["coin", 41, 8, 5],
+    ["coin", 55, 10, 3],
+    ["coin", 61, 6, 8],
+    ["coin", 72, 10, 3],
+    ["coin", 81, 8, 5],
+    ["coin", 94, 9, 3],
+    ["coin", 101, 6, 8],
+    ["coin", 113, 10, 3],
+    ["coin", 121, 8, 5],
+    ["coin", 132, 9, 3],
+    ["coin", 141, 8, 4],
+    ["coin", 153, 9, 3],
+    ["coin", 159, 6, 8],
+    ["coin", 171, 9, 3],
+    ["coin", 178, 8, 3],
+    ["coin", 182, 6, 3],
+    ["gem", 188, 4],
+    ["coin", 186, 4, 2],
+    ["coin", 196, 9, 3],
+    ["coin", 203, 6, 8],
+    ["coin", 215, 10, 3],
+    ["heartup", 229, 9],
+    ["coin", 233, 10, 3]
+  ],
+  enemies: [
+    ["walker", 44, 8],
+    ["walker", 84, 8],
+    ["walker", 124, 8],
+    ["walker", 191, 10]
+  ]
+});
+
+</script>
+<script>
+// level-013 – Felsenkammer. Geheimweg: brüchige Wände (Rammstoß)
+// Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
+MB.registerLevel({
+  id: 'level-013', name: 'Felsenkammer', biome: 'grassland_marsh', music: 'marsh',
+  width: 269, height: 14,
+  start: { x: 2, y: 10 }, goal: { x: 261, y: 10 },
+  checkpoints: [[11, 10], [69, 10], [125, 10], [186, 10], [232, 10]],
+  solids: [
+    [0, 11, 10, 3],
+    [10, 11, 10, 3],
+    [20, 11, 10, 3],
+    [30, 11, 6, 3],
+    [36, 11, 12, 3],
+    [36, 10, 2, 1],
+    [38, 9, 8, 2],
+    [46, 10, 2, 1],
+    [48, 11, 10, 3],
+    [58, 11, 10, 3],
+    [68, 11, 6, 3],
+    [74, 11, 12, 3],
+    [74, 10, 2, 1],
+    [76, 9, 8, 2],
+    [84, 10, 2, 1],
+    [86, 11, 10, 3],
+    [96, 11, 10, 3],
+    [106, 11, 6, 3],
+    [112, 11, 12, 3],
+    [112, 10, 2, 1],
+    [114, 9, 8, 2],
+    [122, 10, 2, 1],
+    [124, 11, 8, 3],
+    [132, 11, 18, 3],
+    [134, 9, 3, 1],
+    [138, 7, 3, 1],
+    [142, 5, 3, 1],
+    [150, 11, 8, 3],
+    [158, 11, 10, 3],
+    [168, 11, 6, 3],
+    [174, 11, 11, 3],
+    [185, 11, 8, 3],
+    [193, 11, 14, 3],
+    [196, 9, 7, 1],
+    [202, 10, 1, 1],
+    [207, 11, 6, 3],
+    [213, 11, 10, 3],
+    [223, 11, 8, 3],
+    [231, 11, 16, 3],
+    [237, 10, 4, 1],
+    [247, 11, 6, 3],
+    [253, 11, 12, 3]
+  ],
+  cracked: [
+    [25, 4, 1, 7],
+    [63, 4, 1, 7],
+    [101, 4, 1, 7],
+    [163, 4, 1, 7],
+    [196, 10, 1, 1],
+    [218, 4, 1, 7]
+  ],
+  spikes: [
+    [178, 10, 3]
+  ],
+  items: [
+    ["coin", 4, 9, 3],
+    ["coin", 14, 9, 3],
+    ["coin", 27, 10, 3],
+    ["coin", 39, 8, 5],
+    ["coin", 52, 10, 3],
+    ["coin", 65, 10, 3],
+    ["coin", 77, 8, 5],
+    ["coin", 91, 10, 3],
+    ["coin", 103, 10, 3],
+    ["coin", 115, 8, 5],
+    ["coin", 126, 9, 3],
+    ["coin", 134, 8, 3],
+    ["coin", 138, 6, 3],
+    ["gem", 144, 4],
+    ["coin", 142, 4, 2],
+    ["coin", 153, 9, 3],
+    ["coin", 165, 10, 3],
+    ["coin", 177, 8, 5],
+    ["coin", 187, 9, 3],
+    ["coin", 198, 10, 3],
+    ["gem", 200, 10],
+    ["coin", 220, 10, 3],
+    ["coin", 226, 9, 3],
+    ["heartup", 238, 9],
+    ["coin", 242, 10, 3]
+  ],
+  enemies: [
+    ["walker", 42, 8],
+    ["walker", 80, 8],
+    ["walker", 118, 8],
+    ["walker", 147, 10]
+  ]
+});
+
+</script>
+<script>
+// level-014 – Pilzhain. Geheimes Bonuslevel
+// Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
+MB.registerLevel({
+  id: 'level-014', name: 'Pilzhain', biome: 'grassland_wood', music: 'wood',
+  width: 198, height: 14,
+  start: { x: 2, y: 10 }, goal: { x: 190, y: 10 },
+  checkpoints: [[11, 10], [76, 10], [146, 10], [161, 10]],
+  solids: [
+    [0, 11, 10, 3],
+    [10, 11, 8, 3],
+    [20, 10, 2, 1],
+    [25, 11, 10, 3],
+    [35, 11, 8, 3],
+    [43, 11, 14, 3],
+    [57, 11, 18, 3],
+    [59, 9, 3, 1],
+    [63, 7, 3, 1],
+    [67, 5, 3, 1],
+    [75, 11, 10, 3],
+    [87, 10, 2, 1],
+    [92, 11, 9, 3],
+    [101, 11, 18, 3],
+    [103, 9, 3, 1],
+    [107, 7, 3, 1],
+    [111, 5, 3, 1],
+    [119, 11, 8, 3],
+    [127, 11, 18, 3],
+    [127, 10, 2, 1],
+    [129, 9, 2, 2],
+    [131, 8, 10, 3],
+    [141, 9, 2, 2],
+    [143, 10, 2, 1],
+    [145, 11, 7, 3],
+    [152, 11, 8, 3],
+    [160, 11, 16, 3],
+    [166, 10, 4, 1],
+    [176, 11, 6, 3],
+    [182, 11, 12, 3]
+  ],
+  items: [
+    ["coin", 2, 10, 3],
+    ["coin", 12, 9, 3],
+    ["coin", 19, 8, 5],
+    ["coin", 27, 10, 3],
+    ["coin", 59, 8, 3],
+    ["coin", 63, 6, 3],
+    ["gem", 69, 4],
+    ["coin", 67, 4, 2],
+    ["coin", 86, 8, 5],
+    ["coin", 96, 9, 3],
+    ["coin", 103, 8, 3],
+    ["coin", 107, 6, 3],
+    ["gem", 113, 4],
+    ["coin", 111, 4, 2],
+    ["coin", 121, 9, 3],
+    ["coin", 132, 7, 5],
+    ["coin", 147, 10, 3],
+    ["coin", 154, 10, 3],
+    ["heartup", 167, 9],
+    ["coin", 171, 10, 3]
+  ],
+  enemies: [
+    ["walker", 72, 10],
+    ["walker", 116, 10],
+    ["walker", 136, 7]
+  ]
+});
+
+</script>
+<script>MB.inlineLevels = true; MB.Game.init();</script>
+</body>
+</html>

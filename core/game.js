@@ -1,0 +1,181 @@
+// Hauptschleife und Spielablauf (Menü, Karte, Level starten, Tod/Respawn, Begleiter, Level-Abschluss).
+MB.Game = (function () {
+  var C = MB.config.game, T = C.tile, S = MB.Save, R = MB.Renderer, Col = MB.Collision, A = MB.Audio;
+  var level = null, player = null, state = 'boot', time = 0, acc = 0, lastTs = 0, stats = null, deathTimer = 0, ctrlHeld = {};
+
+  function init() {
+    R.init(document.getElementById('game'));
+    MB.Controls.init();
+    MB.UI.init({ onPause: pause, onGo: function () { MB.Overworld.enter(); }, onMenu: showTitle, onMute: toggleMute });
+    MB.Overworld.init({ onEnter: startLevel });
+    document.addEventListener('visibilitychange', function () { if (document.hidden && state === 'playing') pause(); });
+    window.addEventListener('pagehide', function () { S.save(); });
+    ['click', 'touchend', 'pointerup', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function () { A.unlock(); }, { passive: true }); });
+    S.load().then(function () { A.setMuted(!S.data.settings.music); MB.UI.updateMute(); return MB.LevelManager.loadAll(); }).then(showTitle);
+    requestAnimationFrame(loop);
+  }
+  function toggleMute() { A.setMuted(!A.isMuted()); S.data.settings.music = !A.isMuted(); S.save(); MB.UI.updateMute(); A.unlock(); }
+
+  // ---------- Ablauf ----------
+  function currentLevelId() {
+    var id = S.data.world.currentLevel;
+    return MB.levels[id] ? id : (MB.levels[MB.data.worldMap.start] ? MB.data.worldMap.start : Object.keys(MB.levels)[0]);
+  }
+  function levelMusic(lv) { return lv.music || (MB.data.biomes[lv.biome] || {}).music || 'meadow'; }
+  function showTitle() {
+    var id = currentLevelId();
+    if (!id) { MB.UI.showScreen({ title: 'MONSTERBOUND', text: 'Keine Level gefunden. Bitte levels/level-list.js prüfen.' }); return; }
+    state = 'menu'; MB.Overworld.close(); A.play('map');
+    S.data.world.currentLevel = id;
+    level = MB.LevelManager.build(id); resetRun(); time = 0;
+    var b = [{ label: 'Spielen', primary: true, onClick: openMap }];
+    if (S.hasProgress()) b.push({ label: 'Neues Spiel', onClick: function () { var r = S.reset(); if (r && r.then) r.then(showTitle); else showTitle(); } });
+    b.push({ label: 'Daten sichern', small: true, onClick: function () { MB.UI.downloadText('monsterbound-spielstand.json', S.exportJSON()); } });
+    b.push({ label: 'Daten laden', small: true, onClick: function () { MB.UI.pickFile(function (txt) { MB.UI.banner(S.importJSON(txt) ? 'Spielstand geladen' : 'Datei ungültig'); showTitle(); }); } });
+    MB.UI.showScreen({ title: 'MONSTERBOUND', text: 'Tippen zum Starten', buttons: b });
+    MB.UI.updateSlots(); MB.UI.updateMute();
+  }
+  function openMap() {
+    MB.UI.goFullscreen(); state = 'overworld'; MB.Controls.reset(); A.play('map');
+    MB.UI.hideScreen(); MB.Overworld.open(); MB.UI.updateSlots();
+  }
+  function startLevel(id) {
+    MB.UI.goFullscreen(); MB.Overworld.close(); MB.Controls.reset(); MB.Abilities.reset();
+    level = MB.LevelManager.build(id); S.data.world.currentLevel = id; S.data.world.currentNode = id; S.save();
+    resetRun(); state = 'playing'; acc = 0; A.play(levelMusic(level));
+    MB.UI.hideScreen(); MB.UI.setInGame(true); MB.UI.updateSlots(); MB.UI.updateMute();
+  }
+  function resetRun() {
+    player = MB.Player.create(level.spawn.tx, level.spawn.ty);
+    var ghosts = 0; level.items.forEach(function (i) { if (i.ghost) ghosts += (i.def.collect || {}).gems || 0; });
+    stats = { coins: 0, gems: ghosts, gemKeys: [], time: 0, deaths: 0 };
+    MB.Camera.snap(player, level, R.getView());
+  }
+  function restart() { var d = stats ? stats.deaths : 0; level = MB.LevelManager.build(level.id); resetRun(); stats.deaths = d; }
+  function respawn() {
+    var cp = level.checkpoint;
+    if (cp) MB.Player.place(player, cp.tx, cp.ty); else MB.Player.place(player, level.spawn.tx, level.spawn.ty);
+    player.invuln = 1.2; MB.Camera.snap(player, level, R.getView());
+  }
+  function die() { player.dead = true; player.vy = -480; player.vx = 0; deathTimer = 1.0; stats.deaths++; }
+  function fall() { player.hp--; stats.deaths++; A.sfx('hurt'); if (player.hp <= 0) { var d = stats.deaths; restart(); stats.deaths = d; } else respawn(); }
+
+  function pause() {
+    if (state !== 'playing') return;
+    state = 'paused';
+    MB.UI.showScreen({ title: 'Pause', buttons: [
+      { label: 'Weiter', primary: true, onClick: function () { state = 'playing'; acc = 0; MB.UI.hideScreen(); MB.UI.setInGame(true); } },
+      { label: 'Neustart', onClick: function () { startLevel(level.id); } },
+      { label: 'Zur Karte', onClick: openMap },
+      { label: 'Menü', onClick: showTitle }
+    ] });
+  }
+  function fmt(sec) { var m = Math.floor(sec / 60), s = Math.floor(sec % 60); return m + ':' + (s < 10 ? '0' : '') + s; }
+  function complete() {
+    state = 'complete'; A.jingle('clear');
+    var id = level.id, rec = S.levelRec(id), prevCoins = rec.coins || 0;
+    rec.completed = true; rec.bestTime = rec.bestTime === null ? stats.time : Math.min(rec.bestTime, stats.time);
+    rec.coins = Math.max(prevCoins, stats.coins);
+    stats.gemKeys.forEach(function (k) { if (rec.gems.indexOf(k) < 0) rec.gems.push(k); });
+    S.data.materials.coins += Math.max(0, stats.coins - prevCoins);
+    var WM = MB.data.worldMap, me = WM.nodes[id];
+    if (me && S.data.unlockedBiomes.indexOf(me.biome) < 0) S.data.unlockedBiomes.push(me.biome);
+    WM.edges.forEach(function (e) {   // Nachbarn werden entdeckt
+      var nb = e.a === id ? e.b : (e.b === id ? e.a : null);
+      if (nb && S.data.unlockedLevels.indexOf(nb) < 0 && !(WM.nodes[nb] || {}).secret) S.data.unlockedLevels.push(nb);
+    });
+    Object.keys(WM.nodes).forEach(function (nid) {   // Geheimknoten erscheinen, wenn ihre Bedingung erfüllt ist
+      var n = WM.nodes[nid]; if (!n.secret || !n.reveal || n.reveal.level !== id) return;
+      var ok = !n.reveal.allGems || (level.totals.gems > 0 && stats.gems >= level.totals.gems);
+      if (ok && S.data.world.revealed.indexOf(nid) < 0) S.data.world.revealed.push(nid);
+    });
+    S.save();
+    MB.UI.showScreen({ title: 'Geschafft!',
+      text: 'Münzen ' + stats.coins + '/' + level.totals.coins + (level.totals.gems ? '   Edelsteine ' + stats.gems + '/' + level.totals.gems : '') + '   Zeit ' + fmt(stats.time),
+      buttons: [{ label: 'Zur Karte', primary: true, onClick: openMap }, { label: 'Nochmal', onClick: function () { startLevel(id); } }, { label: 'Menü', onClick: showTitle }] });
+  }
+
+  // ---------- Begleiter ----------
+  function unlockCreature(id) {
+    var c = MB.data.creatures[id]; if (!c) return;
+    if (S.data.creatures.indexOf(id) < 0) S.data.creatures.push(id);
+    if (S.data.abilities.indexOf(c.ability) < 0) S.data.abilities.push(c.ability);
+    if (S.data.team.indexOf(id) < 0) { var i = S.data.team.indexOf(null); if (i >= 0) S.data.team[i] = id; }
+    S.save(); MB.UI.updateSlots(); A.jingle('companion'); MB.UI.banner('Neuer Begleiter: ' + c.name + '!');
+  }
+  function persistNow(it) { var rec = S.levelRec(level.id); if (rec.gems.indexOf(it.key) < 0) rec.gems.push(it.key); S.save(); }
+
+  // ---------- Spielschritt ----------
+  function collectItems() {
+    var cx = player.x + player.w / 2, cy = player.y + player.h / 2;
+    level.items.forEach(function (it) {
+      if (it.taken || it.ghost) return;
+      if (Math.abs(it.x - cx) >= it.r + player.w / 2 || Math.abs(it.y - cy) >= it.r + player.h / 2) return;
+      var c = it.def.collect || {};
+      if (c.heal && !c.coins && !c.gems && !c.maxhp && !c.creature && player.hp >= player.maxHp) return;
+      if (c.coins) { stats.coins += c.coins; A.sfx('coin'); }
+      if (c.gems) { stats.gems += c.gems; stats.gemKeys.push(it.key); A.sfx('gem'); }
+      if (c.heal) { player.hp = Math.min(player.maxHp, player.hp + c.heal); A.sfx('heal'); }
+      if (c.maxhp) { S.data.upgrades.maxHp += c.maxhp; player.maxHp += c.maxhp; player.hp = player.maxHp; persistNow(it); A.sfx('gem'); MB.UI.banner('Mehr Leben!'); }
+      if (c.creature) { persistNow(it); unlockCreature(c.creature); }
+      it.taken = true;
+    });
+  }
+  function updateEnemies(dt) {
+    level.enemies.forEach(function (e) {
+      if (!e.alive) { if (e.deadT > 0) e.deadT -= dt; return; }
+      MB.Enemies.update(e, dt, level);
+      if (e.y > level.pxH + 100) { e.alive = false; e.deadT = 0; return; }
+      if (!Col.overlap(player, e) || player.dead) return;
+      var stomp = e.def.stompable && player.vy > 0 && (player.y + player.h) - e.y < 16 + player.vy * dt;
+      if (stomp) {
+        e.alive = false; e.deadT = 0.25; A.sfx('stomp');
+        player.vy = ctrlHeld.jump ? C.physics.stompBounceHigh : C.physics.stompBounce; player.onGround = false; player.airJumps = 1;
+      } else if (player.dashT > 0) { e.alive = false; e.deadT = 0.25; A.sfx('stomp'); }
+      else if (MB.Player.hurt(player, e.x + e.w / 2) && player.hp <= 0) die();
+    });
+  }
+  function step(dt) {
+    var ctrl = MB.Controls.poll(); ctrlHeld = ctrl.held;
+    if (ctrl.pressed.pause) { pause(); return; }
+    time += dt;
+    MB.LevelManager.updateMovers(level, dt);
+    var view = R.getView();
+    if (player.dead) {
+      MB.Player.update(player, dt, {}, level); deathTimer -= dt;
+      MB.Camera.update(dt, player, level, view);
+      if (deathTimer <= 0) restart();
+      return;
+    }
+    stats.time += dt;
+    var input = { left: ctrl.held.left, right: ctrl.held.right, jump: ctrl.held.jump, jumpPressed: ctrl.pressed.jump, glide: MB.Abilities.isHeld('glide', ctrl.held) };
+    var ctx = { player: player, level: level, stats: stats };
+    for (var i = 0; i < 3; i++) if (ctrl.pressed['slot' + (i + 1)] && MB.Abilities.activate(i, ctx)) A.sfx((MB.Abilities.creatureAt(i) || {}).ability === 'dash' ? 'dash' : 'ability');
+    MB.Player.update(player, dt, input, level);
+    MB.Abilities.update(dt);
+    updateEnemies(dt);
+    collectItems();
+    for (var s = 0; s < level.spikes.length; s++) {
+      if (Col.overlap(player, level.spikes[s]) && MB.Player.hurt(player, player.x + player.w / 2 + (player.facing > 0 ? 40 : -40))) { if (player.hp <= 0) die(); break; }
+    }
+    level.checkpoints.forEach(function (c) { if (!c.active && Math.abs(player.x + player.w / 2 - (c.x + 16)) < 24 && Math.abs(player.y + player.h - c.y) < 40) { c.active = true; level.checkpoint = c; A.sfx('check'); } });
+    if (!player.dead && player.y > level.pxH + C.fallMargin) { fall(); return; }
+    if (player.hp <= 0 && !player.dead) { die(); return; }
+    if (level.goal && Col.overlap(player, level.goal.hit)) { complete(); return; }
+    MB.Camera.update(dt, player, level, view);
+    MB.UI.setHud({ hp: player.hp, maxHp: player.maxHp, coins: stats.coins, coinsTotal: level.totals.coins, gems: stats.gems, gemsTotal: level.totals.gems, name: level.name });
+  }
+
+  function loop(ts) {
+    requestAnimationFrame(loop);
+    var dt = Math.min(0.1, (ts - lastTs) / 1000 || 0); lastTs = ts;
+    if (state === 'playing' && !MB.UI.isPortrait()) {
+      acc += dt; var n = 0;
+      while (acc >= C.fixedStep && n < 5) { step(C.fixedStep); acc -= C.fixedStep; n++; if (state !== 'playing') break; }
+      if (n >= 5) acc = 0;
+    } else if (state === 'menu') { time += dt; }
+    if (state === 'overworld') { MB.Overworld.update(dt); MB.Overworld.draw(); return; }
+    if (level) R.draw({ level: level, player: player, cam: MB.Camera, time: time });
+  }
+  return { init: init };
+})();

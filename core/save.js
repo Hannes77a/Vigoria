@@ -1,0 +1,50 @@
+// Savegame. Speicher-Schicht: window.appStorage (Desktop-Rahmen), sonst localStorage (Browser/Handy).
+// Alle Daten liegen unter EINEM Schlüssel; Fehlende Felder werden mit Defaults ergänzt (zukunftssicher).
+MB.Save = (function () {
+  var store = window.appStorage || {
+    load: async function (k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
+    save: async function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  };
+  var KEY = 'monsterbound_save_v1', data = null;
+
+  function defaults() {
+    return {
+      version: 2,
+      unlockedLevels: [MB.config.progression.startLevel],
+      unlockedBiomes: ['grassland'],
+      creatures: [],                  // gefundene Begleiter (IDs)
+      team: [null, null, null],       // aktuelles Team (3 Slots)
+      materials: { coins: 0 },
+      abilities: [],                  // freigeschaltete Fähigkeiten
+      upgrades: { maxHp: 0 },         // dauerhafte Upgrades
+      settings: { music: true },
+      world: { currentLevel: MB.config.progression.startLevel, currentNode: MB.config.progression.startLevel, revealed: [], levels: {} }
+    };
+  }
+  function merge(base, src) {
+    if (!src || typeof src !== 'object') return base;
+    Object.keys(src).forEach(function (k) {
+      if (base[k] && typeof base[k] === 'object' && !Array.isArray(base[k]) && src[k] && typeof src[k] === 'object') merge(base[k], src[k]);
+      else base[k] = src[k];
+    });
+    return base;
+  }
+  data = defaults();
+  var api = {
+    load: async function () {
+      data = defaults();
+      try { var raw = await store.load(KEY); if (raw) merge(data, raw); } catch (e) { console.warn('Save laden fehlgeschlagen', e); }
+      return data;
+    },
+    save: function () { try { return store.save(KEY, data); } catch (e) { return false; } },   // sofort bei jeder Änderung
+    reset: function () { data = defaults(); return api.save(); },
+    hasProgress: function () { return Object.keys(data.world.levels).length > 0 || data.creatures.length > 0; },
+    exportJSON: function () { return JSON.stringify(data); },
+    importJSON: function (text) {
+      try { var o = JSON.parse(text); if (!o || typeof o !== 'object' || !o.world) return false; data = merge(defaults(), o); api.save(); return true; } catch (e) { return false; }
+    },
+    levelRec: function (id) { return data.world.levels[id] || (data.world.levels[id] = { completed: false, bestTime: null, coins: 0, gems: [] }); }
+  };
+  Object.defineProperty(api, 'data', { get: function () { return data; } });
+  return api;
+})();

@@ -1,0 +1,8 @@
+const CACHE = 'monsterbound-1795964545';
+const FILES = ["./", "config/audio-settings.js", "config/controls-settings.js", "config/creature-settings.js", "config/game-settings.js", "config/graphics-settings.js", "config/progression-settings.js", "core/ability-system.js", "core/audio.js", "core/camera.js", "core/collision.js", "core/controls.js", "core/enemy.js", "core/game.js", "core/level-manager.js", "core/namespace.js", "core/overworld.js", "core/physics.js", "core/player.js", "core/renderer.js", "core/save.js", "core/ui.js", "css/style.css", "data/abilities.js", "data/biomes.js", "data/creatures.js", "data/enemies.js", "data/items.js", "data/music.js", "data/world-map.js", "icon-192.png", "icon-512.png", "index.html", "levels/level-001.js", "levels/level-002.js", "levels/level-003.js", "levels/level-004.js", "levels/level-005.js", "levels/level-006.js", "levels/level-007.js", "levels/level-008.js", "levels/level-009.js", "levels/level-010.js", "levels/level-011.js", "levels/level-012.js", "levels/level-013.js", "levels/level-014.js", "levels/level-list.js", "manifest.webmanifest"];
+self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(fetch(e.request).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r; }).catch(() => caches.match(e.request)));
+});

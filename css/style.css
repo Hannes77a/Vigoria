@@ -1,0 +1,90 @@
+:root {
+  --b: min(25vh, 20vw, 96px);
+  --edge: max(3vw, env(safe-area-inset-left));
+  --edgeR: max(3vw, env(safe-area-inset-right));
+  --edgeB: max(4vh, env(safe-area-inset-bottom));
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden; background: #111; overscroll-behavior: none;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+
+/* HUD */
+#hud {
+  position: fixed; top: 0; left: 0; right: 0; display: none; justify-content: space-between; align-items: flex-start;
+  padding: max(8px, env(safe-area-inset-top)) var(--edgeR) 0 var(--edge); pointer-events: none;
+  color: #fff; font-weight: 700; font-size: clamp(14px, 4.4vh, 22px); text-shadow: 0 2px 0 rgba(0,0,0,.45);
+}
+body.in-game #hud { display: flex; }
+#hud-left { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+#hud-hearts { color: #ff4d5e; letter-spacing: 2px; }
+#hud-coins { color: #ffd23f; }
+#hud-gems { color: #4de2ff; }
+#hud-level { opacity: .85; }
+#btn-pause {
+  pointer-events: auto; width: 44px; height: 44px; border: 0; border-radius: 12px;
+  background: rgba(0,0,0,.35); color: #fff; font-size: 16px; touch-action: manipulation;
+}
+
+/* Steuerung */
+#controls { position: fixed; inset: 0; display: none; pointer-events: none; }
+body.in-game #controls { display: block; }
+.btn {
+  position: absolute; pointer-events: auto; width: var(--b); height: var(--b); border-radius: 50%;
+  border: 3px solid rgba(255,255,255,.55); background: rgba(20,30,50,.38); color: rgba(255,255,255,.92);
+  display: flex; align-items: center; justify-content: center; font-size: calc(var(--b) * .42);
+}
+.btn.down { background: rgba(255,255,255,.42); transform: scale(.94); }
+#btn-jump  { right: var(--edgeR); bottom: var(--edgeB); width: calc(var(--b) * 1.15); height: calc(var(--b) * 1.15); }
+#btn-right { right: calc(var(--edgeR) + var(--b) * 1.15 + 2.5vw); bottom: var(--edgeB); }
+#btn-left  { right: calc(var(--edgeR) + var(--b) * 2.15 + 4vw);   bottom: var(--edgeB); }
+#slots { position: absolute; left: var(--edge); bottom: var(--edgeB); display: flex; flex-direction: column; gap: 2vh; }
+#slots[hidden] { display: none; }
+.slot { position: relative; width: calc(var(--b) * .85); height: calc(var(--b) * .85); border-radius: 16px; font-weight: 800; }
+.slot.locked { opacity: .35; }
+
+/* Menüs */
+#screen {
+  position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
+  background: rgba(10,20,40,.62); color: #fff; text-align: center; padding: 16px; z-index: 5;
+}
+#screen.show { display: flex; }
+#screen h1 { font-size: clamp(26px, 9vh, 56px); margin: 0 0 .25em; letter-spacing: .08em; text-shadow: 0 4px 0 rgba(0,0,0,.4); }
+#screen p { margin: 0 0 1em; font-size: clamp(14px, 4vh, 20px); opacity: .92; min-height: 1.2em; }
+#screen-buttons { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.menu-btn {
+  font: inherit; font-weight: 700; font-size: clamp(16px, 4.6vh, 22px); color: #fff; padding: .6em 1.4em;
+  border: 3px solid rgba(255,255,255,.7); border-radius: 14px; background: rgba(255,255,255,.12); touch-action: manipulation;
+}
+.menu-btn.primary { background: #e8473c; border-color: #fff; }
+.menu-btn:active { transform: scale(.96); }
+
+/* Querformat erzwingen (nur Touch-Geräte) */
+#rotate { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: #111; color: #fff; z-index: 9; font-size: 20px; text-align: center; padding: 24px; }
+@media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
+
+/* Overworld-Leiste */
+#ow-bar {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: max(10px, env(safe-area-inset-bottom)); display: none;
+  align-items: center; gap: 14px; padding: 8px 12px; border-radius: 16px; background: rgba(15,25,40,.72); color: #fff; z-index: 3;
+  font-weight: 700; font-size: clamp(14px, 4vh, 20px);
+}
+body.in-map #ow-bar { display: flex; }
+#ow-bar.walking { visibility: hidden; }
+.menu-btn.small { font-size: clamp(13px, 3.6vh, 17px); padding: .4em .9em; }
+.menu-btn:disabled { opacity: .5; }
+
+/* Stumm-Knopf + Banner */
+#btn-mute {
+  position: fixed; top: max(8px, env(safe-area-inset-top)); right: calc(var(--edgeR) + 54px); width: 44px; height: 44px; z-index: 6;
+  border: 0; border-radius: 12px; background: rgba(0,0,0,.35); color: #fff; font-size: 18px; touch-action: manipulation;
+}
+#banner {
+  position: fixed; top: 18%; left: 50%; transform: translateX(-50%); display: none; z-index: 7; pointer-events: none;
+  background: rgba(15,25,40,.88); color: #fff; padding: .6em 1.2em; border-radius: 14px; font-weight: 800; font-size: clamp(16px, 5vh, 26px);
+  border: 2px solid #ffd23f;
+}
+#banner.show { display: block; }

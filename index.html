@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Monsterbound</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111111">
+<link rel="stylesheet" href="css/style.css">
+<!--PWA-->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<script>if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) { navigator.serviceWorker.register("sw.js").catch(function () {}); }</script>
+<!--/PWA-->
+</head>
+<body>
+<canvas id="game"></canvas>
+<button id="btn-mute" aria-label="Musik an/aus">🔊</button>
+<div id="banner"></div>
+
+<div id="hud">
+  <div id="hud-left"><span id="hud-hearts"></span><span id="hud-coins"></span><span id="hud-gems"></span></div>
+  <div id="hud-level"></div>
+  <button id="btn-pause" aria-label="Pause">❚❚</button>
+</div>
+
+<div id="controls">
+  <!-- Links: Begleiter-Slots (erst sichtbar, wenn Begleiter freigeschaltet sind) -->
+  <div id="slots" hidden>
+    <div class="btn slot" data-act="slot1"></div>
+    <div class="btn slot" data-act="slot2"></div>
+    <div class="btn slot" data-act="slot3"></div>
+  </div>
+  <!-- Rechts: Steuerkreuz -->
+  <div class="btn" id="btn-left" data-act="left">◀</div>
+  <div class="btn" id="btn-right" data-act="right">▶</div>
+  <div class="btn" id="btn-jump" data-act="jump">▲</div>
+</div>
+
+<div id="ow-bar">
+  <button id="ow-menu" class="menu-btn small">Menü</button>
+  <span id="ow-name"></span>
+  <button id="ow-go" class="menu-btn primary">Spielen</button>
+</div>
+
+<div id="screen"><h1 id="screen-title"></h1><p id="screen-text"></p><div id="screen-buttons"></div></div>
+<div id="rotate"><div>Bitte das Gerät quer halten</div></div>
+
+<!-- Reihenfolge: Namespace -> Config -> Daten -> Kern -> Level-Liste -> Start -->
+<script src="core/namespace.js"></script>
+<script src="config/game-settings.js"></script>
+<script src="config/graphics-settings.js"></script>
+<script src="config/controls-settings.js"></script>
+<script src="config/progression-settings.js"></script>
+<script src="config/creature-settings.js"></script>
+<script src="config/audio-settings.js"></script>
+<script src="data/biomes.js"></script>
+<script src="data/items.js"></script>
+<script src="data/enemies.js"></script>
+<script src="data/creatures.js"></script>
+<script src="data/abilities.js"></script>
+<script src="data/world-map.js"></script>
+<script src="data/music.js"></script>
+<script src="core/collision.js"></script>
+<script src="core/physics.js"></script>
+<script src="core/player.js"></script>
+<script src="core/enemy.js"></script>
+<script src="core/camera.js"></script>
+<script src="core/save.js"></script>
+<script src="core/audio.js"></script>
+<script src="core/ability-system.js"></script>
+<script src="core/level-manager.js"></script>
+<script src="core/controls.js"></script>
+<script src="core/ui.js"></script>
+<script src="core/renderer.js"></script>
+<script src="core/overworld.js"></script>
+<script src="core/game.js"></script>
+<script src="levels/level-list.js"></script>
+<script>MB.Game.init();</script>
+</body>
+</html>

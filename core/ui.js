@@ -1,0 +1,74 @@
+// DOM-Oberfläche: HUD, Begleiter-Slots, Menüs, Banner, Stumm-Knopf, Vollbild, Export/Import-Hilfen.
+MB.UI = (function () {
+  var els = {}, lastHud = '', bannerT = null;
+  function $(id) { return document.getElementById(id); }
+
+  function init(o) {
+    els = { hearts: $('hud-hearts'), coins: $('hud-coins'), gems: $('hud-gems'), level: $('hud-level'),
+      screen: $('screen'), title: $('screen-title'), text: $('screen-text'), buttons: $('screen-buttons'),
+      slotsBox: $('slots'), slots: [].slice.call(document.querySelectorAll('.slot')),
+      owBar: $('ow-bar'), owName: $('ow-name'), owGo: $('ow-go'), banner: $('banner'), mute: $('btn-mute') };
+    $('btn-pause').addEventListener('click', function () { o.onPause(); });
+    els.owGo.addEventListener('click', function () { o.onGo(); });
+    $('ow-menu').addEventListener('click', function () { o.onMenu(); });
+    els.mute.addEventListener('click', function () { o.onMute(); });
+  }
+  function setHud(h) {
+    var key = [h.hp, h.maxHp, h.coins, h.coinsTotal, h.gems, h.gemsTotal, h.name].join('|');
+    if (key === lastHud) return; lastHud = key;
+    els.hearts.textContent = '♥'.repeat(Math.max(0, h.hp)) + '♡'.repeat(Math.max(0, h.maxHp - h.hp));
+    els.coins.textContent = '● ' + h.coins + (h.coinsTotal ? '/' + h.coinsTotal : '');
+    els.gems.textContent = h.gemsTotal ? '◆ ' + h.gems + '/' + h.gemsTotal : '';
+    els.level.textContent = h.name;
+  }
+  function setInGame(on) { document.body.classList.toggle('in-game', on); }
+  function setMap(on) { document.body.classList.toggle('in-map', on); if (on) setInGame(false); }
+  function setMapBar(o) {
+    els.owBar.classList.toggle('walking', !o.visible); els.owName.textContent = o.name; els.owGo.textContent = o.enabled ? o.label : 'Bald verfügbar'; els.owGo.disabled = !o.enabled;
+  }
+  function showScreen(o) {
+    els.title.textContent = o.title || ''; els.text.textContent = o.text || '';
+    els.buttons.innerHTML = '';
+    (o.buttons || []).forEach(function (b) {
+      var el = document.createElement('button'); el.className = 'menu-btn' + (b.primary ? ' primary' : '') + (b.small ? ' small' : '');
+      el.textContent = b.label; el.addEventListener('click', b.onClick); els.buttons.appendChild(el);
+    });
+    els.screen.classList.add('show'); setInGame(false); setMap(false); MB.Controls.reset();
+  }
+  function hideScreen() { els.screen.classList.remove('show'); }
+  // Begleiter-Slots: erst sichtbar, wenn ein Begleiter im Team ist (oder showLockedSlots)
+  function updateSlots() {
+    var team = MB.Save.data.team, any = team.some(Boolean);
+    els.slotsBox.hidden = !any && !MB.config.progression.showLockedSlots;
+    els.slots.forEach(function (el, i) {
+      var c = team[i] ? MB.data.creatures[team[i]] : null;
+      el.classList.toggle('locked', !c);
+      el.textContent = c ? (c.short || c.name.charAt(0)) : '';
+      el.style.background = c ? c.color : ''; el.style.color = c ? '#222' : '';
+    });
+  }
+  function banner(text) {
+    els.banner.textContent = text; els.banner.classList.add('show');
+    clearTimeout(bannerT); bannerT = setTimeout(function () { els.banner.classList.remove('show'); }, 2800);
+  }
+  function updateMute() { els.mute.textContent = MB.Audio.isMuted() ? '🔇' : '🔊'; }
+  function isPortrait() { return window.matchMedia('(orientation: portrait) and (pointer: coarse)').matches; }
+  function goFullscreen() {
+    if (!window.matchMedia('(pointer: coarse)').matches) return;
+    try {
+      var el = document.documentElement, p = el.requestFullscreen ? el.requestFullscreen() : (el.webkitRequestFullscreen && el.webkitRequestFullscreen());
+      Promise.resolve(p).then(function () { return screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); }).catch(function () {});
+    } catch (e) {}
+  }
+  function downloadText(name, text) {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  function pickFile(cb) {
+    var i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
+    i.onchange = function () { var f = i.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { cb(String(r.result)); }; r.readAsText(f); };
+    i.click();
+  }
+  return { init: init, setHud: setHud, setInGame: setInGame, setMap: setMap, setMapBar: setMapBar, showScreen: showScreen, hideScreen: hideScreen,
+    updateSlots: updateSlots, banner: banner, updateMute: updateMute, isPortrait: isPortrait, goFullscreen: goFullscreen, downloadText: downloadText, pickFile: pickFile };
+})();
