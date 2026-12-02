@@ -12,5 +12,18 @@ MB.data.biomes = {
     dirt: '#b5833f', dirtDark: '#8f6428', grass: '#b7c24a', grassLight: '#dbe27a', plank: '#d9a05b', plankDark: '#a8742f', spike: '#e0dccb' } },
   grassland_marsh: { name: 'Grasland (Moor)', music: 'marsh', palette: {
     skyTop: '#5f7f9f', skyBottom: '#c3d6cf', cloud: '#dfe8e4', hillsFar: '#7fa59a', hillsNear: '#4f8478',
-    dirt: '#5a4a3a', dirtDark: '#43362a', grass: '#3d8f6f', grassLight: '#6fc09c', plank: '#9f7a4c', plankDark: '#74552f', spike: '#c8d2d6' } }
+    dirt: '#5a4a3a', dirtDark: '#43362a', grass: '#3d8f6f', grassLight: '#6fc09c', plank: '#9f7a4c', plankDark: '#74552f', spike: '#c8d2d6' } },
+  // Bonus-Biome
+  sky: { name: 'Wolkenreich', music: 'sky', palette: {
+    skyTop: '#5fb4ff', skyBottom: '#f0fbff', cloud: '#ffffff', hillsFar: '#d6ecff', hillsNear: '#b4d8ff',
+    dirt: '#e4ecfa', dirtDark: '#c0d0ec', grass: '#ffd66b', grassLight: '#fff0a8', plank: '#f5f1e6', plankDark: '#d7cfb8', spike: '#b8c7e0' } },
+  cave: { name: 'Kristallhöhle', music: 'cave', palette: {
+    skyTop: '#161230', skyBottom: '#38305c', cloud: '#4a3f73', hillsFar: '#2a2348', hillsNear: '#352c5c',
+    dirt: '#4a4058', dirtDark: '#352d42', grass: '#6a5aa0', grassLight: '#9a8be0', plank: '#8a7a5a', plankDark: '#665839', spike: '#cfd8ee' } },
+  ruins: { name: 'Alte Schmiede', music: 'ruins', palette: {
+    skyTop: '#6b5a7a', skyBottom: '#f0bd8c', cloud: '#d6aca0', hillsFar: '#7a6a7a', hillsNear: '#5a4c5a',
+    dirt: '#6b6258', dirtDark: '#4d463e', grass: '#7f8f4a', grassLight: '#a8b86c', plank: '#8c6a43', plankDark: '#654a2c', spike: '#d4d8de' } },
+  night: { name: 'Mondgarten', music: 'moon', palette: {
+    skyTop: '#0a0e2e', skyBottom: '#2c3c80', cloud: '#3a4a8a', hillsFar: '#1f2b5c', hillsNear: '#18214a',
+    dirt: '#3b3a6a', dirtDark: '#2a2950', grass: '#58c2c0', grassLight: '#9ef0e0', plank: '#7a6aa8', plankDark: '#574a80', spike: '#e4e9ff' } }
 };

@@ -19,8 +19,8 @@ MB.config.game = {
     stompBounceHigh: -600,  // Sprungtaste gehalten
     doubleJumpVel: -560,    // Fähigkeit double_jump
     glideFall: 85,          // max. Fallgeschwindigkeit beim Gleiten (Fähigkeit glide)
-    dashSpeed: 520, dashTime: 0.22   // Fähigkeit dash (Rammstoß)
+    dashSpeed: 520, dashTime: 0.22,  // Fähigkeit dash (Rammstoß)
+    springVel: -980, springVelLow: -780   // Feder-Tile: Sprungtaste gehalten = höher
   },
-  fallMargin: 64,           // px unter dem Levelrand, ab denen der Spieler als abgestürzt gilt
-  checkpointDelay: 60       // Mindestabstand zwischen Checkpoints in Sekunden
+  fallMargin: 64            // px unter dem Levelrand, ab denen der Spieler als abgestürzt gilt
 };

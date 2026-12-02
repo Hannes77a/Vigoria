@@ -22,7 +22,7 @@ MB.Player = (function () {
     var top = Math.floor(p.y / T), bot = Math.floor((p.y + p.h - 0.01) / T);
     if (tx < 0 || tx >= lv.width) return;
     for (var ty = top; ty <= bot; ty++) {
-      if (ty >= 0 && ty < lv.height && lv.grid[ty * lv.width + tx] === 3) { lv.grid[ty * lv.width + tx] = 0; broke = true; }
+      if (ty >= 0 && ty < lv.height && (lv.grid[ty * lv.width + tx] === 3 || lv.grid[ty * lv.width + tx] === 6)) { lv.grid[ty * lv.width + tx] = 0; broke = true; }
     }
     if (broke) sfx('smash');
   }
@@ -59,7 +59,15 @@ MB.Player = (function () {
     var vyBefore = p.vy, hit = MB.Physics.moveBody(p, dt, lv);
     if (dashing && p.dashT <= 0) p.vx = p.dashDir * P.runSpeed * 0.7;
     p.onGround = hit.down;
-    if (hit.down) p.airJumps = 1;
+    if (hit.down) {
+      p.airJumps = 1;
+      if (vyBefore > 100) {   // Feder (Tile 4): Landung aus dem Sprung federt hoch
+        var sx = Math.floor((p.x + p.w / 2) / T), sy = Math.floor((p.y + p.h + 1) / T);
+        if (sx >= 0 && sx < lv.width && sy >= 0 && sy < lv.height && lv.grid[sy * lv.width + sx] === 4) {
+          p.vy = input.jump ? P.springVel : P.springVelLow; p.onGround = false; p.coyote = 0; p.standingOn = null; sfx('spring');
+        }
+      }
+    }
 
     if (lv.movers) {
       for (var i = 0; i < lv.movers.length; i++) {

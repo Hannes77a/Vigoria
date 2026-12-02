@@ -39,7 +39,7 @@ Alle Skripte hängen am globalen Objekt `MB`. Ladereihenfolge steht in `index.ht
 
 Leveldefinition (alle Maße in Tiles, 1 Tile = 32 px):
 - `width`, `height`, `biome`, `start {x,y}`, `goal {x,y}`, `checkpoints [[x,y]]`
-- `solids [[x,y,w,h]]`, `oneways [[x,y,w]]`, `movers [{x,y,w,dx,dy,period}]`, `spikes [[x,y,anzahl]]`
+- `solids [[x,y,w,h]]`, `oneways [[x,y,w]]`, `movers [{x,y,w,dx,dy,period}]`, `spikes [[x,y,anzahl]]`, `springs [[x,y,w]]` (Feder-Tile), `secretWalls [[x,y,w,h]]` (Rammstoß-Wand, sieht wie Erde aus), `hidden [[x,y,w,h]]` (begehbare Tarnerde, wird beim Hineinlaufen aufgedeckt), `dark [[x,y,w,h]]` (dunkler Hintergrund für Höhlen/unterirdische Gänge, nur Optik)
 - `items [[typ,x,y,anzahl,schrittX,schrittY]]`, `enemies [[typ,x,y,{range,dir}]]`
 - Zeile `y` bei Gegnern/Spikes/Checkpoints/Start = Tile-Zeile, in der sie stehen.
 
@@ -64,12 +64,12 @@ Eintrag in `data/abilities.js`:
 - UI: `MB.UI.setHud`, `showScreen`, `updateSlots`.
 
 ## Neu: Musik, Begleiter, Fähigkeiten, Level
-- **Musik/Effekte:** `core/audio.js` (WebAudio, keine Dateien), Stücke in `data/music.js`, Lautstärke in `config/audio-settings.js`. Ein Level wählt sein Stück über `music` (sonst Biom-Standard aus `data/biomes.js`). Start erst nach erster Berührung (Browser-Regel). Stumm-Knopf oben rechts, Einstellung wird gespeichert.
+- **Musik/Effekte:** `core/audio.js` (WebAudio, keine Dateien), Stücke in `data/music.js` (Akkord-Raster + Melodie-Notation, Format siehe Kopf der Datei; 8-Bit-Klang mit Echo und Chor-Pad), Lautstärke in `config/audio-settings.js`. Ein Level wählt sein Stück über `music` (sonst Biom-Standard aus `data/biomes.js`). Start erst nach erster Berührung (Browser-Regel). Stumm-Knopf oben rechts, Einstellung wird gespeichert.
 - **Begleiter:** `data/creatures.js` (Name, Farbe, `ability`). Belohnung im Level = Item `c_<id>` (`data/items.js`). Beim Einsammeln: Eintrag in `Save.creatures`, Fähigkeit in `Save.abilities`, automatisch in den ersten freien Team-Slot. Hoppel (Nord), Flatter (Ost), Brocki (Süd).
 - **Fähigkeiten:** `data/abilities.js`: `double_jump` (Slot antippen in der Luft), `glide` (Slot halten beim Fallen), `dash` (Slot antippen, bricht brüchige Blöcke, besiegt Gegner). Logik im Spielerkern (`core/player.js`), Aufruf über `core/ability-system.js`.
-- **Tiles:** 1 fest, 3 brüchig (nur per Rammstoß), 2 One-Way. Von unten kann man standardmäßig NICHT durch Plattformen springen. One-Way (`oneways: [[x,y,breite]]`) nur dort nutzen, wo es thematisch passt (Äste, Wolken, Holzstege).
+- **Tiles:** 1 fest, 2 One-Way, 3 brüchig (nur per Rammstoß), 4 Feder (Landung aus dem Sprung federt hoch, Sprungtaste halten = höher), 6 Rammstoß-Wand (wie Erde), 7 Tarnerde (begehbar, bis sie aufgedeckt wird). Spielfigur = 26×36 px: Durchgänge brauchen mind. 2 Tiles Höhe. Von unten kann man standardmäßig NICHT durch Plattformen springen. One-Way (`oneways: [[x,y,breite]]`) nur dort nutzen, wo es thematisch passt (Äste, Wolken, Holzstege).
 - **Items:** `gem`, `heartup` (dauerhaft +1 Leben), `c_*` (Begleiter) sind persistent, `coin`, `heart` nicht.
-- **Level-Generator:** `python3 tools/gen_levels.py` erzeugt `levels/level-001..014.js` aus Bausteinen (Lücken, Hügel, Stacheln, bewegliche Plattformen, Geheimrouten). Die Dateien sind normale Leveldaten und dürfen von Hand geändert werden (dann den Generator nicht erneut laufen lassen).
+- **Level-Generator:** `python3 tools/gen_levels.py` erzeugt `levels/level-001..018.js` aus Bausteinen (Lücken, Hügel, Berge, Rohre, Brücken, Höhlen, Federn, Aufzüge, Stacheln, Geheimrouten) und prüft die Durchgangshöhe. **`node tools/validate_levels.js [level-id]`** prüft mit der echten Spielphysik, ob Ziel und Sammelobjekte erreichbar sind (ohne/mit Doppelsprung, Gleiten, Rammstoß). Nach jeder Level-Änderung beide Werkzeuge laufen lassen, dann `python3 tools/build.py`. Die Dateien sind normale Leveldaten und dürfen von Hand geändert werden (dann den Generator nicht erneut laufen lassen).
 - **Weltkarte Anfangsbiom:** Start in der Mitte, Nord/Ost/Süd je 3 Level + Begleiter + Tor zu einem neuen Biom (`forest-01`, `desert-01`, `swamp-01`, noch ohne Level = "Bald verfügbar"). Geheimwege: `level-011` (Doppelsprung, von Ost), `level-012` (Gleiten, von Süd), `level-013` (Rammstoß, von Nord), `level-014` (Pilzhain, erscheint nach allen Edelsteinen aus Level 1).
 
 ## Speichern
@@ -85,3 +85,9 @@ Eintrag in `data/abilities.js`:
 - **Level-Pakete** (`core/packs.js`, Werkzeug `tools/make_pack.py`): Optionen -> "Level-Paket laden". Pakete sind .js-Dateien mit `MB.registerLevel(...)` und `MB.addToMap({nodes, edges, labels})`; sie werden im Spielstand-Speicher (Schlüssel `monsterbound_packs`) abgelegt und bei jedem Start geladen.
 - **Beenden:** Titel- und Pausemenü. Speichert, verlässt den Vollbildmodus, versucht das Fenster zu schließen und zeigt sonst "Du kannst die App jetzt schließen".
 - Verteilung/Updates: siehe `HOSTING_UPDATES.md`.
+
+
+## Design-Regeln (vom Projektinhaber vorgegeben)
+- **Gating nur über ganze Level:** Fähigkeiten/Begleiter sperren auf der Weltkarte ganze Level (Kanten mit `requires` in `data/world-map.js`). Innerhalb eines Levels darf nichts nur mit einer Fähigkeit erreichbar sein, die man dort noch nicht haben kann (kein „später mit Fähigkeit wiederkommen“). `node tools/validate_levels.js` erzwingt das: Level 1–10 und 14–18 müssen komplett ohne Fähigkeit schaffbar sein, Level 11–13 mit der jeweils geforderten.
+- **Fahnen sind immer echte Speicherpunkte:** Jede gezeichnete Fahne aktiviert sich, sobald der Spieler ihre Spalte passiert – egal ob auf gleicher Höhe, darüber oder darunter. Keine Wartezeiten/Sperren.
+- **Parallele Wege:** Levels haben Himmelsrouten (Wolken/Federn) und unterirdische Gänge (Schacht nach unten, Treppe nach oben) neben der Hauptstrecke (Bausteine `sky_road`, `sky_over_pit`, `underground`, `bounce_chain` in `tools/gen_levels.py`). Levelhöhe 24 Tiles, Boden-Oberkante Standard bei Zeile 14.

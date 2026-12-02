@@ -103,7 +103,7 @@ MB.Game = (function () {
     });
     Object.keys(WM.nodes).forEach(function (nid) {   // Geheimknoten erscheinen, wenn ihre Bedingung erfüllt ist
       var n = WM.nodes[nid]; if (!n.secret || !n.reveal || n.reveal.level !== id) return;
-      var ok = !n.reveal.allGems || (level.totals.gems > 0 && stats.gems >= level.totals.gems);
+      var ok = n.reveal.moon ? rec.gems.some(function (k) { return k.indexOf('moon@') === 0; }) : (!n.reveal.allGems || (level.totals.gems > 0 && stats.gems >= level.totals.gems));
       if (ok && S.data.world.revealed.indexOf(nid) < 0) S.data.world.revealed.push(nid);
     });
     S.save();
@@ -135,6 +135,7 @@ MB.Game = (function () {
       if (c.heal) { player.hp = Math.min(player.maxHp, player.hp + c.heal); A.sfx('heal'); }
       if (c.maxhp) { S.data.upgrades.maxHp += c.maxhp; player.maxHp += c.maxhp; player.hp = player.maxHp; persistNow(it); A.sfx('gem'); MB.UI.banner('Mehr Leben!'); }
       if (c.creature) { persistNow(it); unlockCreature(c.creature); }
+      if (c.moons) { persistNow(it); A.sfx('moon'); MB.UI.banner('Mondstein!'); }
       it.taken = true;
     });
   }
@@ -169,18 +170,16 @@ MB.Game = (function () {
     var ctx = { player: player, level: level, stats: stats };
     for (var i = 0; i < 3; i++) if (ctrl.pressed['slot' + (i + 1)] && MB.Abilities.activate(i, ctx)) A.sfx((MB.Abilities.creatureAt(i) || {}).ability === 'dash' ? 'dash' : 'ability');
     MB.Player.update(player, dt, input, level);
+    if (MB.LevelManager.revealHidden(level, player)) A.sfx('secret');
     MB.Abilities.update(dt);
     updateEnemies(dt);
     collectItems();
     for (var s = 0; s < level.spikes.length; s++) {
       if (Col.overlap(player, level.spikes[s]) && MB.Player.hurt(player, player.x + player.w / 2 + (player.facing > 0 ? 40 : -40))) { if (player.hp <= 0) die(); break; }
     }
-    var cpDelay = C.checkpointDelay || 60;
+    // Jede sichtbare Fahne ist ein echter Speicherpunkt: sie aktiviert sich, sobald der Spieler ihre Spalte passiert (egal ob auf Höhe, darüber oder darunter).
     level.checkpoints.forEach(function (c) {
-      if (!c.active && stats.time >= cpDelay && stats.time - (level.lastCpTime || 0) >= cpDelay) {
-        var nearX = Math.abs(player.x + player.w / 2 - (c.x + 16)) < 48;
-        if (nearX) { c.active = true; level.checkpoint = c; level.lastCpTime = stats.time; A.sfx('check'); }
-      }
+      if (!c.active && Math.abs(player.x + player.w / 2 - (c.x + 16)) < 48) { c.active = true; level.checkpoint = c; A.sfx('check'); }
     });
     if (!player.dead && player.y > level.pxH + C.fallMargin) { fall(); return; }
     if (player.hp <= 0 && !player.dead) { die(); return; }

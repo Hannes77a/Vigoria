@@ -40,55 +40,100 @@ MB.Audio = (function () {
     s.connect(f); f.connect(g); g.connect(dest || musicGain); s.start(t); s.stop(t + dur + 0.02);
   }
 
-  // ---- Stück aus Parametern erzeugen (deterministisch) ----
-  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  // ---- Musik: Stücke aus data/music.js (Akkord-Raster + Melodie-Notation, 16 Schritte pro Takt) ----
+  // Klang wie ein 8-Bit-Mario-Soundtrack: Pulswellen (12,5 / 25 / 50 %), Dreieck-Bass, Rauschen-Schlagzeug,
+  // dazu zwei "orchestrale" Zutaten: Echo auf der Melodie und ein weicher Chor-Pad (verstimmte Sägezähne).
+  var NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  var CHORD = { m: [0, 3, 7], M: [0, 4, 7], '5': [0, 7, 12], '7': [0, 4, 7, 10], m7: [0, 3, 7, 10], dim: [0, 3, 6] };
+  var waves = {}, echoIn = null, echoDelay = null;
+  function midiOf(tok) {
+    var m = /^([A-G])([#b]?)(-?\d)$/.exec(tok); if (!m) return null;
+    return 12 * (parseInt(m[3], 10) + 1) + NOTE[m[1]] + (m[2] === '#' ? 1 : (m[2] === 'b' ? -1 : 0));
+  }
+  function parseMel(str) {   // 'D5:2 F5:2 R:4 | ...'  (Zahl = Laenge in 16teln, R = Pause)
+    var out = [], t = 0;
+    String(str || '').replace(/\|/g, ' ').split(/\s+/).forEach(function (tk) {
+      if (!tk) return; var p = tk.split(':'), len = parseInt(p[1] || '2', 10);
+      if (p[0] !== 'R') { var m = midiOf(p[0]); if (m !== null) out.push({ t: t, m: m, len: len }); }
+      t += len;
+    });
+    return out;
+  }
+  function pulseWave(duty) {
+    if (waves[duty]) return waves[duty];
+    var N = 48, re = new Float32Array(N), im = new Float32Array(N);
+    for (var n = 1; n < N; n++) { var k = 2 / (n * Math.PI), a = n * Math.PI * duty; re[n] = k * Math.sin(a) * Math.cos(a); im[n] = k * Math.sin(a) * Math.sin(a); }
+    return (waves[duty] = ctx.createPeriodicWave(re, im));
+  }
+  function ensureEcho() {
+    if (echoIn || !ctx) return;
+    echoIn = ctx.createGain(); echoDelay = ctx.createDelay(1.0); echoDelay.delayTime.value = 0.3;
+    var fb = ctx.createGain(); fb.gain.value = 0.34; var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
+    echoIn.connect(echoDelay); echoDelay.connect(lp); lp.connect(fb); fb.connect(echoDelay); lp.connect(musicGain);
+  }
+  function voice(duty, m, t, dur, vol, echo, vib) {
+    var o = ctx.createOscillator(), g = ctx.createGain(); o.setPeriodicWave(pulseWave(duty)); o.frequency.setValueAtTime(freq(m), t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.008);
+    g.gain.setValueAtTime(vol * 0.8, t + Math.min(dur * 0.5, 0.25)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    if (vib && dur > 0.3) { var l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 5.2; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(14, t + 0.25); l.connect(lg); lg.connect(o.detune); l.start(t); l.stop(t + dur + 0.05); }
+    o.connect(g); g.connect(musicGain); if (echo && echoIn) { var s = ctx.createGain(); s.gain.value = echo; g.connect(s); s.connect(echoIn); }
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  function pluck(m, t, dur, vol, echo) {   // Laute / Harfe: Dreieck + kurzer Anschlag
+    var o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(freq(m), t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(musicGain); if (echo && echoIn) { var s = ctx.createGain(); s.gain.value = echo; g.connect(s); s.connect(echoIn); }
+    o.start(t); o.stop(t + dur + 0.03);
+  }
+  function chorus(ms, t, dur, vol) {   // weicher "Chor": verstimmte Saegezaehne, Tiefpass, langsames An-/Abschwellen
+    var g = ctx.createGain(), f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1000; f.Q.value = 0.5;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(0.45, dur * 0.4)); g.gain.setValueAtTime(vol, t + dur * 0.7); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    ms.forEach(function (m) { [-8, 8].forEach(function (c) { var o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = freq(m); o.detune.value = c; o.connect(f); o.start(t); o.stop(t + dur + 0.05); }); });
+    f.connect(g); g.connect(musicGain);
+  }
+  function snare(t, vol) { noise(t, 0.12, vol, 1700); tone(190, t, 0.07, 'triangle', vol * 0.6); }
   function build(id) {
-    var d = MB.data.music[id]; if (!d) return null;
-    var r = rng(d.seed), sc = d.scale, n = sc.length, bars = d.prog.length * 2, bass = [], lead = [], harm = [], motifs = [], m, s, b;
-    function deg(g) { return d.root + sc[((g % n) + n) % n] + 12 * Math.floor(g / n); }
-    // 3 Melodie-Motive (3. Motiv beginnt in der Mitte der Skala für Kontrast)
-    for (m = 0; m < 3; m++) {
-      var mo = [], pos = m < 2 ? 0 : 4;
-      for (s = 0; s < 8; s++) {
-        if (s % 2 === 1 && r() < d.rest) { mo.push(null); continue; }
-        pos = Math.max(-2, Math.min(9, pos + Math.floor(r() * 5) - 2)); mo.push(pos);
-      }
-      motifs.push(mo);
+    var d = MB.data.music[id]; if (!d || !d.bars) return null;
+    var total = d.bars * 16, by = [], b, i; for (i = 0; i < total; i++) by.push([]);
+    function add(t, e) { if (t >= 0 && t < total) by[t].push(e); }
+    parseMel(d.lead).forEach(function (n) { add(n.t, { v: 'lead', m: n.m, len: n.len }); });
+    if (d.lead2) parseMel(d.lead2).forEach(function (n) { add(n.t, { v: 'lead2', m: n.m, len: n.len }); });
+    for (b = 0; b < d.bars; b++) {
+      var ch = d.chords[b % d.chords.length], root = midiOf(ch[0]), tones = (CHORD[ch[1]] || CHORD.m).map(function (x) { return root + x; }), o = b * 16, k;
+      var fifth = root + 7;
+      if (d.bass === 'bounce') { var pat8 = [root, root + 12, root, root + 12, fifth, root + 12, fifth, root + 12]; for (k = 0; k < 8; k++) add(o + k * 2, { v: 'bass', m: pat8[k], len: 2 }); }
+      else if (d.bass === 'drive') { for (k = 0; k < 8; k++) add(o + k * 2, { v: 'bass', m: k % 4 === 3 ? fifth : root, len: 2, acc: k % 2 === 0 }); }
+      else if (d.bass === 'walk') { var w4 = [root, tones[1], fifth, tones[1]]; for (k = 0; k < 4; k++) add(o + k * 4, { v: 'bass', m: w4[k], len: 4, acc: k === 0 }); }
+      else if (d.bass === 'gallop') { for (k = 0; k < 4; k++) { add(o + k * 4, { v: 'bass', m: root, len: 2, acc: true }); add(o + k * 4 + 2, { v: 'bass', m: k % 2 ? fifth : root + 12, len: 1 }); add(o + k * 4 + 3, { v: 'bass', m: root, len: 1 }); } }
+      else if (d.bass === 'drone') { add(o, { v: 'bass', m: root, len: 14, acc: true }); add(o + 8, { v: 'bass', m: fifth - 12 + 12, len: 6 }); }
+      else if (d.bass === 'sparse') { add(o, { v: 'bass', m: root, len: 8, acc: true }); add(o + 8, { v: 'bass', m: fifth, len: 8 }); }
+      if (d.arp === 'lute') { var seq = [0, 1, 2, 1, 0, 1, 2, 1]; for (k = 0; k < 8; k++) add(o + k * 2, { v: 'arp', m: tones[seq[k] % tones.length] + 12, len: 2 }); }
+      else if (d.arp === 'harp') { var sq = [0, 1, 2, 3, 2, 1, 0, 1]; for (k = 0; k < 16; k++) add(o + k, { v: 'arp', m: tones[sq[k % 8] % tones.length] + 12 + (sq[k % 8] === 3 ? 12 : 0), len: 1 }); }
+      else if (d.arp === 'bell') { for (k = 0; k < 4; k++) add(o + k * 4, { v: 'arp', m: tones[[0, 2, 1, 2][k]] + 24, len: 4 }); }
+      else if (d.arp === 'stab') { for (k = 0; k < 4; k++) if (k % 2) tones.forEach(function (m) { add(o + k * 4, { v: 'stab', m: m + 12, len: 2 }); }); }
+      if (d.pad) add(o, { v: 'pad', ms: tones.map(function (m) { return m + (d.padOct || 0); }), len: 16 });
+      var dp = (b === d.bars - 1 && d.fill) ? d.fill : d.drums;
+      if (dp) for (k = 0; k < 16; k++) { var c = dp.charAt(k); if (c !== '.' && c !== ' ') add(o + k, { v: 'drum', c: c }); }
     }
-    for (b = 0; b < bars; b++) {
-      var cd = d.prog[b % d.prog.length];
-      var mo2 = motifs[(b % 4 < 2) ? b % 2 : (b + (r() < 0.3 ? 1 : 0)) % 2];
-      var mo3 = motifs[2];
-      for (s = 0; s < 8; s++) {
-        // Arpeggierter Bass: Grundton, Terz, Quinte, Oktave
-        var bassNote = null;
-        if (s === 0) bassNote = deg(cd) - 12;
-        else if (s === 2) bassNote = deg(cd + 2) - 12;
-        else if (s === 4) bassNote = deg(cd + 4) - 12;
-        else if (s === 6) bassNote = deg(cd) - 24;
-        bass.push(bassNote);
-        var ln = mo2[s] === null ? null : deg(cd + mo2[s]) + 12;
-        lead.push(ln);
-        // Gegenstimme: 2 Skalenstufen tiefer als die Melodie
-        var hn = null;
-        if (ln !== null && mo3[s] !== null) hn = deg(cd + mo2[s] - 2) + 12;
-        harm.push(hn);
-      }
-    }
-    return { d: d, bass: bass, lead: lead, harm: harm, len: bars * 8, spb: 60 / d.bpm / 2 };
+    return { d: d, by: by, total: total, spb: 60 / d.bpm / 4 };
   }
   function playStep(i, t) {
-    var p = pat, d = p.d, k = i % 8;
-    var bassLen = k % 4 === 0 ? p.spb * 1.9 : p.spb * 0.85;
-    if (p.bass[i] != null) tone(freq(p.bass[i]), t, bassLen, d.bassWave, k % 4 === 0 ? 0.52 : 0.35);
-    if (p.lead[i] != null) tone(freq(p.lead[i]), t, p.spb * 1.35, d.leadWave, 0.2);
-    if (p.harm && p.harm[i] != null) tone(freq(p.harm[i]), t, p.spb * 1.3, d.leadWave, d.harmony || 0.09);
-    if (d.drums) {
-      if (k === 0 || k === 4) slide2(t);
-      if (k === 2 || k === 6) noise(t, 0.08, 0.3, 1800);
-      if (k % 2 === 1) noise(t, 0.025, 0.1, 7000);
-      // Synkope für mehr Energie
-      if (k === 3 || k === 7) noise(t, 0.035, 0.12, 2800);
+    var p = pat, d = p.d, evs = p.by[i], spb = p.spb;
+    for (var j = 0; j < evs.length; j++) {
+      var e = evs[j], dur = e.len * spb;
+      switch (e.v) {
+        case 'lead': voice(d.duty || 0.25, e.m, t, dur * 0.92, d.leadVol || 0.2, d.echo || 0, true); break;
+        case 'lead2': voice(0.5, e.m, t, dur * 0.9, (d.leadVol || 0.2) * 0.5, d.echo || 0, true); break;
+        case 'bass': tone(freq(e.m - 12 + (d.bassShift || 0)), t, dur * (d.bass === 'drone' ? 1 : 0.9), 'triangle', e.acc ? 0.55 : 0.38); break;
+        case 'arp': pluck(e.m, t, Math.max(dur * 1.6, 0.14), d.arpVol || 0.12, d.echo || 0); break;
+        case 'stab': voice(0.25, e.m, t, dur * 0.6, 0.06, 0, false); break;
+        case 'pad': chorus(e.ms, t, dur, d.padVol || 0.035); break;
+        case 'drum':
+          if (e.c === 'k') slide2(t); else if (e.c === 's') snare(t, 0.32); else if (e.c === 'h') noise(t, 0.03, 0.1, 7000);
+          else if (e.c === 'o') noise(t, 0.12, 0.1, 6000); else if (e.c === 't') { tone(120, t, 0.18, 'triangle', 0.5); }
+          else if (e.c === 'c') { noise(t, 0.6, 0.18, 3000); }
+          break;
+      }
     }
   }
   function slide2(t) { // Bassdrum
@@ -100,10 +145,11 @@ MB.Audio = (function () {
   function sched() {
     if (!ctx || !pat) return;
     if (nextT < ctx.currentTime - 0.5) nextT = ctx.currentTime + 0.05;
-    while (nextT < ctx.currentTime + 0.15) { playStep(step, nextT); nextT += pat.spb; step = (step + 1) % pat.len; }
+    while (nextT < ctx.currentTime + 0.15) { playStep(step, nextT); nextT += pat.spb; step = (step + 1) % pat.total; }
   }
   function start(id) {
     stop(); pat = cache[id] || (cache[id] = build(id)); if (!pat) return;
+    ensureEcho(); if (echoDelay) echoDelay.delayTime.value = pat.spb * 3;   // punktierte Achtel
     current = id; step = 0; nextT = ctx.currentTime + 0.08; timer = setInterval(sched, 25);
   }
   function stop() { if (timer) clearInterval(timer); timer = null; current = null; }
@@ -128,6 +174,9 @@ MB.Audio = (function () {
     hurt:    function (t) { slide(t, 260, 70, 0.3, 'sawtooth', 0.3); noise(t, 0.15, 0.3, 600, sfxGain); },
     dash:    function (t) { noise(t, 0.22, 0.4, 900, sfxGain); },
     check:   function (t) { tone(784, t, 0.1, 'square', 0.2, sfxGain); tone(1047, t + 0.1, 0.2, 'square', 0.2, sfxGain); },
+    spring:  function (t) { slide(t, 220, 880, 0.25, 'square', 0.28); tone(1320, t + 0.12, 0.12, 'triangle', 0.25, sfxGain); },
+    moon:    function (t) { [880, 1175, 1480, 1760, 2349].forEach(function (f, i) { tone(f, t + i * 0.07, 0.35, 'triangle', 0.32, sfxGain); }); },
+    secret:  function (t) { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, t + i * 0.06, 0.16, 'square', 0.16, sfxGain); }); },
     smash:   function (t) { noise(t, 0.25, 0.5, 300, sfxGain); slide(t, 160, 50, 0.2, 'square', 0.3); }
   };
   function sfx(name) { if (!ctx || muted || ctx.state !== 'running') return; var f = SFX[name]; if (f) f(ctx.currentTime); }

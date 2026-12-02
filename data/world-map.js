@@ -32,7 +32,12 @@ MB.data.worldMap = {
     'level-012': { name: 'Windschlucht',    biome: 'grassland_wood',  x: 310, y: 620 },
     'level-013': { name: 'Felsenkammer',    biome: 'grassland_marsh', x: 300, y: 140 },
     // Geheimes Bonuslevel (erscheint nach Edelstein-Fund in Level 1)
-    'level-014': { name: 'Pilzhain',        biome: 'grassland_wood',  x: 360, y: 440, secret: true, reveal: { level: 'level-001', allGems: true } }
+    'level-014': { name: 'Pilzhain',        biome: 'grassland_wood',  x: 360, y: 440, secret: true, reveal: { level: 'level-001', allGems: true } },
+    // Weitere Geheimorte (erscheinen, wenn im jeweiligen Level etwas Verstecktes gefunden wurde)
+    'level-015': { name: 'Wolkenreich',     biome: 'sky',   x: 900, y: 150, secret: true, reveal: { level: 'level-011', moon: true } },
+    'level-016': { name: 'Kristallhöhle',   biome: 'cave',  x: 190, y: 400, secret: true, reveal: { level: 'level-014', moon: true } },
+    'level-017': { name: 'Alte Schmiede',   biome: 'ruins', x: 180, y: 590, secret: true, reveal: { level: 'level-012', moon: true } },
+    'level-018': { name: 'Mondgarten',      biome: 'night', x: 85,  y: 490, secret: true, reveal: { level: 'level-016', moon: true } }
   },
   edges: [
     { a: 'level-001', b: 'level-002' }, { a: 'level-002', b: 'level-003' }, { a: 'level-003', b: 'level-004' }, { a: 'level-004', b: 'forest-01' },
@@ -41,6 +46,7 @@ MB.data.worldMap = {
     { a: 'level-006', b: 'level-011', requires: ['double_jump'], obstacle: 'vines' },
     { a: 'level-009', b: 'level-012', requires: ['glide'],       obstacle: 'chasm' },
     { a: 'level-003', b: 'level-013', requires: ['dash'],        obstacle: 'rock' },
-    { a: 'level-001', b: 'level-014' }
+    { a: 'level-001', b: 'level-014' },
+    { a: 'level-011', b: 'level-015' }, { a: 'level-014', b: 'level-016' }, { a: 'level-012', b: 'level-017' }, { a: 'level-016', b: 'level-018' }
   ]
 };

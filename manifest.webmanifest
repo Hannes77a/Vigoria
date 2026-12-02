@@ -1,6 +1,6 @@
 {
-  "name": "Vigoria",
-  "short_name": "Vigoria",
+  "name": "Monsterbound",
+  "short_name": "Monsterbound",
   "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",

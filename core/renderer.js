@@ -38,22 +38,42 @@ MB.Renderer = (function () {
     hills(pal.hillsFar, G.parallax.hillsFar, 120, 30, 14, 0.008, camX, camY);
     hills(pal.hillsNear, G.parallax.hillsNear, 70, 22, 10, 0.013, camX, camY);
   }
+  function darkAreas(lv, pal, camX, camY) {   // Hintergrund von Höhlen/unterirdischen Gängen
+    (lv.dark || []).forEach(function (r) {
+      var px = r[0] * T - camX, py = r[1] * T - camY, w = r[2] * T, h = r[3] * T;
+      if (px + w < 0 || px > viewW || py + h < 0 || py > viewH) return;
+      rect(pal.dirtDark, px, py, w, h); rect('rgba(0,0,0,0.55)', px, py, w, h);
+      for (var yy = 0; yy < h; yy += 16) rect('rgba(255,255,255,0.04)', px, py + yy, w, 1);
+    });
+  }
   function tiles(lv, pal, camX, camY) {
     var x0 = Math.max(0, Math.floor(camX / T)), x1 = Math.min(lv.width - 1, Math.floor((camX + viewW) / T));
     var y0 = Math.max(0, Math.floor(camY / T)), y1 = Math.min(lv.height - 1, Math.floor((camY + viewH) / T));
+    darkAreas(lv, pal, camX, camY);
     for (var ty = y0; ty <= y1; ty++) for (var tx = x0; tx <= x1; tx++) {
       var v = lv.grid[ty * lv.width + tx]; if (!v) continue;
       var px = tx * T - camX, py = ty * T - camY, hsh = ((tx * 73856093) ^ (ty * 19349663)) >>> 0;
+      if (v === 7) {   // Tarnerde: erst wenn gefunden als dunkler Raum sichtbar, sonst erst im Deckpass (nach dem Spieler) gezeichnet
+        if (lv.hidden && lv.hidden.found[lv.hidden.region[ty * lv.width + tx]]) { rect('#34210f', px, py, T, T); rect('#2a1a0c', px, py, T, 3); }
+        continue;
+      }
+      if (v === 4) {   // Feder
+        rect(pal.plankDark, px + 3, py + 14, T - 6, 18); rect('#c9ccd6', px + 6, py + 14, 3, 18); rect('#c9ccd6', px + T - 9, py + 14, 3, 18);
+        rect('#8b8f99', px + 8, py + 18, T - 16, 3); rect('#8b8f99', px + 8, py + 25, T - 16, 3);
+        rect('#e8473c', px, py, T, 10); rect('#ff8a7d', px + 2, py + 2, T - 4, 3); rect('#9e2a22', px, py + 8, T, 2);
+        continue;
+      }
       if (v === 3) {
         rect('#8d8f99', px, py, T, T); rect('#b4b7c3', px, py, T, 3); rect('#6f717b', px, py + T - 3, T, 3);
         rect('#5d5f69', px + 6, py + 4, 2, 10); rect('#5d5f69', px + 8, py + 12, 8, 2); rect('#5d5f69', px + 16, py + 14, 2, 12); rect('#5d5f69', px + 20, py + 6, 6, 2);
         continue;
       }
-      if (v === 1) {
+      if (v === 1 || v === 6) {
         rect(pal.dirt, px, py, T, T);
         if (hsh % 5 === 0) rect(pal.dirtDark, px + (hsh % 3) * 8 + 4, py + 12 + (hsh % 2) * 8, 6, 4);
+        if (v === 6) { rect(pal.dirtDark, px + 5, py + 6, 2, 8); rect(pal.dirtDark, px + 7, py + 13, 7, 2); rect(pal.dirtDark, px + 17, py + 15, 2, 9); }   // feine Risse
         var above = ty > 0 ? lv.grid[(ty - 1) * lv.width + tx] : 0;
-        if (above !== 1) { rect(pal.grass, px, py, T, 8); rect(pal.grassLight, px, py, T, 3); rect(pal.dirtDark, px + (hsh % 4) * 7, py + 8, 4, 4); }
+        if (above !== 1 && above !== 6 && above !== 7) { rect(pal.grass, px, py, T, 8); rect(pal.grassLight, px, py, T, 3); rect(pal.dirtDark, px + (hsh % 4) * 7, py + 8, 4, 4); }
       } else {
         rect(pal.plank, px, py, T, 9); rect(pal.plankDark, px, py + 7, T, 2); rect(pal.plankDark, px + 2, py + 2, 2, 2); rect(pal.plankDark, px + T - 4, py + 2, 2, 2);
       }
@@ -69,7 +89,27 @@ MB.Renderer = (function () {
       }
     });
   }
+  // Deckpass: noch nicht gefundene Tarnerde sieht wie normale Erde aus
+  function hiddenCover(lv, pal, camX, camY) {
+    if (!lv.hidden || !lv.hidden.n) return;
+    var x0 = Math.max(0, Math.floor(camX / T)), x1 = Math.min(lv.width - 1, Math.floor((camX + viewW) / T));
+    var y0 = Math.max(0, Math.floor(camY / T)), y1 = Math.min(lv.height - 1, Math.floor((camY + viewH) / T));
+    for (var ty = y0; ty <= y1; ty++) for (var tx = x0; tx <= x1; tx++) {
+      var i = ty * lv.width + tx; if (lv.grid[i] !== 7 || lv.hidden.found[lv.hidden.region[i]]) continue;
+      var px = tx * T - camX, py = ty * T - camY, hsh = ((tx * 73856093) ^ (ty * 19349663)) >>> 0;
+      rect(pal.dirt, px, py, T, T);
+      if (hsh % 5 === 0) rect(pal.dirtDark, px + (hsh % 3) * 8 + 4, py + 12 + (hsh % 2) * 8, 6, 4);
+      var above = ty > 0 ? lv.grid[(ty - 1) * lv.width + tx] : 0;
+      if (above !== 1 && above !== 6 && above !== 7) { rect(pal.grass, px, py, T, 8); rect(pal.grassLight, px, py, T, 3); rect(pal.dirtDark, px + (hsh % 4) * 7, py + 8, 4, 4); }
+    }
+  }
   var itemDraw = {
+    moon: function (it, x, y, t) {
+      var g = ctx.createRadialGradient(x, y, 2, x, y, 22 + Math.sin(t * 3) * 2); g.addColorStop(0, 'rgba(223,233,255,.9)'); g.addColorStop(1, 'rgba(223,233,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 24, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#f4f7ff'; ctx.beginPath(); ctx.arc(x, y, 10, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#9fb4e8'; ctx.beginPath(); ctx.arc(x + 4, y - 2, 8, 0, 6.283); ctx.fill();
+    },
     coin: function (it, x, y, t) { var w = Math.abs(Math.cos(t * 4 + it.phase)) * 8 + 2; ctx.fillStyle = it.def.color; ctx.beginPath(); ctx.ellipse(x, y, w, 9, 0, 0, 6.283); ctx.fill(); rect('#c9961a', x - 1, y - 5, 2, 10); },
     heart: function (it, x, y) { for (var r = 0; r < 6; r++) for (var c = 0; c < 7; c++) if (HEART[r][c] === 'X') rect(it.def.color, x - 10 + c * 3, y - 9 + r * 3, 3, 3); },
     gem: function (it, x, y) {
@@ -126,13 +166,14 @@ MB.Renderer = (function () {
       if (!e.alive) { rect(c, x, y + h * 0.7, w, h * 0.3); return; }
       if (e.def.behavior === 'fly') {
         var fl = Math.sin(t * 18) * 5;
-        ctx.fillStyle = '#fff3d6'; ctx.beginPath(); ctx.moveTo(x + 4, y + 6); ctx.lineTo(x - 6, y - 4 + fl); ctx.lineTo(x + 10, y + 2); ctx.fill();
+        ctx.fillStyle = e.def.wing || '#fff3d6'; ctx.beginPath(); ctx.moveTo(x + 4, y + 6); ctx.lineTo(x - 6, y - 4 + fl); ctx.lineTo(x + 10, y + 2); ctx.fill();
         ctx.beginPath(); ctx.moveTo(x + w - 4, y + 6); ctx.lineTo(x + w + 6, y - 4 + fl); ctx.lineTo(x + w - 10, y + 2); ctx.fill();
         ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 6.283); ctx.fill();
       } else {
         rect(c, x, y + 4, w, h - 8); rect(c, x + 3, y, w - 6, h - 4);
         var st = Math.floor(t * 6 + e.x * 0.05) % 2; rect('#3b1d52', x + 2, y + h - 5, 8, 5 - st * 2); rect('#3b1d52', x + w - 10, y + h - 5, 8, 3 + st * 2);
       }
+      if (e.def.spiky) { ctx.fillStyle = '#e4e9ef'; for (var sp = 0; sp < 4; sp++) { ctx.beginPath(); ctx.moveTo(x + 2 + sp * 6, y + 3); ctx.lineTo(x + 5 + sp * 6, y - 7); ctx.lineTo(x + 8 + sp * 6, y + 3); ctx.fill(); } }
       var ex = e.dir > 0 ? 1 : 0;
       rect('#fff', x + 5 + ex * 3, y + 6, 6, 6); rect('#fff', x + w - 11 + ex * 3, y + 6, 6, 6);
       rect('#111', x + 7 + ex * 4, y + 8, 3, 3); rect('#111', x + w - 9 + ex * 4, y + 8, 3, 3);
@@ -157,6 +198,7 @@ MB.Renderer = (function () {
     background(pal, camX, camY); tiles(lv, pal, camX, camY); spikes(lv, pal, camX, camY);
     checkpoints(lv, camX, camY); goal(lv, camX, camY, t); movers(lv, pal, camX, camY);
     items(lv, camX, camY, t); enemies(lv, camX, camY, t); if (s.player) player(s.player, camX, camY, t);
+    hiddenCover(lv, pal, camX, camY);
   }
   function drawCreatureForSlot(id, canv, t) {
     var ctx2d = canv.getContext('2d'); if (!ctx2d) return;

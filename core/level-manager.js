@@ -28,12 +28,16 @@ MB.LevelManager = (function () {
       var pool = chunks.slice(), n = def.chunkCount || pool.length;
       for (var i = 0; i < n && pool.length; i++) { var j = Math.floor(rng() * pool.length); selected.push(pool.splice(j, 1)[0]); }
     }
-    var out = { solids: [], cracked: [], oneways: [], items: [], enemies: [], spikes: [], checkpoints: [], movers: [] };
+    var out = { solids: [], cracked: [], oneways: [], items: [], enemies: [], spikes: [], checkpoints: [], movers: [], springs: [], secretWalls: [], hidden: [], dark: [] };
     var totalW = 0;
     selected.forEach(function (ck) {
       var ox = totalW;
       out.solids = out.solids.concat((ck.solids || []).map(function (r) { return [r[0]+ox,r[1],r[2],r[3]]; }));
       out.cracked = out.cracked.concat((ck.cracked || []).map(function (r) { return [r[0]+ox,r[1],r[2],r[3]]; }));
+      out.springs = out.springs.concat((ck.springs || []).map(function (r) { return [r[0]+ox,r[1],r[2]]; }));
+      out.secretWalls = out.secretWalls.concat((ck.secretWalls || []).map(function (r) { return [r[0]+ox,r[1],r[2],r[3]]; }));
+      out.dark = out.dark.concat((ck.dark || []).map(function (r) { return [r[0]+ox,r[1],r[2],r[3]]; }));
+      out.hidden = out.hidden.concat((ck.hidden || []).map(function (r) { return [r[0]+ox,r[1],r[2],r[3]]; }));
       out.oneways = out.oneways.concat((ck.oneways || []).map(function (r) { return [r[0]+ox,r[1],r[2],r[3]]; }));
       out.items = out.items.concat((ck.items || []).map(function (s) { var c=s.slice(); c[1]=(c[1]||0)+ox; return c; }));
       out.enemies = out.enemies.concat((ck.enemies || []).map(function (e) { return [e[0],e[1]+ox,e[2],e[3]||null]; }));
@@ -78,7 +82,22 @@ MB.LevelManager = (function () {
     var w = def.width, h = def.height, grid = new Uint8Array(w * h), SV = MB.Save.data;
     (def.solids || []).forEach(function (r) { fill(grid, w, h, r[0], r[1], r[2], r[3], 1, false); });
     (def.cracked || []).forEach(function (r) { fill(grid, w, h, r[0], r[1], r[2], r[3], 3, false); });
+    (def.secretWalls || []).forEach(function (r) { fill(grid, w, h, r[0], r[1], r[2], r[3], 6, false); });   // Rammstoß-Wand, sieht wie Erde aus
+    (def.springs || []).forEach(function (r) { fill(grid, w, h, r[0], r[1], r[2], 1, 4, false); });          // Feder
     (def.oneways || []).forEach(function (r) { fill(grid, w, h, r[0], r[1], r[2], 1, 2, true); });
+    (def.hidden || []).forEach(function (r) { fill(grid, w, h, r[0], r[1], r[2], r[3], 7, false); });         // begehbare Tarnerde
+    var hid = { region: new Int16Array(w * h), found: {}, n: 0 }, stack = [], ii, jj, q;
+    for (ii = 0; ii < grid.length; ii++) {
+      if (grid[ii] !== 7 || hid.region[ii]) continue;
+      hid.n++; hid.region[ii] = hid.n; stack.push(ii);
+      while (stack.length) {
+        q = stack.pop(); var qx = q % w, qy = (q - qx) / w;
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+          var nx = qx + d[0], ny = qy + d[1]; if (nx < 0 || ny < 0 || nx >= w || ny >= h) return;
+          jj = ny * w + nx; if (grid[jj] === 7 && !hid.region[jj]) { hid.region[jj] = hid.n; stack.push(jj); }
+        });
+      }
+    }
 
     var rec = SV.world.levels[id] || {}, seen = rec.gems || [];
     var items = [], totals = { coins: 0, gems: 0 };
@@ -102,7 +121,7 @@ MB.LevelManager = (function () {
     var g = def.goal;
     return {
       id: id, name: def.name || id, biome: def.biome || 'grassland', music: def.music || null,
-      width: w, height: h, pxW: w * T, pxH: h * T, grid: grid,
+      width: w, height: h, pxW: w * T, pxH: h * T, grid: grid, hidden: hid, dark: def.dark || [],
       items: items, totals: totals, movers: movers,
       enemies: (def.enemies || []).map(MB.Enemies.create).filter(Boolean),
       spikes: (def.spikes || []).map(function (s) { return { tx: s[0], ty: s[1], n: s[2], x: s[0] * T + 4, y: (s[1] + 1) * T - 14, w: s[2] * T - 8, h: 14 }; }),
@@ -113,8 +132,19 @@ MB.LevelManager = (function () {
       lastCpTime: 0
     };
   }
+  // Tarnerde (Tile 7): wird aufgedeckt, sobald der Spieler hineinläuft. Gibt true zurück, wenn ein neuer Bereich gefunden wurde.
+  function revealHidden(lv, p) {
+    if (!lv.hidden || !lv.hidden.n) return false;
+    var x0 = Math.floor((p.x + 2) / T), x1 = Math.floor((p.x + p.w - 2) / T), y0 = Math.floor((p.y + 2) / T), y1 = Math.floor((p.y + p.h - 2) / T), found = false;
+    for (var ty = y0; ty <= y1; ty++) for (var tx = x0; tx <= x1; tx++) {
+      if (tx < 0 || ty < 0 || tx >= lv.width || ty >= lv.height) continue;
+      var i = ty * lv.width + tx; if (lv.grid[i] !== 7) continue;
+      var reg = lv.hidden.region[i]; if (!lv.hidden.found[reg]) { lv.hidden.found[reg] = true; found = true; }
+    }
+    return found;
+  }
   function updateMovers(lv, dt) {
     lv.movers.forEach(function (m) { var ox = m.x, oy = m.y; m.t += dt; placeMover(m); m.dx = m.x - ox; m.dy = m.y - oy; });
   }
-  return { loadAll: loadAll, build: build, updateMovers: updateMovers };
+  return { loadAll: loadAll, build: build, updateMovers: updateMovers, revealHidden: revealHidden };
 })();

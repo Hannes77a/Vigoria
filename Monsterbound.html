@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Monsterbound</title>
+<title>Vigoria</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -10,7 +10,7 @@
 <style>
 :root {
   /* Werden von den Optionen gesetzt (core/options.js) */
-  --dpad: 40vh; --dpad-x: 3vw; --dpad-y: 4vh; --btn: 20vh; --alpha: .45;
+  --dpad: 50vh; --dpad-x: 0vw; --dpad-y: 0vh; --btn: 20vh; --alpha: .10;
   --rx: calc(3vw + env(safe-area-inset-right, 0px));
   --by: calc(var(--dpad-y) + env(safe-area-inset-bottom, 0px));
   --edgeR: max(3vw, env(safe-area-inset-right));
@@ -48,18 +48,20 @@ body.opts #controls { z-index: 7; }
 #dpad {
   position: absolute; left: calc(var(--dpad-x) + env(safe-area-inset-left, 0px)); bottom: var(--by);
   width: var(--dpad); height: var(--dpad); pointer-events: auto; touch-action: none;
+  border-radius: 50%; overflow: hidden;
 }
 #dpad .arm {
-  position: absolute; background: rgba(20,30,50,var(--alpha)); border: 2px solid rgba(255,255,255,calc(var(--alpha) + .2));
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(20,30,50,var(--alpha)); border: none;
 }
-#dpad .a-u { left: 33.3%; top: 0; width: 33.4%; height: 36%; border-radius: 14px 14px 0 0; }
-#dpad .a-d { left: 33.3%; bottom: 0; width: 33.4%; height: 36%; border-radius: 0 0 14px 14px; }
-#dpad .a-l { left: 0; top: 33.3%; width: 36%; height: 33.4%; border-radius: 14px 0 0 14px; }
-#dpad .a-r { right: 0; top: 33.3%; width: 36%; height: 33.4%; border-radius: 0 14px 14px 0; }
-#dpad .a-c { left: 33.3%; top: 33.3%; width: 33.4%; height: 33.4%; border: 0; }
+#dpad .a-u { clip-path: polygon(0% 0%, 100% 0%, 50% 50%); }
+#dpad .a-d { clip-path: polygon(0% 100%, 100% 100%, 50% 50%); }
+#dpad .a-l { clip-path: polygon(0% 0%, 50% 50%, 0% 100%); }
+#dpad .a-r { clip-path: polygon(100% 0%, 50% 50%, 100% 100%); }
+#dpad .a-c { display: none; }
 #dpad.dl .a-l, #dpad.dr .a-r, #dpad.du .a-u { background: rgba(255,255,255,calc(var(--alpha) + .15)); }
-#dpad .g { position: absolute; color: rgba(255,255,255,calc(var(--alpha) + .35)); font-size: calc(var(--dpad) * .13); pointer-events: none; transform: translate(-50%, -50%); }
-#dpad .g-u { left: 50%; top: 16%; } #dpad .g-d { left: 50%; top: 84%; } #dpad .g-l { left: 16%; top: 50%; } #dpad .g-r { left: 84%; top: 50%; }
+#dpad .g { position: absolute; color: rgba(255,255,255,.8); font-size: calc(var(--dpad) * .14); pointer-events: none; transform: translate(-50%, -50%); }
+#dpad .g-u { left: 50%; top: 17%; } #dpad .g-d { left: 50%; top: 83%; } #dpad .g-l { left: 17%; top: 50%; } #dpad .g-r { left: 83%; top: 50%; }
 
 .btn {
   position: absolute; pointer-events: auto; width: var(--btn); height: var(--btn); border-radius: 50%; touch-action: none;
@@ -133,8 +135,12 @@ body.in-map #ow-bar { display: flex; }
 }
 #banner.show { display: block; }
 
-/* Querformat erzwingen (nur Touch-Geräte) */
-#rotate { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: #111; color: #fff; z-index: 10; font-size: 20px; text-align: center; padding: 24px; }
+/* Querformat-Hinweis (kleiner Banner, blockiert kein Gameplay) */
+#rotate {
+  position: fixed; top: 0; left: 0; right: 0; display: none; align-items: center; justify-content: center;
+  background: rgba(0,0,0,.72); color: #fff; z-index: 10; font-size: 15px; text-align: center;
+  padding: 8px 16px; pointer-events: none;
+}
 @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
 
 </style>
@@ -179,7 +185,7 @@ body.in-map #ow-bar { display: flex; }
     <label class="row"><span>Musik-Lautstärke</span><input type="range" id="opt-musicvol" min="0" max="100"><b id="opt-musicvol-v"></b></label>
     <label class="row"><span>Effekt-Lautstärke</span><input type="range" id="opt-sfxvol" min="0" max="100"><b id="opt-sfxvol-v"></b></label>
     <label class="row"><span>Steuerkreuz: Größe</span><input type="range" id="opt-dpad-size" min="24" max="62"><b id="opt-dpad-size-v"></b></label>
-    <label class="row"><span>Steuerkreuz: horizontal</span><input type="range" id="opt-dpad-x" min="0" max="40"><b id="opt-dpad-x-v"></b></label>
+    <label class="row"><span>Steuerkreuz: horizontal</span><input type="range" id="opt-dpad-x" min="-5" max="40"><b id="opt-dpad-x-v"></b></label>
     <label class="row"><span>Steuerkreuz: vertikal</span><input type="range" id="opt-dpad-y" min="0" max="40"><b id="opt-dpad-y-v"></b></label>
     <label class="row"><span>Tasten rechts: Größe</span><input type="range" id="opt-btn-size" min="12" max="30"><b id="opt-btn-size-v"></b></label>
     <label class="row"><span>Deckkraft Steuerung (%)</span><input type="range" id="opt-alpha" min="10" max="90"><b id="opt-alpha-v"></b></label>
@@ -213,7 +219,7 @@ body.in-map #ow-bar { display: flex; }
 MB.config.game = {
   tile: 32,
   fixedStep: 1 / 60,
-  player: { w: 22, h: 30, hp: 3, invulnTime: 1.4 },
+  player: { w: 26, h: 36, hp: 3, invulnTime: 1.4 },
   physics: {
     gravity: 1800,          // px/s²
     maxFall: 900,
@@ -230,7 +236,8 @@ MB.config.game = {
     stompBounceHigh: -600,  // Sprungtaste gehalten
     doubleJumpVel: -560,    // Fähigkeit double_jump
     glideFall: 85,          // max. Fallgeschwindigkeit beim Gleiten (Fähigkeit glide)
-    dashSpeed: 520, dashTime: 0.22   // Fähigkeit dash (Rammstoß)
+    dashSpeed: 520, dashTime: 0.22,  // Fähigkeit dash (Rammstoß)
+    springVel: -980, springVelLow: -780   // Feder-Tile: Sprungtaste gehalten = höher
   },
   fallMargin: 64            // px unter dem Levelrand, ab denen der Spieler als abgestürzt gilt
 };
@@ -241,7 +248,7 @@ MB.config.game = {
 MB.config.graphics = {
   viewHeight: 360,          // logische Pixelhöhe (wird ganzzahlig hochskaliert)
   maxDpr: 3,
-  camera: { lerp: 6, lookAhead: 50, verticalAnchor: 0.58 },
+  camera: { lerp: 6, lookAhead: 40, verticalAnchor: 0.58, horizontalAnchor: 0.33 },
   parallax: { clouds: 0.12, hillsFar: 0.25, hillsNear: 0.5 },
   player: { body: '#e8473c', head: '#ffd9b3', hair: '#5b3a1e', pants: '#2f5fb8', eye: '#222222' }
 };
@@ -300,7 +307,20 @@ MB.data.biomes = {
     dirt: '#b5833f', dirtDark: '#8f6428', grass: '#b7c24a', grassLight: '#dbe27a', plank: '#d9a05b', plankDark: '#a8742f', spike: '#e0dccb' } },
   grassland_marsh: { name: 'Grasland (Moor)', music: 'marsh', palette: {
     skyTop: '#5f7f9f', skyBottom: '#c3d6cf', cloud: '#dfe8e4', hillsFar: '#7fa59a', hillsNear: '#4f8478',
-    dirt: '#5a4a3a', dirtDark: '#43362a', grass: '#3d8f6f', grassLight: '#6fc09c', plank: '#9f7a4c', plankDark: '#74552f', spike: '#c8d2d6' } }
+    dirt: '#5a4a3a', dirtDark: '#43362a', grass: '#3d8f6f', grassLight: '#6fc09c', plank: '#9f7a4c', plankDark: '#74552f', spike: '#c8d2d6' } },
+  // Bonus-Biome
+  sky: { name: 'Wolkenreich', music: 'sky', palette: {
+    skyTop: '#5fb4ff', skyBottom: '#f0fbff', cloud: '#ffffff', hillsFar: '#d6ecff', hillsNear: '#b4d8ff',
+    dirt: '#e4ecfa', dirtDark: '#c0d0ec', grass: '#ffd66b', grassLight: '#fff0a8', plank: '#f5f1e6', plankDark: '#d7cfb8', spike: '#b8c7e0' } },
+  cave: { name: 'Kristallhöhle', music: 'cave', palette: {
+    skyTop: '#161230', skyBottom: '#38305c', cloud: '#4a3f73', hillsFar: '#2a2348', hillsNear: '#352c5c',
+    dirt: '#4a4058', dirtDark: '#352d42', grass: '#6a5aa0', grassLight: '#9a8be0', plank: '#8a7a5a', plankDark: '#665839', spike: '#cfd8ee' } },
+  ruins: { name: 'Alte Schmiede', music: 'ruins', palette: {
+    skyTop: '#6b5a7a', skyBottom: '#f0bd8c', cloud: '#d6aca0', hillsFar: '#7a6a7a', hillsNear: '#5a4c5a',
+    dirt: '#6b6258', dirtDark: '#4d463e', grass: '#7f8f4a', grassLight: '#a8b86c', plank: '#8c6a43', plankDark: '#654a2c', spike: '#d4d8de' } },
+  night: { name: 'Mondgarten', music: 'moon', palette: {
+    skyTop: '#0a0e2e', skyBottom: '#2c3c80', cloud: '#3a4a8a', hillsFar: '#1f2b5c', hillsNear: '#18214a',
+    dirt: '#3b3a6a', dirtDark: '#2a2950', grass: '#58c2c0', grassLight: '#9ef0e0', plank: '#7a6aa8', plankDark: '#574a80', spike: '#e4e9ff' } }
 };
 
 </script>
@@ -311,6 +331,7 @@ MB.data.items = {
   heart:    { color: '#ff4d5e', radius: 12, collect: { heal: 1 } },
   gem:      { color: '#4de2ff', radius: 12, collect: { gems: 1 }, persistent: true },
   heartup:  { color: '#ffd23f', radius: 14, collect: { maxhp: 1 }, persistent: true },   // dauerhaft +1 Leben
+  moon:     { color: '#dfe9ff', radius: 14, collect: { moons: 1 }, persistent: true },   // Mondstein: öffnet Geheimwege auf der Karte
   // Begleiter-Belohnungen (eine pro Kreatur in data/creatures.js)
   c_hoppel:  { color: '#f2c48d', radius: 18, collect: { creature: 'hoppel' },  persistent: true },
   c_flatter: { color: '#9b8cff', radius: 18, collect: { creature: 'flatter' }, persistent: true },
@@ -323,7 +344,11 @@ MB.data.items = {
 MB.data.enemies = {
   walker: { behavior: 'walk', w: 26, h: 24, speed: 45, turnAtLedge: true, stompable: true, color: '#9b4dca' },
   hopper: { behavior: 'hop',  w: 24, h: 24, speed: 60, jump: -430, interval: 1.3, stompable: true, color: '#2fb59a' },
-  flyer:  { behavior: 'fly',  w: 26, h: 20, speed: 60, range: 3, bob: 10, stompable: true, color: '#e8873c' }
+  flyer:  { behavior: 'fly',  w: 26, h: 20, speed: 60, range: 3, bob: 10, stompable: true, color: '#e8873c' },
+  beetle: { behavior: 'walk', w: 26, h: 22, speed: 78, turnAtLedge: false, stompable: true, color: '#b03a2e' },   // läuft auch in Abgründe
+  spiny:  { behavior: 'walk', w: 26, h: 24, speed: 38, turnAtLedge: true, stompable: false, spiky: true, color: '#566573' },   // Stacheln: nicht draufspringen
+  frog:   { behavior: 'hop',  w: 26, h: 22, speed: 92, jump: -560, interval: 1.7, stompable: true, color: '#27ae60' },
+  bat:    { behavior: 'fly',  w: 24, h: 18, speed: 95, range: 4, bob: 34, stompable: true, color: '#4a3a6a', wing: '#2c2347' }
 };
 
 </script>
@@ -381,7 +406,12 @@ MB.data.worldMap = {
     'level-012': { name: 'Windschlucht',    biome: 'grassland_wood',  x: 310, y: 620 },
     'level-013': { name: 'Felsenkammer',    biome: 'grassland_marsh', x: 300, y: 140 },
     // Geheimes Bonuslevel (erscheint nach Edelstein-Fund in Level 1)
-    'level-014': { name: 'Pilzhain',        biome: 'grassland_wood',  x: 360, y: 440, secret: true, reveal: { level: 'level-001', allGems: true } }
+    'level-014': { name: 'Pilzhain',        biome: 'grassland_wood',  x: 360, y: 440, secret: true, reveal: { level: 'level-001', allGems: true } },
+    // Weitere Geheimorte (erscheinen, wenn im jeweiligen Level etwas Verstecktes gefunden wurde)
+    'level-015': { name: 'Wolkenreich',     biome: 'sky',   x: 900, y: 150, secret: true, reveal: { level: 'level-011', moon: true } },
+    'level-016': { name: 'Kristallhöhle',   biome: 'cave',  x: 190, y: 400, secret: true, reveal: { level: 'level-014', moon: true } },
+    'level-017': { name: 'Alte Schmiede',   biome: 'ruins', x: 180, y: 590, secret: true, reveal: { level: 'level-012', moon: true } },
+    'level-018': { name: 'Mondgarten',      biome: 'night', x: 85,  y: 490, secret: true, reveal: { level: 'level-016', moon: true } }
   },
   edges: [
     { a: 'level-001', b: 'level-002' }, { a: 'level-002', b: 'level-003' }, { a: 'level-003', b: 'level-004' }, { a: 'level-004', b: 'forest-01' },
@@ -390,30 +420,83 @@ MB.data.worldMap = {
     { a: 'level-006', b: 'level-011', requires: ['double_jump'], obstacle: 'vines' },
     { a: 'level-009', b: 'level-012', requires: ['glide'],       obstacle: 'chasm' },
     { a: 'level-003', b: 'level-013', requires: ['dash'],        obstacle: 'rock' },
-    { a: 'level-001', b: 'level-014' }
+    { a: 'level-001', b: 'level-014' },
+    { a: 'level-011', b: 'level-015' }, { a: 'level-014', b: 'level-016' }, { a: 'level-012', b: 'level-017' }, { a: 'level-016', b: 'level-018' }
   ]
 };
 
 </script>
 <script>
-// Musik-Stücke (werden aus diesen Parametern erzeugt). Neues Stück: Eintrag ergänzen, in Biom/Level per "music" nutzen.
-// root = MIDI-Grundton, scale = Halbtonschritte, prog = Akkord-Grundstufen pro Takt, seed = Melodie-Zufall, rest = Pausenanteil
+// Musik-Stücke (selbst komponiert, im 8-Bit-Mario-Klang). Stimmung orientiert an den Titelthemen von
+// Baldur's Gate 3 (dunkel, episch, Moll, Chor-Pad, Echo) und Kingdom Come: Deliverance 2 (mittelalterliche Folk-Modi, Laute, Marschtrommel).
+// Aufbau pro Stück: bpm, bars (Takte, je 16 Schritte), chords[] pro Takt [Grundton, Typ] (Typ: m, M, 5, 7, m7, dim),
+// bass: bounce|drive|walk|gallop|drone|sparse, arp: lute|harp|bell|stab, pad: Chor an/aus, drums: 16-Zeichen-Muster (k=Bassdrum, s=Snare, h=Hi-Hat, o=offen, t=Tom, c=Becken),
+// fill: Muster für den letzten Takt, lead/lead2: Melodie-Notation "D5:2 F5:2 R:4 | ..." (Zahl = Länge in 16teln), duty: Pulsbreite, echo: Echo-Anteil.
 MB.data.music = {
-  map:    { bpm: 92,  root: 60, scale: [0, 2, 4, 7, 9],           prog: [0, 3, 1, 2], seed: 3,  leadWave: 'triangle', bassWave: 'sine',     rest: 0.45, drums: false },
-  meadow: { bpm: 136, root: 62, scale: [0, 2, 4, 5, 7, 9, 11],    prog: [0, 4, 5, 3], seed: 7,  leadWave: 'square',   bassWave: 'triangle', rest: 0.25, drums: true },
-  wood:   { bpm: 116, root: 57, scale: [0, 2, 3, 5, 7, 9, 10],    prog: [0, 5, 3, 4], seed: 21, leadWave: 'square',   bassWave: 'triangle', rest: 0.3,  drums: true },
-  dry:    { bpm: 146, root: 64, scale: [0, 2, 4, 5, 7, 9, 10],    prog: [0, 6, 3, 0], seed: 33, leadWave: 'square',   bassWave: 'triangle', rest: 0.2,  drums: true },
-  marsh:  { bpm: 100, root: 55, scale: [0, 2, 3, 5, 7, 8, 10],    prog: [0, 5, 2, 6], seed: 45, leadWave: 'triangle', bassWave: 'sine',     rest: 0.35, drums: true }
+  // Weltkarte: ruhig, düster-feierlich (BG3-Titelstimmung), nur Chor, Glocken und Bass
+  map: { bpm: 72, bars: 8, duty: 0.125, leadVol: 0.17, echo: 0.45, pad: true, padVol: 0.05, bass: 'sparse', arp: 'bell', arpVol: 0.1, drums: '',
+    chords: [['A3', 'm'], ['F3', 'M'], ['C3', 'M'], ['G3', 'M'], ['A3', 'm'], ['F3', 'M'], ['E3', 'M'], ['A3', 'm']],
+    lead: 'A4:8 C5:4 E5:4 | F5:6 E5:2 C5:8 | E5:8 G5:4 E5:4 | D5:6 B4:2 G4:8 | A4:8 C5:4 E5:4 | F5:4 A5:4 G5:4 E5:4 | G#5:8 E5:4 B4:4 | A4:16' },
+
+  // Grasland: Mario-Wiesenlaune mit Folk-Einschlag (KCD2-Dorisch): hüpfender Bass, Laute, Marschtrommel
+  meadow: { bpm: 144, bars: 8, duty: 0.25, leadVol: 0.2, echo: 0.12, pad: false, bass: 'bounce', arp: 'lute', arpVol: 0.09,
+    drums: 'k.h.s.h.k.h.s.h.', fill: 'k.h.s.h.k.s.sssk',
+    chords: [['D3', 'm'], ['D3', 'm'], ['C3', 'M'], ['C3', 'M'], ['G3', 'm'], ['D3', 'm'], ['A3', 'M'], ['D3', 'm']],
+    lead: 'D5:2 F5:2 A5:4 G5:2 F5:2 E5:2 D5:2 | F5:2 E5:2 D5:4 C5:4 D5:4 | E5:2 G5:2 C6:4 B5:2 G5:2 A5:2 G5:2 | G5:4 E5:4 C5:4 R:4 | Bb5:2 A5:2 G5:4 F5:2 G5:2 A5:2 Bb5:2 | A5:4 F5:4 D5:4 F5:2 A5:2 | C#6:2 D6:2 E6:4 D6:2 C#6:2 A5:4 | D6:8 A5:4 R:4' },
+
+  // Waldrand: abenteuerlich, Moll mit weitem Bogen (BG3-Erkundung), Chor-Pad und Galopp-Bass
+  wood: { bpm: 124, bars: 8, duty: 0.25, leadVol: 0.2, echo: 0.3, pad: true, padVol: 0.04, bass: 'gallop', arp: 'lute', arpVol: 0.08,
+    drums: 'k...s...k...s...', fill: 'k...s...k.k.ssss',
+    chords: [['E3', 'm'], ['C3', 'M'], ['G3', 'M'], ['D3', 'M'], ['E3', 'm'], ['C3', 'M'], ['B3', 'M'], ['E3', 'm']],
+    lead: 'E5:4 G5:2 B5:2 A5:4 G5:2 E5:2 | G5:4 E5:4 C5:4 E5:4 | D5:2 G5:2 B5:4 A5:2 G5:2 D5:4 | F#5:4 A5:4 D6:4 A5:4 | E5:2 E5:2 G5:2 B5:2 E6:4 D6:2 B5:2 | C6:4 B5:2 A5:2 G5:4 E5:4 | D#5:4 F#5:4 B5:4 A5:2 F#5:2 | E5:8 R:4 B4:4' ,
+    lead2: 'R:16 | R:16 | R:16 | R:16 | B4:4 B4:4 B4:4 B4:4 | E5:4 D5:4 B4:4 G4:4 | F#4:4 A4:4 D5:4 C#5:4 | B4:8 R:8' },
+
+  // Trockenland: treibender Wüstenmarsch (phrygisch-dominant, orientalisch), schnell
+  dry: { bpm: 156, bars: 8, duty: 0.125, leadVol: 0.2, echo: 0.1, pad: false, bass: 'drive', arp: 'stab',
+    drums: 'k.h.s.hkk.h.s.h.', fill: 'k.h.s.s.ssssssss',
+    chords: [['A3', '5'], ['Bb3', 'M'], ['A3', '5'], ['Bb3', 'M'], ['G3', 'm'], ['D3', 'm'], ['Bb3', 'M'], ['A3', 'M']],
+    lead: 'A5:2 Bb5:2 C#6:4 Bb5:2 A5:2 E5:4 | D5:2 E5:2 F5:4 E5:2 D5:2 Bb4:4 | A5:2 Bb5:2 C#6:4 D6:2 C#6:2 Bb5:4 | A5:4 G5:4 F5:4 E5:4 | G5:2 Bb5:2 D6:4 C6:2 Bb5:2 G5:4 | A5:2 C6:2 E6:4 D6:2 C6:2 A5:4 | Bb5:4 A5:4 G5:4 F5:4 | E5:2 F5:2 E5:2 C#5:2 A4:8' },
+
+  // Moor: düster, schleichend (BG3-Underdark), Chor und Glocken
+  marsh: { bpm: 88, bars: 8, duty: 0.125, leadVol: 0.18, echo: 0.42, pad: true, padVol: 0.05, bass: 'walk', arp: 'bell', arpVol: 0.1,
+    drums: 'k.......s.......', fill: 'k.......s.s.t.t.',
+    chords: [['D3', 'm'], ['Bb3', 'M'], ['G3', 'm'], ['A3', 'M'], ['D3', 'm'], ['Bb3', 'M'], ['A3', 'M'], ['D3', 'm']],
+    lead: 'F5:6 E5:2 D5:8 | D5:4 F5:4 Bb5:8 | G5:6 F5:2 D5:8 | C#5:4 E5:4 A5:8 | A5:4 F5:4 D5:4 F5:4 | Bb5:6 A5:2 F5:8 | E5:4 G5:4 A5:4 C#6:4 | D5:16' },
+
+  // Wolkenreich: hell, schwebend, flinke Harfe
+  sky: { bpm: 160, bars: 8, duty: 0.5, leadVol: 0.17, echo: 0.3, pad: true, padVol: 0.03, padOct: 12, bass: 'bounce', arp: 'harp', arpVol: 0.07,
+    drums: 'k...s...k...s...', fill: 'k...s...k.s.s.ss',
+    chords: [['C3', 'M'], ['G3', 'M'], ['A3', 'm'], ['F3', 'M'], ['C3', 'M'], ['G3', 'M'], ['F3', 'M'], ['G3', '7']],
+    lead: 'E5:2 G5:2 C6:4 B5:2 G5:2 E5:4 | D5:2 G5:2 B5:4 A5:2 G5:2 D5:4 | C5:2 E5:2 A5:4 G5:2 E5:2 C5:4 | A4:2 C5:2 F5:4 A5:4 G5:2 F5:2 | E5:2 G5:2 C6:2 E6:2 D6:4 C6:2 G5:2 | D5:2 G5:2 B5:2 D6:2 C6:4 B5:2 G5:2 | A5:4 F5:4 A5:4 C6:4 | B5:2 D6:2 G6:4 D6:4 G5:4' },
+
+  // Kristallhöhle: tiefer Bordun, einzelne Glockentöne mit viel Echo
+  cave: { bpm: 90, bars: 8, duty: 0.125, leadVol: 0.16, echo: 0.55, pad: true, padVol: 0.05, bass: 'drone', arp: 'bell', arpVol: 0.09,
+    drums: '....t.......t...', fill: 'k...t...t.t.tttt',
+    chords: [['A3', 'm'], ['A3', 'm'], ['F3', 'M'], ['E3', 'M'], ['A3', 'm'], ['A3', 'm'], ['D3', 'm'], ['E3', 'M']],
+    lead: 'R:4 E5:2 R:2 A5:4 R:4 | C6:4 B5:2 A5:2 E5:8 | R:4 F5:2 R:2 A5:4 C6:4 | B5:4 G#5:4 E5:8 | R:4 E5:2 R:2 A5:4 R:4 | E6:4 D6:2 C6:2 B5:8 | D6:4 A5:4 F5:4 D5:4 | E5:2 G#5:2 B5:4 E5:8' },
+
+  // Alte Schmiede: mittelalterlicher Marsch (KCD2-Dorisch), Marschtrommel, Laute
+  ruins: { bpm: 112, bars: 8, duty: 0.5, leadVol: 0.19, echo: 0.18, pad: false, bass: 'walk', arp: 'lute', arpVol: 0.1,
+    drums: 'k.s.k.s.k.s.k.sk', fill: 'k.s.k.s.ssssssss',
+    chords: [['D3', 'm'], ['C3', 'M'], ['D3', 'm'], ['A3', 'm'], ['D3', 'm'], ['C3', 'M'], ['G3', 'm'], ['A3', 'M']],
+    lead: 'D5:4 F5:2 A5:2 G5:4 F5:4 | E5:4 G5:2 C6:2 B5:4 G5:4 | A5:2 A5:2 G5:2 F5:2 E5:4 D5:4 | E5:4 A5:4 C6:4 E6:4 | F5:2 E5:2 D5:4 F5:2 A5:2 D6:4 | C6:2 B5:2 G5:4 E5:4 C5:4 | Bb5:4 A5:4 G5:4 D5:4 | E5:2 F5:2 E5:2 C#5:2 D5:8' },
+
+  // Mondgarten: Finale, groß und feierlich (BG3-Epik): Chor, Becken, Doppelmelodie
+  moon: { bpm: 104, bars: 8, duty: 0.25, leadVol: 0.2, echo: 0.4, pad: true, padVol: 0.055, bass: 'gallop', arp: 'harp', arpVol: 0.06,
+    drums: 'k...t...k...t.t.', fill: 'k.k.t.t.tttttttc',
+    chords: [['A3', 'm'], ['F3', 'M'], ['C3', 'M'], ['G3', 'M'], ['A3', 'm'], ['F3', 'M'], ['D3', 'm'], ['E3', 'M']],
+    lead: 'E5:4 A5:4 C6:4 B5:2 A5:2 | A5:4 F5:4 C5:4 F5:4 | G5:4 E5:4 C5:4 E5:4 | D5:4 G5:4 B5:4 D6:4 | C6:4 A5:4 E5:4 A5:4 | A5:4 C6:4 F6:4 E6:2 C6:2 | D6:4 A5:4 F5:4 A5:4 | G#5:4 B5:4 E6:8',
+    lead2: 'A4:8 C5:8 | C5:8 A4:8 | E5:8 G4:8 | B4:8 D5:8 | E5:8 C5:8 | C5:8 A4:8 | F4:8 D5:8 | E4:8 G#4:8' }
 };
 
 </script>
 <script>
-// Tile-Abfragen + AABB-Überlappung. Gitter: 0 leer, 1 fest, 2 One-Way (nur für thematisch passende Dinge), 3 brüchig.
+// Tile-Abfragen + AABB-Überlappung. Gitter: 0 leer, 1 fest, 2 One-Way (nur für thematisch passende Dinge), 3 brüchig, 4 Feder, 6 Rammstoß-Wand (sieht wie Erde aus), 7 begehbare Tarnerde.
 MB.Collision = (function () {
   function solidAt(lv, tx, ty) {
     if (tx < 0 || tx >= lv.width) return true;       // Levelränder links/rechts sind Wände
     if (ty < 0 || ty >= lv.height) return false;
-    var v = lv.grid[ty * lv.width + tx]; return v === 1 || v === 3;   // 1 fest, 3 brüchig (Rammstoß)
+    var v = lv.grid[ty * lv.width + tx]; return v === 1 || v === 3 || v === 4 || v === 6;   // 1 fest, 3 brüchig, 4 Feder, 6 Wand (Rammstoß)
   }
   function onewayAt(lv, tx, ty) {
     if (tx < 0 || tx >= lv.width || ty < 0 || ty >= lv.height) return false;
@@ -490,7 +573,7 @@ MB.Player = (function () {
     var top = Math.floor(p.y / T), bot = Math.floor((p.y + p.h - 0.01) / T);
     if (tx < 0 || tx >= lv.width) return;
     for (var ty = top; ty <= bot; ty++) {
-      if (ty >= 0 && ty < lv.height && lv.grid[ty * lv.width + tx] === 3) { lv.grid[ty * lv.width + tx] = 0; broke = true; }
+      if (ty >= 0 && ty < lv.height && (lv.grid[ty * lv.width + tx] === 3 || lv.grid[ty * lv.width + tx] === 6)) { lv.grid[ty * lv.width + tx] = 0; broke = true; }
     }
     if (broke) sfx('smash');
   }
@@ -527,7 +610,15 @@ MB.Player = (function () {
     var vyBefore = p.vy, hit = MB.Physics.moveBody(p, dt, lv);
     if (dashing && p.dashT <= 0) p.vx = p.dashDir * P.runSpeed * 0.7;
     p.onGround = hit.down;
-    if (hit.down) p.airJumps = 1;
+    if (hit.down) {
+      p.airJumps = 1;
+      if (vyBefore > 100) {   // Feder (Tile 4): Landung aus dem Sprung federt hoch
+        var sx = Math.floor((p.x + p.w / 2) / T), sy = Math.floor((p.y + p.h + 1) / T);
+        if (sx >= 0 && sx < lv.width && sy >= 0 && sy < lv.height && lv.grid[sy * lv.width + sx] === 4) {
+          p.vy = input.jump ? P.springVel : P.springVelLow; p.onGround = false; p.coyote = 0; p.standingOn = null; sfx('spring');
+        }
+      }
+    }
 
     if (lv.movers) {
       for (var i = 0; i < lv.movers.length; i++) {
@@ -621,7 +712,7 @@ MB.Camera = (function () {
   function clampAxis(v, size, view) { return size <= view ? (size - view) / 2 : Math.max(0, Math.min(v, size - view)); }
   function target(p, lv, v) {
     return {
-      x: clampAxis(p.x + p.w / 2 - v.w / 2 + p.facing * G.lookAhead, lv.pxW, v.w),
+      x: clampAxis(p.x + p.w / 2 - v.w * (G.horizontalAnchor || 0.5) + p.facing * G.lookAhead, lv.pxW, v.w),
       y: clampAxis(p.y + p.h / 2 - v.h * G.verticalAnchor, lv.pxH, v.h)
     };
   }
@@ -642,11 +733,11 @@ MB.Save = (function () {
     load: async function (k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
     save: async function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
   };
-  var KEY = 'monsterbound_save_v1', data = null;
+  var KEY = 'vigoria_save_v1', data = null;
 
   function defaults() {
     return {
-      version: 2,
+      version: 3,
       unlockedLevels: [MB.config.progression.startLevel],
       unlockedBiomes: ['grassland'],
       creatures: [],                  // gefundene Begleiter (IDs)
@@ -654,8 +745,8 @@ MB.Save = (function () {
       materials: { coins: 0 },
       abilities: [],                  // freigeschaltete Fähigkeiten
       upgrades: { maxHp: 0 },         // dauerhafte Upgrades
-      settings: { music: true, musicVol: 50, sfxVol: 50, dpadSize: 40, dpadX: 3, dpadY: 4, btnSize: 20, alpha: 45, dpadUp: true },
-      world: { currentLevel: MB.config.progression.startLevel, currentNode: MB.config.progression.startLevel, revealed: [], levels: {} }
+      settings: { music: true, musicVol: 10, sfxVol: 15, dpadSize: 50, dpadX: 0, dpadY: 0, btnSize: 20, alpha: 10, dpadUp: true },
+      world: { currentLevel: MB.config.progression.startLevel, currentNode: MB.config.progression.startLevel, revealed: [], levels: {}, levelSeeds: {} }
     };
   }
   function merge(base, src) {
@@ -670,7 +761,7 @@ MB.Save = (function () {
   var api = {
     load: async function () {
       data = defaults();
-      try { var raw = await store.load(KEY); if (raw) merge(data, raw); } catch (e) { console.warn('Save laden fehlgeschlagen', e); }
+      try { var raw = await store.load(KEY); if (raw) { var oldVer = raw.version || 1; merge(data, raw); if (oldVer < 3) data.settings = defaults().settings; } } catch (e) { console.warn('Save laden fehlgeschlagen', e); }
       return data;
     },
     save: function () { try { return store.save(KEY, data); } catch (e) { return false; } },   // sofort bei jeder Änderung
@@ -732,37 +823,100 @@ MB.Audio = (function () {
     s.connect(f); f.connect(g); g.connect(dest || musicGain); s.start(t); s.stop(t + dur + 0.02);
   }
 
-  // ---- Stück aus Parametern erzeugen (deterministisch) ----
-  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  // ---- Musik: Stücke aus data/music.js (Akkord-Raster + Melodie-Notation, 16 Schritte pro Takt) ----
+  // Klang wie ein 8-Bit-Mario-Soundtrack: Pulswellen (12,5 / 25 / 50 %), Dreieck-Bass, Rauschen-Schlagzeug,
+  // dazu zwei "orchestrale" Zutaten: Echo auf der Melodie und ein weicher Chor-Pad (verstimmte Sägezähne).
+  var NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  var CHORD = { m: [0, 3, 7], M: [0, 4, 7], '5': [0, 7, 12], '7': [0, 4, 7, 10], m7: [0, 3, 7, 10], dim: [0, 3, 6] };
+  var waves = {}, echoIn = null, echoDelay = null;
+  function midiOf(tok) {
+    var m = /^([A-G])([#b]?)(-?\d)$/.exec(tok); if (!m) return null;
+    return 12 * (parseInt(m[3], 10) + 1) + NOTE[m[1]] + (m[2] === '#' ? 1 : (m[2] === 'b' ? -1 : 0));
+  }
+  function parseMel(str) {   // 'D5:2 F5:2 R:4 | ...'  (Zahl = Laenge in 16teln, R = Pause)
+    var out = [], t = 0;
+    String(str || '').replace(/\|/g, ' ').split(/\s+/).forEach(function (tk) {
+      if (!tk) return; var p = tk.split(':'), len = parseInt(p[1] || '2', 10);
+      if (p[0] !== 'R') { var m = midiOf(p[0]); if (m !== null) out.push({ t: t, m: m, len: len }); }
+      t += len;
+    });
+    return out;
+  }
+  function pulseWave(duty) {
+    if (waves[duty]) return waves[duty];
+    var N = 48, re = new Float32Array(N), im = new Float32Array(N);
+    for (var n = 1; n < N; n++) { var k = 2 / (n * Math.PI), a = n * Math.PI * duty; re[n] = k * Math.sin(a) * Math.cos(a); im[n] = k * Math.sin(a) * Math.sin(a); }
+    return (waves[duty] = ctx.createPeriodicWave(re, im));
+  }
+  function ensureEcho() {
+    if (echoIn || !ctx) return;
+    echoIn = ctx.createGain(); echoDelay = ctx.createDelay(1.0); echoDelay.delayTime.value = 0.3;
+    var fb = ctx.createGain(); fb.gain.value = 0.34; var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
+    echoIn.connect(echoDelay); echoDelay.connect(lp); lp.connect(fb); fb.connect(echoDelay); lp.connect(musicGain);
+  }
+  function voice(duty, m, t, dur, vol, echo, vib) {
+    var o = ctx.createOscillator(), g = ctx.createGain(); o.setPeriodicWave(pulseWave(duty)); o.frequency.setValueAtTime(freq(m), t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.008);
+    g.gain.setValueAtTime(vol * 0.8, t + Math.min(dur * 0.5, 0.25)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    if (vib && dur > 0.3) { var l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 5.2; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(14, t + 0.25); l.connect(lg); lg.connect(o.detune); l.start(t); l.stop(t + dur + 0.05); }
+    o.connect(g); g.connect(musicGain); if (echo && echoIn) { var s = ctx.createGain(); s.gain.value = echo; g.connect(s); s.connect(echoIn); }
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  function pluck(m, t, dur, vol, echo) {   // Laute / Harfe: Dreieck + kurzer Anschlag
+    var o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(freq(m), t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(musicGain); if (echo && echoIn) { var s = ctx.createGain(); s.gain.value = echo; g.connect(s); s.connect(echoIn); }
+    o.start(t); o.stop(t + dur + 0.03);
+  }
+  function chorus(ms, t, dur, vol) {   // weicher "Chor": verstimmte Saegezaehne, Tiefpass, langsames An-/Abschwellen
+    var g = ctx.createGain(), f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1000; f.Q.value = 0.5;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(0.45, dur * 0.4)); g.gain.setValueAtTime(vol, t + dur * 0.7); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    ms.forEach(function (m) { [-8, 8].forEach(function (c) { var o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = freq(m); o.detune.value = c; o.connect(f); o.start(t); o.stop(t + dur + 0.05); }); });
+    f.connect(g); g.connect(musicGain);
+  }
+  function snare(t, vol) { noise(t, 0.12, vol, 1700); tone(190, t, 0.07, 'triangle', vol * 0.6); }
   function build(id) {
-    var d = MB.data.music[id]; if (!d) return null;
-    var r = rng(d.seed), sc = d.scale, n = sc.length, bars = d.prog.length * 2, bass = [], lead = [], motifs = [], m, s, b;
-    function deg(g) { return d.root + sc[((g % n) + n) % n] + 12 * Math.floor(g / n); }
-    for (m = 0; m < 2; m++) {
-      var mo = [], pos = 0;
-      for (s = 0; s < 8; s++) {
-        if (s % 2 === 1 && r() < d.rest) { mo.push(null); continue; }
-        pos = Math.max(-2, Math.min(7, pos + Math.floor(r() * 5) - 2)); mo.push(pos);
-      }
-      motifs.push(mo);
+    var d = MB.data.music[id]; if (!d || !d.bars) return null;
+    var total = d.bars * 16, by = [], b, i; for (i = 0; i < total; i++) by.push([]);
+    function add(t, e) { if (t >= 0 && t < total) by[t].push(e); }
+    parseMel(d.lead).forEach(function (n) { add(n.t, { v: 'lead', m: n.m, len: n.len }); });
+    if (d.lead2) parseMel(d.lead2).forEach(function (n) { add(n.t, { v: 'lead2', m: n.m, len: n.len }); });
+    for (b = 0; b < d.bars; b++) {
+      var ch = d.chords[b % d.chords.length], root = midiOf(ch[0]), tones = (CHORD[ch[1]] || CHORD.m).map(function (x) { return root + x; }), o = b * 16, k;
+      var fifth = root + 7;
+      if (d.bass === 'bounce') { var pat8 = [root, root + 12, root, root + 12, fifth, root + 12, fifth, root + 12]; for (k = 0; k < 8; k++) add(o + k * 2, { v: 'bass', m: pat8[k], len: 2 }); }
+      else if (d.bass === 'drive') { for (k = 0; k < 8; k++) add(o + k * 2, { v: 'bass', m: k % 4 === 3 ? fifth : root, len: 2, acc: k % 2 === 0 }); }
+      else if (d.bass === 'walk') { var w4 = [root, tones[1], fifth, tones[1]]; for (k = 0; k < 4; k++) add(o + k * 4, { v: 'bass', m: w4[k], len: 4, acc: k === 0 }); }
+      else if (d.bass === 'gallop') { for (k = 0; k < 4; k++) { add(o + k * 4, { v: 'bass', m: root, len: 2, acc: true }); add(o + k * 4 + 2, { v: 'bass', m: k % 2 ? fifth : root + 12, len: 1 }); add(o + k * 4 + 3, { v: 'bass', m: root, len: 1 }); } }
+      else if (d.bass === 'drone') { add(o, { v: 'bass', m: root, len: 14, acc: true }); add(o + 8, { v: 'bass', m: fifth - 12 + 12, len: 6 }); }
+      else if (d.bass === 'sparse') { add(o, { v: 'bass', m: root, len: 8, acc: true }); add(o + 8, { v: 'bass', m: fifth, len: 8 }); }
+      if (d.arp === 'lute') { var seq = [0, 1, 2, 1, 0, 1, 2, 1]; for (k = 0; k < 8; k++) add(o + k * 2, { v: 'arp', m: tones[seq[k] % tones.length] + 12, len: 2 }); }
+      else if (d.arp === 'harp') { var sq = [0, 1, 2, 3, 2, 1, 0, 1]; for (k = 0; k < 16; k++) add(o + k, { v: 'arp', m: tones[sq[k % 8] % tones.length] + 12 + (sq[k % 8] === 3 ? 12 : 0), len: 1 }); }
+      else if (d.arp === 'bell') { for (k = 0; k < 4; k++) add(o + k * 4, { v: 'arp', m: tones[[0, 2, 1, 2][k]] + 24, len: 4 }); }
+      else if (d.arp === 'stab') { for (k = 0; k < 4; k++) if (k % 2) tones.forEach(function (m) { add(o + k * 4, { v: 'stab', m: m + 12, len: 2 }); }); }
+      if (d.pad) add(o, { v: 'pad', ms: tones.map(function (m) { return m + (d.padOct || 0); }), len: 16 });
+      var dp = (b === d.bars - 1 && d.fill) ? d.fill : d.drums;
+      if (dp) for (k = 0; k < 16; k++) { var c = dp.charAt(k); if (c !== '.' && c !== ' ') add(o + k, { v: 'drum', c: c }); }
     }
-    for (b = 0; b < bars; b++) {
-      var cd = d.prog[b % d.prog.length], mo2 = motifs[(b % 4 < 2) ? b % 2 : (b + (r() < 0.3 ? 1 : 0)) % 2];
-      for (s = 0; s < 8; s++) {
-        bass.push(s === 0 || s === 2 || s === 6 ? deg(cd) - 12 : (s === 4 ? deg(cd + 2) - 12 : null));
-        lead.push(mo2[s] === null ? null : deg(cd + mo2[s]) + 12);
-      }
-    }
-    return { d: d, bass: bass, lead: lead, len: bars * 8, spb: 60 / d.bpm / 2 };
+    return { d: d, by: by, total: total, spb: 60 / d.bpm / 4 };
   }
   function playStep(i, t) {
-    var p = pat, d = p.d, k = i % 8;
-    if (p.bass[i] != null) tone(freq(p.bass[i]), t, p.spb * 1.8, d.bassWave, 0.55);
-    if (p.lead[i] != null) tone(freq(p.lead[i]), t, p.spb * 1.5, d.leadWave, 0.2);
-    if (d.drums) {
-      if (k === 0 || k === 4) slide2(t);
-      if (k === 2 || k === 6) noise(t, 0.08, 0.35, 1800);
-      if (k % 2 === 1) noise(t, 0.03, 0.12, 7000);
+    var p = pat, d = p.d, evs = p.by[i], spb = p.spb;
+    for (var j = 0; j < evs.length; j++) {
+      var e = evs[j], dur = e.len * spb;
+      switch (e.v) {
+        case 'lead': voice(d.duty || 0.25, e.m, t, dur * 0.92, d.leadVol || 0.2, d.echo || 0, true); break;
+        case 'lead2': voice(0.5, e.m, t, dur * 0.9, (d.leadVol || 0.2) * 0.5, d.echo || 0, true); break;
+        case 'bass': tone(freq(e.m - 12 + (d.bassShift || 0)), t, dur * (d.bass === 'drone' ? 1 : 0.9), 'triangle', e.acc ? 0.55 : 0.38); break;
+        case 'arp': pluck(e.m, t, Math.max(dur * 1.6, 0.14), d.arpVol || 0.12, d.echo || 0); break;
+        case 'stab': voice(0.25, e.m, t, dur * 0.6, 0.06, 0, false); break;
+        case 'pad': chorus(e.ms, t, dur, d.padVol || 0.035); break;
+        case 'drum':
+          if (e.c === 'k') slide2(t); else if (e.c === 's') snare(t, 0.32); else if (e.c === 'h') noise(t, 0.03, 0.1, 7000);
+          else if (e.c === 'o') noise(t, 0.12, 0.1, 6000); else if (e.c === 't') { tone(120, t, 0.18, 'triangle', 0.5); }
+          else if (e.c === 'c') { noise(t, 0.6, 0.18, 3000); }
+          break;
+      }
     }
   }
   function slide2(t) { // Bassdrum
@@ -774,10 +928,11 @@ MB.Audio = (function () {
   function sched() {
     if (!ctx || !pat) return;
     if (nextT < ctx.currentTime - 0.5) nextT = ctx.currentTime + 0.05;
-    while (nextT < ctx.currentTime + 0.15) { playStep(step, nextT); nextT += pat.spb; step = (step + 1) % pat.len; }
+    while (nextT < ctx.currentTime + 0.15) { playStep(step, nextT); nextT += pat.spb; step = (step + 1) % pat.total; }
   }
   function start(id) {
     stop(); pat = cache[id] || (cache[id] = build(id)); if (!pat) return;
+    ensureEcho(); if (echoDelay) echoDelay.delayTime.value = pat.spb * 3;   // punktierte Achtel
     current = id; step = 0; nextT = ctx.currentTime + 0.08; timer = setInterval(sched, 25);
   }
   function stop() { if (timer) clearInterval(timer); timer = null; current = null; }
@@ -802,6 +957,9 @@ MB.Audio = (function () {
     hurt:    function (t) { slide(t, 260, 70, 0.3, 'sawtooth', 0.3); noise(t, 0.15, 0.3, 600, sfxGain); },
     dash:    function (t) { noise(t, 0.22, 0.4, 900, sfxGain); },
     check:   function (t) { tone(784, t, 0.1, 'square', 0.2, sfxGain); tone(1047, t + 0.1, 0.2, 'square', 0.2, sfxGain); },
+    spring:  function (t) { slide(t, 220, 880, 0.25, 'square', 0.28); tone(1320, t + 0.12, 0.12, 'triangle', 0.25, sfxGain); },
+    moon:    function (t) { [880, 1175, 1480, 1760, 2349].forEach(function (f, i) { tone(f, t + i * 0.07, 0.35, 'triangle', 0.32, sfxGain); }); },
+    secret:  function (t) { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, t + i * 0.06, 0.16, 'square', 0.16, sfxGain); }); },
     smash:   function (t) { noise(t, 0.25, 0.5, 300, sfxGain); slide(t, 160, 50, 0.2, 'square', 0.3); }
   };
   function sfx(name) { if (!ctx || muted || ctx.state !== 'running') return; var f = SFX[name]; if (f) f(ctx.currentTime); }
@@ -851,7 +1009,7 @@ MB.Abilities = (function () {
 // Ein Paket ist normaler Spiel-Code (MB.registerLevel, MB.addToMap, MB.data...). Es wird im Spielstand-Speicher abgelegt und bei jedem Start geladen.
 // Nur eigene/vertraute Dateien importieren: Pakete laufen mit denselben Rechten wie das Spiel.
 MB.Packs = (function () {
-  var KEY = 'monsterbound_packs', list = [];
+  var KEY = 'vigoria_packs', list = [];
 
   // Hilfsfunktion für Pakete: Knoten/Kanten/Beschriftungen in die Weltkarte einfügen
   MB.addToMap = function (part) {
@@ -888,8 +1046,55 @@ MB.Packs = (function () {
 <script>
 // Lädt levels/*.js (laut level-list.js) und baut aus einer Leveldefinition ein Laufzeit-Level.
 // Tiles: 1 fest | 2 One-Way (nur thematisch, z. B. Wolken/Äste) | 3 brüchig (Rammstoß)
+// Chunked Levels: Wenn def.chunks definiert ist, wird das Level zufällig aus Bauklötzen zusammengesetzt.
 MB.LevelManager = (function () {
   var T = MB.config.game.tile;
+
+  function seededRng(seed) {
+    var s = (seed ^ 0xDEADBEEF) >>> 0;
+    return function () { s = Math.imul(s ^ (s >>> 16), 0x45d9f3b); s = Math.imul(s ^ (s >>> 16), 0x45d9f3b); s = (s ^ (s >>> 16)) >>> 0; return s / 0x100000000; };
+  }
+  function assembleChunks(def) {
+    var SV = MB.Save.data;
+    if (!SV.world.levelSeeds) SV.world.levelSeeds = {};
+    if (!SV.world.levelSeeds[def.id]) { SV.world.levelSeeds[def.id] = (Date.now() & 0xFFFFFF) ^ (Math.random() * 0xFFFFFF | 0); MB.Save.save(); }
+    var rng = seededRng(SV.world.levelSeeds[def.id]);
+    var selected = [];
+    // Unterstützt zwei Formate:
+    // 1. Verschachtelt [[varA, varB, ...], [varA2, ...]] -> pro Slot eine Variante wählen
+    // 2. Flach [ck1, ck2, ...] mit chunkCount -> wie bisher
+    var chunks = def.chunks;
+    if (chunks.length > 0 && Array.isArray(chunks[0])) {
+      // Verschachteltes Format: Slot-Gruppen
+      chunks.forEach(function (group) {
+        var pick = group[Math.floor(rng() * group.length)];
+        selected.push(pick);
+      });
+    } else {
+      var pool = chunks.slice(), n = def.chunkCount || pool.length;
+      for (var i = 0; i < n && pool.length; i++) { var j = Math.floor(rng() * pool.length); selected.push(pool.splice(j, 1)[0]); }
+    }
+    var out = { solids: [], cracked: [], oneways: [], items: [], enemies: [], spikes: [], checkpoints: [], movers: [], springs: [], secretWalls: [], hidden: [], dark: [] };
+    var totalW = 0;
+    selected.forEach(function (ck) {
+      var ox = totalW;
+      out.solids = out.solids.concat((ck.solids || []).map(function (r) { return [r[0]+ox,r[1],r[2],r[3]]; }));
+      out.cracked = out.cracked.concat((ck.cracked || []).map(function (r) { return [r[0]+ox,r[1],r[2],r[3]]; }));
+      out.springs = out.springs.concat((ck.springs || []).map(function (r) { return [r[0]+ox,r[1],r[2]]; }));
+      out.secretWalls = out.secretWalls.concat((ck.secretWalls || []).map(function (r) { return [r[0]+ox,r[1],r[2],r[3]]; }));
+      out.dark = out.dark.concat((ck.dark || []).map(function (r) { return [r[0]+ox,r[1],r[2],r[3]]; }));
+      out.hidden = out.hidden.concat((ck.hidden || []).map(function (r) { return [r[0]+ox,r[1],r[2],r[3]]; }));
+      out.oneways = out.oneways.concat((ck.oneways || []).map(function (r) { return [r[0]+ox,r[1],r[2],r[3]]; }));
+      out.items = out.items.concat((ck.items || []).map(function (s) { var c=s.slice(); c[1]=(c[1]||0)+ox; return c; }));
+      out.enemies = out.enemies.concat((ck.enemies || []).map(function (e) { return [e[0],e[1]+ox,e[2],e[3]||null]; }));
+      out.spikes = out.spikes.concat((ck.spikes || []).map(function (s) { return [s[0]+ox,s[1],s[2]]; }));
+      out.checkpoints = out.checkpoints.concat((ck.checkpoints || []).map(function (c) { return [c[0]+ox,c[1]]; }));
+      out.movers = out.movers.concat((ck.movers || []).map(function (m) { return Object.assign({},m,{x:(m.x||0)+ox}); }));
+      totalW += ck.width;
+    });
+    var goalY = def.goal ? def.goal.y : (def.height - 4);
+    return Object.assign({}, def, out, { width: totalW, goal: { x: totalW - 8, y: goalY } });
+  }
 
   function loadScript(src) {
     return new Promise(function (res, rej) {
@@ -919,10 +1124,26 @@ MB.LevelManager = (function () {
 
   function build(id) {
     var def = MB.levels[id]; if (!def) return null;
+    if (def.chunks && def.chunks.length > 0) def = assembleChunks(def);
     var w = def.width, h = def.height, grid = new Uint8Array(w * h), SV = MB.Save.data;
     (def.solids || []).forEach(function (r) { fill(grid, w, h, r[0], r[1], r[2], r[3], 1, false); });
     (def.cracked || []).forEach(function (r) { fill(grid, w, h, r[0], r[1], r[2], r[3], 3, false); });
+    (def.secretWalls || []).forEach(function (r) { fill(grid, w, h, r[0], r[1], r[2], r[3], 6, false); });   // Rammstoß-Wand, sieht wie Erde aus
+    (def.springs || []).forEach(function (r) { fill(grid, w, h, r[0], r[1], r[2], 1, 4, false); });          // Feder
     (def.oneways || []).forEach(function (r) { fill(grid, w, h, r[0], r[1], r[2], 1, 2, true); });
+    (def.hidden || []).forEach(function (r) { fill(grid, w, h, r[0], r[1], r[2], r[3], 7, false); });         // begehbare Tarnerde
+    var hid = { region: new Int16Array(w * h), found: {}, n: 0 }, stack = [], ii, jj, q;
+    for (ii = 0; ii < grid.length; ii++) {
+      if (grid[ii] !== 7 || hid.region[ii]) continue;
+      hid.n++; hid.region[ii] = hid.n; stack.push(ii);
+      while (stack.length) {
+        q = stack.pop(); var qx = q % w, qy = (q - qx) / w;
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+          var nx = qx + d[0], ny = qy + d[1]; if (nx < 0 || ny < 0 || nx >= w || ny >= h) return;
+          jj = ny * w + nx; if (grid[jj] === 7 && !hid.region[jj]) { hid.region[jj] = hid.n; stack.push(jj); }
+        });
+      }
+    }
 
     var rec = SV.world.levels[id] || {}, seen = rec.gems || [];
     var items = [], totals = { coins: 0, gems: 0 };
@@ -946,20 +1167,32 @@ MB.LevelManager = (function () {
     var g = def.goal;
     return {
       id: id, name: def.name || id, biome: def.biome || 'grassland', music: def.music || null,
-      width: w, height: h, pxW: w * T, pxH: h * T, grid: grid,
+      width: w, height: h, pxW: w * T, pxH: h * T, grid: grid, hidden: hid, dark: def.dark || [],
       items: items, totals: totals, movers: movers,
       enemies: (def.enemies || []).map(MB.Enemies.create).filter(Boolean),
       spikes: (def.spikes || []).map(function (s) { return { tx: s[0], ty: s[1], n: s[2], x: s[0] * T + 4, y: (s[1] + 1) * T - 14, w: s[2] * T - 8, h: 14 }; }),
       checkpoints: (def.checkpoints || []).map(function (c) { return { tx: c[0], ty: c[1], x: c[0] * T, y: (c[1] + 1) * T, active: false }; }),
       goal: g ? { tx: g.x, ty: g.y, hit: { x: g.x * T + 8, y: (g.y - 4) * T, w: T - 16, h: 5 * T } } : null,
       spawn: { tx: def.start.x, ty: def.start.y },
-      checkpoint: null
+      checkpoint: null,
+      lastCpTime: 0
     };
+  }
+  // Tarnerde (Tile 7): wird aufgedeckt, sobald der Spieler hineinläuft. Gibt true zurück, wenn ein neuer Bereich gefunden wurde.
+  function revealHidden(lv, p) {
+    if (!lv.hidden || !lv.hidden.n) return false;
+    var x0 = Math.floor((p.x + 2) / T), x1 = Math.floor((p.x + p.w - 2) / T), y0 = Math.floor((p.y + 2) / T), y1 = Math.floor((p.y + p.h - 2) / T), found = false;
+    for (var ty = y0; ty <= y1; ty++) for (var tx = x0; tx <= x1; tx++) {
+      if (tx < 0 || ty < 0 || tx >= lv.width || ty >= lv.height) continue;
+      var i = ty * lv.width + tx; if (lv.grid[i] !== 7) continue;
+      var reg = lv.hidden.region[i]; if (!lv.hidden.found[reg]) { lv.hidden.found[reg] = true; found = true; }
+    }
+    return found;
   }
   function updateMovers(lv, dt) {
     lv.movers.forEach(function (m) { var ox = m.x, oy = m.y; m.t += dt; placeMover(m); m.dx = m.x - ox; m.dy = m.y - oy; });
   }
-  return { loadAll: loadAll, build: build, updateMovers: updateMovers };
+  return { loadAll: loadAll, build: build, updateMovers: updateMovers, revealHidden: revealHidden };
 })();
 
 </script>
@@ -981,7 +1214,7 @@ MB.Controls = (function () {
     var dp = el.closest('#dpad');
     if (dp) {
       var r = dp.getBoundingClientRect(), dx = (x - (r.left + r.width / 2)) / (r.width / 2), dy = (y - (r.top + r.height / 2)) / (r.height / 2), out = [];
-      if (dx < -0.2) out.push('left'); else if (dx > 0.2) out.push('right');
+      if (dx < 0) out.push('left'); else if (dx > 0) out.push('right');
       if (dy < -0.4 && dpadUpJumps()) out.push('jump');
       return out;
     }
@@ -1032,7 +1265,7 @@ MB.Controls = (function () {
 <script>
 // DOM-Oberfläche: HUD, Begleiter-Slots, Menüs, Banner, Stumm-Knopf, Vollbild, Export/Import-Hilfen.
 MB.UI = (function () {
-  var els = {}, lastHud = '', bannerT = null;
+  var els = {}, lastHud = '', bannerT = null, slotAnimId = null, slotAnimT = 0;
   function $(id) { return document.getElementById(id); }
 
   function init(o) {
@@ -1069,6 +1302,19 @@ MB.UI = (function () {
     els.screen.classList.add('show'); setInGame(false); setMap(false); MB.Controls.reset();
   }
   function hideScreen() { els.screen.classList.remove('show'); }
+  function startSlotAnim() {
+    if (slotAnimId) return;
+    function tick() {
+      slotAnimT += 0.016;
+      els.slots.forEach(function (el) {
+        var cv = el.querySelector('canvas'), id = el.dataset.creatureId;
+        if (cv && id && MB.Renderer && MB.Renderer.drawCreatureForSlot) MB.Renderer.drawCreatureForSlot(id, cv, slotAnimT);
+      });
+      slotAnimId = requestAnimationFrame(tick);
+    }
+    slotAnimId = requestAnimationFrame(tick);
+  }
+
   // Begleiter-Slots: erst sichtbar, wenn ein Begleiter im Team ist (oder showLockedSlots)
   function updateSlots() {
     var team = MB.Save.data.team, any = team.some(Boolean);
@@ -1076,9 +1322,22 @@ MB.UI = (function () {
     els.slots.forEach(function (el, i) {
       var c = team[i] ? MB.data.creatures[team[i]] : null;
       el.classList.toggle('locked', !c);
-      el.textContent = c ? (c.short || c.name.charAt(0)) : '';
+      el.dataset.creatureId = c ? c.id : '';
       el.style.background = c ? c.color : ''; el.style.color = c ? '#222' : '';
+      var cv = el.querySelector('canvas');
+      if (c) {
+        if (!cv) {
+          cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
+          cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none;';
+          el.textContent = ''; el.appendChild(cv);
+        }
+        if (MB.Renderer && MB.Renderer.drawCreatureForSlot) MB.Renderer.drawCreatureForSlot(c.id, cv, slotAnimT);
+      } else {
+        if (cv) cv.remove();
+        el.textContent = '';
+      }
     });
+    if (any) startSlotAnim();
   }
   function banner(text) {
     els.banner.textContent = text; els.banner.classList.add('show');
@@ -1088,10 +1347,20 @@ MB.UI = (function () {
   function isPortrait() { return window.matchMedia('(orientation: portrait) and (pointer: coarse)').matches; }
   function goFullscreen() {
     if (!window.matchMedia('(pointer: coarse)').matches) return;
+    var lockLandscape = function () {
+      return screen.orientation && screen.orientation.lock ? screen.orientation.lock('landscape').catch(function () {}) : Promise.resolve();
+    };
     try {
-      var el = document.documentElement, p = el.requestFullscreen ? el.requestFullscreen() : (el.webkitRequestFullscreen && el.webkitRequestFullscreen());
-      Promise.resolve(p).then(function () { return screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); }).catch(function () {});
+      var el = document.documentElement;
+      var p = el.requestFullscreen ? el.requestFullscreen() : (el.webkitRequestFullscreen ? el.webkitRequestFullscreen() : Promise.resolve());
+      Promise.resolve(p).then(lockLandscape).catch(function () {});
     } catch (e) {}
+    if (screen.orientation && !screen.orientation._vigoriaBound) {
+      screen.orientation._vigoriaBound = true;
+      screen.orientation.addEventListener('change', function () {
+        if (document.fullscreenElement && screen.orientation.type.indexOf('portrait') >= 0) lockLandscape();
+      });
+    }
   }
   function downloadText(name, text) {
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name;
@@ -1148,22 +1417,42 @@ MB.Renderer = (function () {
     hills(pal.hillsFar, G.parallax.hillsFar, 120, 30, 14, 0.008, camX, camY);
     hills(pal.hillsNear, G.parallax.hillsNear, 70, 22, 10, 0.013, camX, camY);
   }
+  function darkAreas(lv, pal, camX, camY) {   // Hintergrund von Höhlen/unterirdischen Gängen
+    (lv.dark || []).forEach(function (r) {
+      var px = r[0] * T - camX, py = r[1] * T - camY, w = r[2] * T, h = r[3] * T;
+      if (px + w < 0 || px > viewW || py + h < 0 || py > viewH) return;
+      rect(pal.dirtDark, px, py, w, h); rect('rgba(0,0,0,0.55)', px, py, w, h);
+      for (var yy = 0; yy < h; yy += 16) rect('rgba(255,255,255,0.04)', px, py + yy, w, 1);
+    });
+  }
   function tiles(lv, pal, camX, camY) {
     var x0 = Math.max(0, Math.floor(camX / T)), x1 = Math.min(lv.width - 1, Math.floor((camX + viewW) / T));
     var y0 = Math.max(0, Math.floor(camY / T)), y1 = Math.min(lv.height - 1, Math.floor((camY + viewH) / T));
+    darkAreas(lv, pal, camX, camY);
     for (var ty = y0; ty <= y1; ty++) for (var tx = x0; tx <= x1; tx++) {
       var v = lv.grid[ty * lv.width + tx]; if (!v) continue;
       var px = tx * T - camX, py = ty * T - camY, hsh = ((tx * 73856093) ^ (ty * 19349663)) >>> 0;
+      if (v === 7) {   // Tarnerde: erst wenn gefunden als dunkler Raum sichtbar, sonst erst im Deckpass (nach dem Spieler) gezeichnet
+        if (lv.hidden && lv.hidden.found[lv.hidden.region[ty * lv.width + tx]]) { rect('#34210f', px, py, T, T); rect('#2a1a0c', px, py, T, 3); }
+        continue;
+      }
+      if (v === 4) {   // Feder
+        rect(pal.plankDark, px + 3, py + 14, T - 6, 18); rect('#c9ccd6', px + 6, py + 14, 3, 18); rect('#c9ccd6', px + T - 9, py + 14, 3, 18);
+        rect('#8b8f99', px + 8, py + 18, T - 16, 3); rect('#8b8f99', px + 8, py + 25, T - 16, 3);
+        rect('#e8473c', px, py, T, 10); rect('#ff8a7d', px + 2, py + 2, T - 4, 3); rect('#9e2a22', px, py + 8, T, 2);
+        continue;
+      }
       if (v === 3) {
         rect('#8d8f99', px, py, T, T); rect('#b4b7c3', px, py, T, 3); rect('#6f717b', px, py + T - 3, T, 3);
         rect('#5d5f69', px + 6, py + 4, 2, 10); rect('#5d5f69', px + 8, py + 12, 8, 2); rect('#5d5f69', px + 16, py + 14, 2, 12); rect('#5d5f69', px + 20, py + 6, 6, 2);
         continue;
       }
-      if (v === 1) {
+      if (v === 1 || v === 6) {
         rect(pal.dirt, px, py, T, T);
         if (hsh % 5 === 0) rect(pal.dirtDark, px + (hsh % 3) * 8 + 4, py + 12 + (hsh % 2) * 8, 6, 4);
+        if (v === 6) { rect(pal.dirtDark, px + 5, py + 6, 2, 8); rect(pal.dirtDark, px + 7, py + 13, 7, 2); rect(pal.dirtDark, px + 17, py + 15, 2, 9); }   // feine Risse
         var above = ty > 0 ? lv.grid[(ty - 1) * lv.width + tx] : 0;
-        if (above !== 1) { rect(pal.grass, px, py, T, 8); rect(pal.grassLight, px, py, T, 3); rect(pal.dirtDark, px + (hsh % 4) * 7, py + 8, 4, 4); }
+        if (above !== 1 && above !== 6 && above !== 7) { rect(pal.grass, px, py, T, 8); rect(pal.grassLight, px, py, T, 3); rect(pal.dirtDark, px + (hsh % 4) * 7, py + 8, 4, 4); }
       } else {
         rect(pal.plank, px, py, T, 9); rect(pal.plankDark, px, py + 7, T, 2); rect(pal.plankDark, px + 2, py + 2, 2, 2); rect(pal.plankDark, px + T - 4, py + 2, 2, 2);
       }
@@ -1179,7 +1468,27 @@ MB.Renderer = (function () {
       }
     });
   }
+  // Deckpass: noch nicht gefundene Tarnerde sieht wie normale Erde aus
+  function hiddenCover(lv, pal, camX, camY) {
+    if (!lv.hidden || !lv.hidden.n) return;
+    var x0 = Math.max(0, Math.floor(camX / T)), x1 = Math.min(lv.width - 1, Math.floor((camX + viewW) / T));
+    var y0 = Math.max(0, Math.floor(camY / T)), y1 = Math.min(lv.height - 1, Math.floor((camY + viewH) / T));
+    for (var ty = y0; ty <= y1; ty++) for (var tx = x0; tx <= x1; tx++) {
+      var i = ty * lv.width + tx; if (lv.grid[i] !== 7 || lv.hidden.found[lv.hidden.region[i]]) continue;
+      var px = tx * T - camX, py = ty * T - camY, hsh = ((tx * 73856093) ^ (ty * 19349663)) >>> 0;
+      rect(pal.dirt, px, py, T, T);
+      if (hsh % 5 === 0) rect(pal.dirtDark, px + (hsh % 3) * 8 + 4, py + 12 + (hsh % 2) * 8, 6, 4);
+      var above = ty > 0 ? lv.grid[(ty - 1) * lv.width + tx] : 0;
+      if (above !== 1 && above !== 6 && above !== 7) { rect(pal.grass, px, py, T, 8); rect(pal.grassLight, px, py, T, 3); rect(pal.dirtDark, px + (hsh % 4) * 7, py + 8, 4, 4); }
+    }
+  }
   var itemDraw = {
+    moon: function (it, x, y, t) {
+      var g = ctx.createRadialGradient(x, y, 2, x, y, 22 + Math.sin(t * 3) * 2); g.addColorStop(0, 'rgba(223,233,255,.9)'); g.addColorStop(1, 'rgba(223,233,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 24, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#f4f7ff'; ctx.beginPath(); ctx.arc(x, y, 10, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#9fb4e8'; ctx.beginPath(); ctx.arc(x + 4, y - 2, 8, 0, 6.283); ctx.fill();
+    },
     coin: function (it, x, y, t) { var w = Math.abs(Math.cos(t * 4 + it.phase)) * 8 + 2; ctx.fillStyle = it.def.color; ctx.beginPath(); ctx.ellipse(x, y, w, 9, 0, 0, 6.283); ctx.fill(); rect('#c9961a', x - 1, y - 5, 2, 10); },
     heart: function (it, x, y) { for (var r = 0; r < 6; r++) for (var c = 0; c < 7; c++) if (HEART[r][c] === 'X') rect(it.def.color, x - 10 + c * 3, y - 9 + r * 3, 3, 3); },
     gem: function (it, x, y) {
@@ -1236,13 +1545,14 @@ MB.Renderer = (function () {
       if (!e.alive) { rect(c, x, y + h * 0.7, w, h * 0.3); return; }
       if (e.def.behavior === 'fly') {
         var fl = Math.sin(t * 18) * 5;
-        ctx.fillStyle = '#fff3d6'; ctx.beginPath(); ctx.moveTo(x + 4, y + 6); ctx.lineTo(x - 6, y - 4 + fl); ctx.lineTo(x + 10, y + 2); ctx.fill();
+        ctx.fillStyle = e.def.wing || '#fff3d6'; ctx.beginPath(); ctx.moveTo(x + 4, y + 6); ctx.lineTo(x - 6, y - 4 + fl); ctx.lineTo(x + 10, y + 2); ctx.fill();
         ctx.beginPath(); ctx.moveTo(x + w - 4, y + 6); ctx.lineTo(x + w + 6, y - 4 + fl); ctx.lineTo(x + w - 10, y + 2); ctx.fill();
         ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 6.283); ctx.fill();
       } else {
         rect(c, x, y + 4, w, h - 8); rect(c, x + 3, y, w - 6, h - 4);
         var st = Math.floor(t * 6 + e.x * 0.05) % 2; rect('#3b1d52', x + 2, y + h - 5, 8, 5 - st * 2); rect('#3b1d52', x + w - 10, y + h - 5, 8, 3 + st * 2);
       }
+      if (e.def.spiky) { ctx.fillStyle = '#e4e9ef'; for (var sp = 0; sp < 4; sp++) { ctx.beginPath(); ctx.moveTo(x + 2 + sp * 6, y + 3); ctx.lineTo(x + 5 + sp * 6, y - 7); ctx.lineTo(x + 8 + sp * 6, y + 3); ctx.fill(); } }
       var ex = e.dir > 0 ? 1 : 0;
       rect('#fff', x + 5 + ex * 3, y + 6, 6, 6); rect('#fff', x + w - 11 + ex * 3, y + 6, 6, 6);
       rect('#111', x + 7 + ex * 4, y + 8, 3, 3); rect('#111', x + w - 9 + ex * 4, y + 8, 3, 3);
@@ -1252,13 +1562,13 @@ MB.Renderer = (function () {
     if (p.invuln > 0 && !p.dead && Math.floor(t * 14) % 2 === 0) return;
     var c = G.player, x = R(p.x - camX), y = R(p.y - camY), f = p.facing;
     var moving = Math.abs(p.vx) > 20 && p.onGround, st = moving ? Math.floor(t * 12) % 2 : 0;
-    if (p.gliding) { rect('#fff3d6', x - 8, y + 6, 8, 3); rect('#fff3d6', x + 22, y + 6, 8, 3); }
-    if (p.dashT > 0) rect('rgba(255,255,255,.4)', x - f * 16, y + 6, 16, 16);
-    rect(c.pants, x + 4, y + 21, 6, 9 - (moving && st ? 3 : 0)); rect(c.pants, x + 12, y + 21, 6, 9 - (moving && !st ? 3 : 0));
-    rect(c.body, x + 2, y + 11, 18, 11);
-    rect(c.head, x + 3, y, 16, 12); rect(c.hair, x + 3, y, 16, 4); rect(c.hair, f > 0 ? x + 3 : x + 14, y + 3, 5, 6);
-    rect(c.eye, x + (f > 0 ? 13 : 6), y + 5, 3, 4);
-    if (p.dead) rect(c.eye, x + (f > 0 ? 13 : 6), y + 8, 3, 1);
+    if (p.gliding) { rect('#fff3d6', x - 10, y + 7, 10, 4); rect('#fff3d6', x + 26, y + 7, 10, 4); }
+    if (p.dashT > 0) rect('rgba(255,255,255,.4)', x - f * 19, y + 7, 19, 19);
+    rect(c.pants, x + 4, y + 26, 7, 10 - (moving && st ? 4 : 0)); rect(c.pants, x + 15, y + 26, 7, 10 - (moving && !st ? 4 : 0));
+    rect(c.body, x + 2, y + 13, 22, 13);
+    rect(c.head, x + 3, y, 20, 14); rect(c.hair, x + 3, y, 20, 5); rect(c.hair, f > 0 ? x + 3 : x + 17, y + 4, 6, 7);
+    rect(c.eye, x + (f > 0 ? 16 : 7), y + 6, 3, 5);
+    if (p.dead) rect(c.eye, x + (f > 0 ? 16 : 7), y + 10, 3, 1);
   }
   function draw(s) {
     var lv = s.level; if (!lv) return;
@@ -1267,8 +1577,34 @@ MB.Renderer = (function () {
     background(pal, camX, camY); tiles(lv, pal, camX, camY); spikes(lv, pal, camX, camY);
     checkpoints(lv, camX, camY); goal(lv, camX, camY, t); movers(lv, pal, camX, camY);
     items(lv, camX, camY, t); enemies(lv, camX, camY, t); if (s.player) player(s.player, camX, camY, t);
+    hiddenCover(lv, pal, camX, camY);
   }
-  return { init: init, draw: draw, getView: getView, begin: begin, toView: toView };
+  function drawCreatureForSlot(id, canv, t) {
+    var ctx2d = canv.getContext('2d'); if (!ctx2d) return;
+    var w = canv.width, h = canv.height;
+    ctx2d.clearRect(0, 0, w, h);
+    var sc = Math.min(w, h) / 46, cx = w / 2, cy = h * 0.57;
+    var c = (MB.data.creatures[id] || {}).color || '#fff';
+    var b = Math.sin(t * 5) * 2 * sc;
+    function fr(col, x, y, fw, fh) { ctx2d.fillStyle = col; ctx2d.fillRect(Math.round(cx + x * sc), Math.round(cy + y * sc), Math.max(1, Math.round(fw * sc)), Math.max(1, Math.round(fh * sc))); }
+    ctx2d.fillStyle = c;
+    if (id === 'hoppel') {
+      ctx2d.beginPath(); ctx2d.ellipse(cx, cy + 4 * sc + b, 11 * sc, 9 * sc, 0, 0, 6.283); ctx2d.fill();
+      fr(c, -8, -20, 4, 12); fr(c, 4, -20, 4, 12);
+      fr('#f7a8a8', -7, -18, 2, 8); fr('#f7a8a8', 5, -18, 2, 8);
+    } else if (id === 'flatter') {
+      var fl = Math.sin(t * 14) * 5 * sc;
+      ctx2d.beginPath(); ctx2d.ellipse(cx, cy + 2 * sc + b, 9 * sc, 9 * sc, 0, 0, 6.283); ctx2d.fill();
+      ctx2d.fillStyle = '#d6ceff';
+      ctx2d.beginPath(); ctx2d.moveTo(cx - 7 * sc, cy + b); ctx2d.lineTo(cx - 20 * sc, cy - 8 * sc + b + fl); ctx2d.lineTo(cx - 6 * sc, cy + 8 * sc + b); ctx2d.fill();
+      ctx2d.beginPath(); ctx2d.moveTo(cx + 7 * sc, cy + b); ctx2d.lineTo(cx + 20 * sc, cy - 8 * sc + b + fl); ctx2d.lineTo(cx + 6 * sc, cy + 8 * sc + b); ctx2d.fill();
+    } else {
+      fr(c, -12, -6, 24, 16); fr('#7c5224', -12, -6, 24, 5); fr('#e8e2d0', 8, -12, 4, 8);
+    }
+    fr('#fff', -5, -1, 4, 4); fr('#fff', 2, -1, 4, 4); fr('#111', -4, 0, 2, 2); fr('#111', 3, 0, 2, 2);
+  }
+
+  return { init: init, draw: draw, getView: getView, begin: begin, toView: toView, drawCreatureForSlot: drawCreatureForSlot };
 })();
 
 </script>
@@ -1276,7 +1612,7 @@ MB.Renderer = (function () {
 // Overworld-Karte: Knoten = Level, Kanten = Wege (ggf. durch Fähigkeiten blockiert). Daten: data/world-map.js
 MB.Overworld = (function () {
   var W = MB.data.worldMap, S = MB.Save, R = MB.Renderer, UI = MB.UI;
-  var active = false, onEnter = null, t = 0;
+  var active = false, onEnter = null, t = 0, manualPanTimer = 0;
   var avatar = { x: 0, y: 0, node: null }, route = [], cam = { x: 0, y: 0 }, shake = { edge: null, t: 0 }, decor = null;
 
   function has(a) { return S.data.abilities.indexOf(a) >= 0; }
@@ -1315,8 +1651,28 @@ MB.Overworld = (function () {
   function init(o) {
     onEnter = o.onEnter;
     var c = document.getElementById('game');
+    var drag = { active: false, moved: false, startVX: 0, startVY: 0, camX0: 0, camY0: 0 };
     c.addEventListener('pointerdown', function (e) {
       if (!active) return;
+      var vp = R.toView(e.clientX, e.clientY);
+      drag.active = true; drag.moved = false;
+      drag.startVX = vp.x; drag.startVY = vp.y;
+      drag.camX0 = cam.x; drag.camY0 = cam.y;
+      c.setPointerCapture(e.pointerId);
+    });
+    c.addEventListener('pointermove', function (e) {
+      if (!active || !drag.active) return;
+      var vp = R.toView(e.clientX, e.clientY), dx = vp.x - drag.startVX, dy = vp.y - drag.startVY;
+      if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+      drag.moved = true; manualPanTimer = 2.5;
+      var v = R.getView();
+      cam.x = clampC(drag.camX0 - dx, W.width, v.w);
+      cam.y = clampC(drag.camY0 - dy, W.height, v.h);
+    });
+    c.addEventListener('pointerup', function (e) {
+      if (!active || !drag.active) return;
+      drag.active = false;
+      if (drag.moved) return;
       var v = R.toView(e.clientX, e.clientY), wx = v.x + cam.x, wy = v.y + cam.y, best = null, bd = 26;
       Object.keys(W.nodes).forEach(function (id) {
         if (!discovered(id)) return;
@@ -1324,6 +1680,7 @@ MB.Overworld = (function () {
       });
       if (best) tap(best);
     });
+    c.addEventListener('pointercancel', function () { drag.active = false; });
     window.addEventListener('keydown', function (e) {
       if (!active || route.length) return;
       if (e.code === 'Enter' || e.code === 'Space') { enter(); return; }
@@ -1370,7 +1727,9 @@ MB.Overworld = (function () {
       } else { avatar.x += dx / d * step; avatar.y += dy / d * step; }
     }
     var v = R.getView(), k = 1 - Math.exp(-6 * dt);
-    cam.x += (clampC(avatar.x - v.w / 2, W.width, v.w) - cam.x) * k; cam.y += (clampC(avatar.y - v.h / 2, W.height, v.h) - cam.y) * k;
+    if (route.length) manualPanTimer = 0;
+    if (manualPanTimer > 0) { manualPanTimer -= dt; }
+    else { cam.x += (clampC(avatar.x - v.w / 2, W.width, v.w) - cam.x) * k; cam.y += (clampC(avatar.y - v.h / 2, W.height, v.h) - cam.y) * k; }
   }
 
   // ---- Zeichnen ----
@@ -1460,7 +1819,7 @@ MB.Overworld = (function () {
 // Optionen: Musik, Lautstärke, Steuerung (Größe, Position, Transparenz), Level-Pakete. Wirkt sofort, gespeichert im Spielstand.
 MB.Options = (function () {
   var S = MB.Save, A = MB.Audio, back = null, el = null;
-  var DEF = { music: true, musicVol: 50, sfxVol: 50, dpadSize: 40, dpadX: 3, dpadY: 4, btnSize: 20, alpha: 45, dpadUp: true };
+  var DEF = { music: true, musicVol: 10, sfxVol: 15, dpadSize: 50, dpadX: 0, dpadY: 0, btnSize: 20, alpha: 10, dpadUp: true };
   var FIELDS = [['opt-musicvol', 'musicVol'], ['opt-sfxvol', 'sfxVol'], ['opt-dpad-size', 'dpadSize'], ['opt-dpad-x', 'dpadX'], ['opt-dpad-y', 'dpadY'], ['opt-btn-size', 'btnSize'], ['opt-alpha', 'alpha']];
   function $(id) { return document.getElementById(id); }
   function st() { var s = S.data.settings; Object.keys(DEF).forEach(function (k) { if (s[k] === undefined) s[k] = DEF[k]; }); return s; }
@@ -1525,9 +1884,12 @@ MB.Game = (function () {
     MB.UI.init({ onPause: pause, onGo: function () { MB.Overworld.enter(); }, onMenu: showTitle, onMute: toggleMute, onOptions: function () { MB.Options.open(state === 'overworld' ? null : showTitle); } });
     MB.Options.init();
     MB.Overworld.init({ onEnter: startLevel });
-    document.addEventListener('visibilitychange', function () { if (document.hidden && state === 'playing') pause(); });
+    var wakeLock = null;
+    function reqWL() { if ('wakeLock' in navigator) navigator.wakeLock.request('screen').then(function (w) { wakeLock = w; }).catch(function () {}); }
+    document.addEventListener('visibilitychange', function () { if (document.hidden && state === 'playing') pause(); if (!document.hidden) reqWL(); });
     window.addEventListener('pagehide', function () { S.save(); });
-    ['click', 'touchend', 'pointerup', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function () { A.unlock(); }, { passive: true }); });
+    reqWL();
+    ['click', 'touchend', 'pointerup', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function () { A.unlock(); if (!document.fullscreenElement) MB.UI.goFullscreen(); }, { passive: true }); });
     S.load().then(function () { MB.Options.apply(); return MB.LevelManager.loadAll(); }).then(function () { return MB.Packs.load(); }).then(showTitle);
     requestAnimationFrame(loop);
   }
@@ -1549,16 +1911,16 @@ MB.Game = (function () {
   function levelMusic(lv) { return lv.music || (MB.data.biomes[lv.biome] || {}).music || 'meadow'; }
   function showTitle() {
     var id = currentLevelId();
-    if (!id) { MB.UI.showScreen({ title: 'MONSTERBOUND', text: 'Keine Level gefunden. Bitte levels/level-list.js prüfen.' }); return; }
+    if (!id) { MB.UI.showScreen({ title: 'VIGORIA', text: 'Keine Level gefunden. Bitte levels/level-list.js prüfen.' }); return; }
     state = 'menu'; MB.Overworld.close(); A.play('map');
     S.data.world.currentLevel = id;
     level = MB.LevelManager.build(id); resetRun(); time = 0;
     var b = [{ label: 'Spielen', primary: true, onClick: openMap }, { label: 'Optionen', onClick: function () { MB.Options.open(showTitle); } }];
     if (S.hasProgress()) b.push({ label: 'Neues Spiel', onClick: function () { var r = S.reset(); if (r && r.then) r.then(showTitle); else showTitle(); } });
-    b.push({ label: 'Daten sichern', small: true, onClick: function () { MB.UI.downloadText('monsterbound-spielstand.json', S.exportJSON()); } });
+    b.push({ label: 'Daten sichern', small: true, onClick: function () { MB.UI.downloadText('vigoria-spielstand.json', S.exportJSON()); } });
     b.push({ label: 'Daten laden', small: true, onClick: function () { MB.UI.pickFile(function (txt) { MB.UI.banner(S.importJSON(txt) ? 'Spielstand geladen' : 'Datei ungültig'); showTitle(); }); } });
     b.push({ label: 'Beenden', small: true, onClick: exitGame });
-    MB.UI.showScreen({ title: 'MONSTERBOUND', text: 'Tippen zum Starten', buttons: b });
+    MB.UI.showScreen({ title: 'VIGORIA', text: 'Tippen zum Starten', buttons: b });
     MB.UI.updateSlots(); MB.UI.updateMute();
   }
   function openMap() {
@@ -1616,7 +1978,7 @@ MB.Game = (function () {
     });
     Object.keys(WM.nodes).forEach(function (nid) {   // Geheimknoten erscheinen, wenn ihre Bedingung erfüllt ist
       var n = WM.nodes[nid]; if (!n.secret || !n.reveal || n.reveal.level !== id) return;
-      var ok = !n.reveal.allGems || (level.totals.gems > 0 && stats.gems >= level.totals.gems);
+      var ok = n.reveal.moon ? rec.gems.some(function (k) { return k.indexOf('moon@') === 0; }) : (!n.reveal.allGems || (level.totals.gems > 0 && stats.gems >= level.totals.gems));
       if (ok && S.data.world.revealed.indexOf(nid) < 0) S.data.world.revealed.push(nid);
     });
     S.save();
@@ -1648,6 +2010,7 @@ MB.Game = (function () {
       if (c.heal) { player.hp = Math.min(player.maxHp, player.hp + c.heal); A.sfx('heal'); }
       if (c.maxhp) { S.data.upgrades.maxHp += c.maxhp; player.maxHp += c.maxhp; player.hp = player.maxHp; persistNow(it); A.sfx('gem'); MB.UI.banner('Mehr Leben!'); }
       if (c.creature) { persistNow(it); unlockCreature(c.creature); }
+      if (c.moons) { persistNow(it); A.sfx('moon'); MB.UI.banner('Mondstein!'); }
       it.taken = true;
     });
   }
@@ -1682,13 +2045,17 @@ MB.Game = (function () {
     var ctx = { player: player, level: level, stats: stats };
     for (var i = 0; i < 3; i++) if (ctrl.pressed['slot' + (i + 1)] && MB.Abilities.activate(i, ctx)) A.sfx((MB.Abilities.creatureAt(i) || {}).ability === 'dash' ? 'dash' : 'ability');
     MB.Player.update(player, dt, input, level);
+    if (MB.LevelManager.revealHidden(level, player)) A.sfx('secret');
     MB.Abilities.update(dt);
     updateEnemies(dt);
     collectItems();
     for (var s = 0; s < level.spikes.length; s++) {
       if (Col.overlap(player, level.spikes[s]) && MB.Player.hurt(player, player.x + player.w / 2 + (player.facing > 0 ? 40 : -40))) { if (player.hp <= 0) die(); break; }
     }
-    level.checkpoints.forEach(function (c) { if (!c.active && Math.abs(player.x + player.w / 2 - (c.x + 16)) < 24 && Math.abs(player.y + player.h - c.y) < 40) { c.active = true; level.checkpoint = c; A.sfx('check'); } });
+    // Jede sichtbare Fahne ist ein echter Speicherpunkt: sie aktiviert sich, sobald der Spieler ihre Spalte passiert (egal ob auf Höhe, darüber oder darunter).
+    level.checkpoints.forEach(function (c) {
+      if (!c.active && Math.abs(player.x + player.w / 2 - (c.x + 16)) < 48) { c.active = true; level.checkpoint = c; A.sfx('check'); }
+    });
     if (!player.dead && player.y > level.pxH + C.fallMargin) { fall(); return; }
     if (player.hp <= 0 && !player.dead) { die(); return; }
     if (level.goal && Col.overlap(player, level.goal.hit)) { complete(); return; }
@@ -1699,7 +2066,7 @@ MB.Game = (function () {
   function loop(ts) {
     requestAnimationFrame(loop);
     var dt = Math.min(0.1, (ts - lastTs) / 1000 || 0); lastTs = ts;
-    if (state === 'playing' && !MB.UI.isPortrait()) {
+    if (state === 'playing') {
       acc += dt; var n = 0;
       while (acc >= C.fixedStep && n < 5) { step(C.fixedStep); acc -= C.fixedStep; n++; if (state !== 'playing') break; }
       if (n >= 5) acc = 0;
@@ -1713,7 +2080,7 @@ MB.Game = (function () {
 </script>
 <script>
 // Liste aller Level-Dateien in levels/. Neues Level: Datei anlegen + hier eintragen (+ Knoten in data/world-map.js).
-MB.levelList = ['level-001', 'level-002', 'level-003', 'level-004', 'level-005', 'level-006', 'level-007', 'level-008', 'level-009', 'level-010', 'level-011', 'level-012', 'level-013', 'level-014'];
+MB.levelList = ['level-001', 'level-002', 'level-003', 'level-004', 'level-005', 'level-006', 'level-007', 'level-008', 'level-009', 'level-010', 'level-011', 'level-012', 'level-013', 'level-014', 'level-015', 'level-016', 'level-017', 'level-018'];
 
 </script>
 <script>
@@ -1721,68 +2088,97 @@ MB.levelList = ['level-001', 'level-002', 'level-003', 'level-004', 'level-005',
 // Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
 MB.registerLevel({
   id: 'level-001', name: 'Wiesenpfad', biome: 'grassland', music: 'meadow',
-  width: 186, height: 14,
-  start: { x: 2, y: 10 }, goal: { x: 178, y: 10 },
-  checkpoints: [[11, 10], [69, 10], [134, 10]],
+  width: 198, height: 24,
+  start: { x: 2, y: 13 }, goal: { x: 190, y: 8 },
+  checkpoints: [[22, 13], [75, 13], [145, 13]],
   solids: [
-    [0, 11, 10, 3],
-    [10, 11, 8, 3],
-    [21, 11, 8, 3],
-    [29, 11, 8, 3],
-    [41, 11, 9, 3],
-    [50, 11, 18, 3],
-    [52, 9, 3, 1],
-    [56, 7, 3, 1],
-    [60, 5, 3, 1],
-    [68, 11, 6, 3],
-    [74, 11, 16, 3],
-    [74, 10, 2, 1],
-    [76, 9, 2, 2],
-    [78, 8, 8, 3],
-    [86, 9, 2, 2],
-    [88, 10, 2, 1],
-    [90, 11, 9, 3],
-    [103, 11, 7, 3],
-    [110, 11, 12, 3],
-    [114, 6, 3, 1],
-    [122, 11, 8, 3],
-    [133, 11, 9, 3],
-    [142, 11, 15, 3],
-    [142, 10, 2, 1],
-    [144, 9, 2, 2],
-    [146, 8, 7, 3],
-    [153, 9, 2, 2],
-    [155, 10, 2, 1],
-    [157, 11, 7, 3],
-    [164, 11, 6, 3],
-    [170, 11, 12, 3]
+    [0, 14, 10, 10],
+    [10, 14, 8, 10],
+    [21, 14, 8, 10],
+    [29, 14, 2, 10],
+    [31, 15, 3, 9],
+    [34, 14, 32, 10],
+    [66, 14, 8, 10],
+    [74, 14, 18, 10],
+    [75, 12, 2, 12],
+    [79, 10, 2, 14],
+    [83, 8, 3, 16],
+    [92, 14, 6, 10],
+    [98, 14, 2, 10],
+    [100, 21, 31, 3],
+    [103, 14, 28, 3],
+    [131, 19, 2, 5],
+    [133, 17, 2, 7],
+    [135, 15, 2, 9],
+    [122, 20, 2, 4],
+    [137, 14, 7, 10],
+    [144, 14, 13, 10],
+    [148, 11, 5, 1],
+    [157, 14, 9, 10],
+    [166, 14, 6, 10],
+    [172, 14, 4, 10],
+    [176, 13, 2, 11],
+    [178, 12, 2, 12],
+    [180, 11, 2, 13],
+    [182, 10, 2, 14],
+    [184, 9, 2, 15],
+    [186, 9, 8, 15]
+  ],
+  springs: [
+    [32, 15, 1]
+  ],
+  oneways: [
+    [37, 7, 4],
+    [43, 7, 4],
+    [50, 8, 3],
+    [55, 7, 3],
+    [131, 14, 6]
+  ],
+  hidden: [
+    [148, 12, 5, 2]
+  ],
+  dark: [
+    [100, 14, 3, 7],
+    [103, 17, 28, 4],
+    [131, 15, 6, 6]
   ],
   items: [
-    ["coin", 3, 10, 3],
-    ["coin", 12, 9, 3],
-    ["coin", 18, 8, 3],
-    ["coin", 32, 9, 3],
-    ["coin", 37, 8, 4],
-    ["coin", 44, 10, 3],
-    ["coin", 52, 8, 3],
-    ["coin", 56, 6, 3],
-    ["gem", 62, 4],
-    ["coin", 60, 4, 2],
-    ["coin", 79, 7, 5],
-    ["coin", 92, 10, 3],
-    ["coin", 99, 8, 4],
-    ["coin", 105, 9, 3],
-    ["gem", 115, 5],
-    ["coin", 124, 9, 3],
-    ["coin", 130, 8, 3],
-    ["coin", 137, 10, 3],
-    ["coin", 147, 7, 5],
-    ["coin", 159, 9, 3]
+    ["coin", 5, 11, 3],
+    ["coin", 13, 13, 3],
+    ["coin", 18, 12, 1],
+    ["coin", 19, 11, 1],
+    ["coin", 20, 12, 1],
+    ["coin", 37, 5, 4],
+    ["coin", 43, 5, 4],
+    ["coin", 50, 6, 3],
+    ["coin", 55, 5, 3],
+    ["heart", 56, 4],
+    ["coin", 68, 13, 3],
+    ["coin", 75, 10, 2],
+    ["coin", 79, 8, 2],
+    ["gem", 84, 7],
+    ["coin", 83, 5, 3],
+    ["coin", 101, 20, 3],
+    ["coin", 106, 20, 4],
+    ["coin", 122, 18, 2],
+    ["heart", 128, 20],
+    ["coin", 106, 13, 4],
+    ["coin", 120, 11, 3],
+    ["coin", 149, 13, 3],
+    ["gem", 150, 13],
+    ["coin", 146, 13, 1]
   ],
   enemies: [
-    ["walker", 65, 10],
-    ["walker", 82, 7],
-    ["walker", 149, 7]
+    ["walker", 52, 13],
+    ["walker", 58, 13],
+    ["walker", 69, 13],
+    ["walker", 89, 13],
+    ["walker", 111, 20],
+    ["walker", 117, 20],
+    ["walker", 110, 13],
+    ["walker", 117, 13],
+    ["walker", 153, 13],
+    ["walker", 160, 13]
   ]
 });
 
@@ -1792,78 +2188,103 @@ MB.registerLevel({
 // Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
 MB.registerLevel({
   id: 'level-002', name: 'Blumenhang', biome: 'grassland', music: 'meadow',
-  width: 219, height: 14,
-  start: { x: 2, y: 10 }, goal: { x: 211, y: 10 },
-  checkpoints: [[11, 10], [70, 10], [135, 10], [198, 10]],
+  width: 206, height: 24,
+  start: { x: 2, y: 13 }, goal: { x: 198, y: 13 },
+  checkpoints: [[19, 12], [104, 13], [166, 13]],
   solids: [
-    [0, 11, 10, 3],
-    [10, 11, 8, 3],
-    [21, 11, 10, 3],
-    [34, 11, 6, 3],
-    [40, 11, 12, 3],
-    [40, 10, 2, 1],
-    [42, 9, 8, 2],
-    [50, 10, 2, 1],
-    [52, 11, 9, 3],
-    [61, 11, 8, 3],
-    [69, 11, 18, 3],
-    [71, 9, 3, 1],
-    [75, 7, 3, 1],
-    [79, 5, 3, 1],
-    [87, 11, 7, 3],
-    [94, 11, 12, 3],
-    [94, 10, 2, 1],
-    [96, 9, 8, 2],
-    [104, 10, 2, 1],
-    [106, 11, 10, 3],
-    [116, 11, 18, 3],
-    [116, 10, 2, 1],
-    [118, 9, 2, 2],
-    [120, 8, 10, 3],
-    [130, 9, 2, 2],
-    [132, 10, 2, 1],
-    [134, 11, 9, 3],
-    [143, 11, 12, 3],
-    [147, 6, 3, 1],
-    [155, 11, 10, 3],
-    [165, 11, 14, 3],
-    [165, 10, 2, 1],
-    [167, 9, 10, 2],
-    [177, 10, 2, 1],
-    [179, 11, 10, 3],
-    [189, 11, 8, 3],
-    [197, 11, 6, 3],
-    [203, 11, 12, 3]
+    [0, 14, 10, 10],
+    [10, 14, 8, 10],
+    [18, 13, 5, 11],
+    [23, 11, 5, 13],
+    [28, 13, 6, 11],
+    [34, 12, 6, 12],
+    [40, 14, 6, 10],
+    [46, 14, 11, 10],
+    [57, 14, 2, 10],
+    [59, 21, 31, 3],
+    [62, 14, 28, 3],
+    [90, 19, 2, 5],
+    [92, 17, 2, 7],
+    [94, 15, 2, 9],
+    [96, 14, 7, 10],
+    [103, 14, 18, 10],
+    [104, 12, 2, 12],
+    [108, 10, 2, 14],
+    [112, 8, 3, 16],
+    [121, 14, 6, 10],
+    [127, 14, 8, 10],
+    [129, 12, 2, 12],
+    [132, 10, 2, 14],
+    [136, 14, 2, 1],
+    [139, 14, 2, 1],
+    [142, 14, 2, 1],
+    [145, 14, 2, 1],
+    [148, 13, 2, 1],
+    [151, 14, 7, 10],
+    [158, 14, 7, 10],
+    [165, 14, 13, 10],
+    [169, 11, 5, 1],
+    [178, 14, 6, 10],
+    [184, 14, 6, 10],
+    [190, 14, 12, 10]
+  ],
+  oneways: [
+    [90, 14, 6],
+    [135, 7, 3],
+    [140, 7, 3],
+    [145, 8, 3],
+    [150, 8, 3]
+  ],
+  hidden: [
+    [169, 12, 5, 2]
+  ],
+  dark: [
+    [59, 14, 3, 7],
+    [62, 17, 28, 4],
+    [90, 15, 6, 6]
   ],
   items: [
-    ["coin", 4, 9, 3],
-    ["coin", 12, 10, 3],
-    ["coin", 18, 8, 3],
-    ["coin", 24, 10, 3],
-    ["coin", 31, 8, 3],
-    ["coin", 43, 8, 5],
-    ["coin", 56, 10, 3],
-    ["coin", 71, 8, 3],
-    ["coin", 75, 6, 3],
-    ["gem", 81, 4],
-    ["coin", 79, 4, 2],
-    ["coin", 89, 10, 3],
-    ["coin", 97, 8, 5],
-    ["coin", 110, 10, 3],
-    ["coin", 121, 7, 5],
-    ["coin", 138, 10, 3],
-    ["gem", 148, 5],
-    ["coin", 160, 9, 3],
-    ["coin", 168, 8, 5],
-    ["coin", 181, 10, 3],
-    ["coin", 192, 10, 3]
+    ["coin", 13, 11, 3],
+    ["coin", 19, 11, 3],
+    ["coin", 24, 9, 3],
+    ["coin", 29, 11, 3],
+    ["coin", 35, 10, 3],
+    ["coin", 41, 12, 3],
+    ["coin", 60, 20, 3],
+    ["coin", 69, 20, 4],
+    ["coin", 74, 20, 4],
+    ["heart", 87, 20],
+    ["coin", 65, 13, 4],
+    ["coin", 79, 11, 3],
+    ["coin", 98, 13, 3],
+    ["coin", 104, 10, 2],
+    ["coin", 108, 8, 2],
+    ["gem", 113, 7],
+    ["coin", 112, 5, 3],
+    ["coin", 136, 12, 2],
+    ["coin", 139, 12, 2],
+    ["coin", 142, 12, 2],
+    ["coin", 145, 12, 2],
+    ["coin", 148, 11, 2],
+    ["coin", 135, 5, 3],
+    ["coin", 140, 5, 3],
+    ["coin", 145, 6, 3],
+    ["coin", 150, 6, 3],
+    ["heart", 143, 5],
+    ["coin", 170, 13, 3],
+    ["heart", 171, 13],
+    ["coin", 167, 13, 1]
   ],
   enemies: [
-    ["walker", 46, 8],
-    ["walker", 84, 10],
-    ["walker", 100, 8],
-    ["walker", 125, 7],
-    ["walker", 172, 8]
+    ["beetle", 20, 12],
+    ["walker", 37, 11],
+    ["beetle", 49, 13],
+    ["walker", 65, 20],
+    ["walker", 79, 20],
+    ["beetle", 69, 13],
+    ["walker", 76, 13],
+    ["beetle", 118, 13],
+    ["walker", 174, 13]
   ]
 });
 
@@ -1873,77 +2294,107 @@ MB.registerLevel({
 // Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
 MB.registerLevel({
   id: 'level-003', name: 'Birkenpfad', biome: 'grassland_wood', music: 'wood',
-  width: 237, height: 14,
-  start: { x: 2, y: 10 }, goal: { x: 229, y: 10 },
-  checkpoints: [[11, 10], [73, 10], [137, 10], [207, 10]],
+  width: 232, height: 24,
+  start: { x: 2, y: 13 }, goal: { x: 224, y: 13 },
+  checkpoints: [[33, 13], [90, 13], [158, 13]],
   solids: [
-    [0, 11, 10, 3],
-    [10, 11, 8, 3],
-    [20, 10, 2, 1],
-    [25, 11, 9, 3],
-    [34, 11, 12, 3],
-    [53, 11, 7, 3],
-    [72, 11, 9, 3],
-    [81, 11, 18, 3],
-    [83, 9, 3, 1],
-    [87, 7, 3, 1],
-    [91, 5, 3, 1],
-    [99, 11, 7, 3],
-    [118, 11, 9, 3],
-    [136, 11, 9, 3],
-    [145, 11, 14, 3],
-    [148, 9, 7, 1],
-    [154, 10, 1, 1],
-    [159, 11, 6, 3],
-    [165, 11, 10, 3],
-    [175, 11, 8, 3],
-    [187, 11, 10, 3],
-    [206, 11, 9, 3],
-    [215, 11, 6, 3],
-    [221, 11, 12, 3]
+    [0, 14, 10, 10],
+    [10, 14, 8, 10],
+    [32, 14, 11, 10],
+    [43, 14, 2, 10],
+    [45, 15, 3, 9],
+    [48, 14, 33, 10],
+    [81, 14, 8, 10],
+    [89, 14, 18, 10],
+    [90, 12, 2, 12],
+    [94, 10, 2, 14],
+    [98, 8, 3, 16],
+    [107, 14, 7, 10],
+    [114, 14, 2, 10],
+    [116, 21, 25, 3],
+    [119, 14, 22, 3],
+    [141, 19, 2, 5],
+    [143, 17, 2, 7],
+    [145, 15, 2, 9],
+    [127, 20, 2, 4],
+    [147, 14, 6, 10],
+    [153, 17, 13, 1],
+    [157, 14, 9, 10],
+    [166, 14, 13, 10],
+    [170, 11, 5, 1],
+    [179, 14, 9, 10],
+    [188, 14, 2, 10],
+    [190, 15, 3, 9],
+    [193, 14, 11, 10],
+    [196, 8, 5, 1],
+    [204, 14, 6, 10],
+    [210, 14, 6, 10],
+    [216, 14, 12, 10]
   ],
-  cracked: [
-    [148, 10, 1, 1]
+  springs: [
+    [46, 15, 1],
+    [191, 15, 1]
   ],
-  movers: [
-    {"x": 48, "y": 8, "w": 3, "dx": 0, "dy": 3, "period": 3.2},
-    {"x": 61, "y": 10, "w": 3, "dx": 8, "dy": 0, "period": 5.0},
-    {"x": 107, "y": 10, "w": 3, "dx": 8, "dy": 0, "period": 5.0},
-    {"x": 128, "y": 10, "w": 3, "dx": 5, "dy": 0, "period": 4.7},
-    {"x": 198, "y": 10, "w": 3, "dx": 5, "dy": 0, "period": 4.7}
+  oneways: [
+    [18, 14, 6],
+    [26, 14, 6],
+    [51, 9, 3],
+    [56, 9, 4],
+    [62, 9, 4],
+    [68, 9, 3],
+    [141, 14, 6]
   ],
-  spikes: [
-    [169, 10, 2]
+  hidden: [
+    [157, 15, 9, 2],
+    [170, 12, 5, 2]
+  ],
+  dark: [
+    [116, 14, 3, 7],
+    [119, 17, 22, 4],
+    [141, 15, 6, 6]
   ],
   items: [
-    ["coin", 12, 9, 3],
-    ["coin", 19, 8, 5],
-    ["coin", 28, 9, 3],
-    ["coin", 48, 6, 3],
-    ["coin", 55, 9, 3],
-    ["coin", 61, 8, 10],
-    ["coin", 76, 9, 3],
-    ["coin", 83, 8, 3],
-    ["coin", 87, 6, 3],
-    ["gem", 93, 4],
-    ["coin", 91, 4, 2],
-    ["coin", 101, 10, 3],
-    ["coin", 107, 8, 10],
-    ["coin", 122, 10, 3],
-    ["coin", 128, 8, 7],
-    ["coin", 138, 10, 3],
-    ["coin", 150, 10, 3],
-    ["gem", 152, 10],
-    ["coin", 168, 8, 4],
-    ["coin", 177, 9, 3],
-    ["coin", 183, 8, 4],
-    ["coin", 192, 10, 3],
-    ["coin", 198, 8, 7],
-    ["coin", 209, 10, 3]
+    ["coin", 3, 13, 3],
+    ["coin", 19, 12, 12],
+    ["coin", 37, 13, 3],
+    ["coin", 51, 7, 3],
+    ["coin", 56, 7, 4],
+    ["coin", 62, 7, 4],
+    ["coin", 68, 7, 3],
+    ["heart", 69, 6],
+    ["coin", 83, 13, 3],
+    ["coin", 90, 10, 2],
+    ["coin", 94, 8, 2],
+    ["gem", 99, 7],
+    ["coin", 98, 5, 3],
+    ["coin", 117, 20, 3],
+    ["coin", 127, 18, 2],
+    ["coin", 131, 20, 4],
+    ["heart", 138, 20],
+    ["coin", 122, 13, 4],
+    ["coin", 133, 11, 3],
+    ["coin", 154, 12, 3],
+    ["coin", 158, 16, 5],
+    ["heart", 164, 16],
+    ["coin", 161, 13, 3],
+    ["coin", 171, 13, 3],
+    ["moon", 172, 13],
+    ["coin", 168, 13, 1],
+    ["coin", 182, 13, 3],
+    ["coin", 196, 6, 5],
+    ["gem", 198, 7]
   ],
   enemies: [
-    ["walker", 39, 10],
-    ["walker", 96, 10]
+    ["frog", 38, 13],
+    ["frog", 60, 13],
+    ["frog", 69, 13],
+    ["frog", 104, 13],
+    ["walker", 122, 20],
+    ["walker", 126, 13],
+    ["frog", 133, 13],
+    ["frog", 172, 13],
+    ["walker", 182, 13],
+    ["frog", 199, 13]
   ]
 });
 
@@ -1953,82 +2404,152 @@ MB.registerLevel({
 // Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
 MB.registerLevel({
   id: 'level-004', name: 'Hoppels Hügel', biome: 'grassland_wood', music: 'wood',
-  width: 283, height: 14,
-  start: { x: 2, y: 10 }, goal: { x: 275, y: 10 },
-  checkpoints: [[11, 10], [68, 10], [135, 10], [192, 10], [246, 10]],
+  width: 258, height: 24,
+  start: { x: 2, y: 13 }, goal: { x: 250, y: 13 },
+  checkpoints: [[38, 13], [83, 13], [146, 13], [213, 13], [221, 13]],
   solids: [
-    [0, 11, 10, 3],
-    [10, 11, 8, 3],
-    [22, 11, 6, 3],
-    [37, 11, 7, 3],
-    [46, 10, 2, 1],
-    [50, 11, 6, 3],
-    [56, 11, 11, 3],
-    [67, 11, 8, 3],
-    [78, 11, 9, 3],
-    [87, 11, 18, 3],
-    [89, 9, 3, 1],
-    [93, 7, 3, 1],
-    [97, 5, 3, 1],
-    [105, 11, 10, 3],
-    [119, 11, 8, 3],
-    [134, 11, 7, 3],
-    [143, 10, 2, 1],
-    [147, 11, 10, 3],
-    [157, 11, 34, 3],
-    [158, 9, 2, 1],
-    [161, 7, 2, 1],
-    [164, 5, 3, 1],
-    [177, 5, 3, 1],
-    [191, 11, 7, 3],
-    [198, 11, 10, 3],
-    [208, 11, 7, 3],
-    [218, 11, 7, 3],
-    [225, 11, 12, 3],
-    [237, 11, 8, 3],
-    [245, 11, 16, 3],
-    [251, 10, 4, 1],
-    [261, 11, 6, 3],
-    [267, 11, 12, 3]
+    [0, 14, 10, 10],
+    [10, 14, 8, 10],
+    [22, 14, 3, 10],
+    [30, 14, 3, 10],
+    [37, 14, 8, 10],
+    [45, 14, 8, 10],
+    [47, 12, 2, 12],
+    [50, 10, 2, 14],
+    [54, 14, 2, 1],
+    [58, 14, 2, 1],
+    [61, 14, 2, 1],
+    [67, 14, 7, 10],
+    [74, 14, 8, 10],
+    [82, 14, 18, 10],
+    [83, 12, 2, 12],
+    [87, 10, 2, 14],
+    [91, 8, 3, 16],
+    [100, 14, 7, 10],
+    [107, 14, 2, 10],
+    [109, 21, 30, 3],
+    [112, 14, 27, 3],
+    [139, 19, 2, 5],
+    [141, 17, 2, 7],
+    [143, 15, 2, 9],
+    [145, 14, 9, 10],
+    [154, 14, 2, 10],
+    [156, 15, 3, 9],
+    [159, 14, 11, 10],
+    [162, 8, 5, 1],
+    [170, 14, 9, 10],
+    [183, 14, 3, 10],
+    [191, 14, 3, 10],
+    [199, 14, 3, 10],
+    [206, 14, 6, 10],
+    [212, 14, 8, 10],
+    [220, 14, 16, 10],
+    [226, 13, 4, 11],
+    [236, 14, 6, 10],
+    [242, 14, 12, 10]
   ],
-  movers: [
-    {"x": 29, "y": 10, "w": 3, "dx": 5, "dy": 0, "period": 4.7},
-    {"x": 129, "y": 8, "w": 3, "dx": 0, "dy": 3, "period": 3.2}
+  springs: [
+    [22, 14, 3],
+    [30, 14, 3],
+    [157, 15, 1],
+    [183, 14, 3],
+    [191, 14, 3],
+    [199, 14, 3]
   ],
-  spikes: [
-    [60, 10, 3],
-    [202, 10, 2]
+  oneways: [
+    [53, 8, 3],
+    [58, 7, 3],
+    [63, 7, 3],
+    [139, 14, 6]
+  ],
+  dark: [
+    [109, 14, 3, 7],
+    [112, 17, 27, 4],
+    [139, 15, 6, 6]
   ],
   items: [
-    ["coin", 18, 8, 4],
-    ["coin", 29, 8, 7],
-    ["coin", 39, 9, 3],
-    ["coin", 45, 8, 4],
-    ["coin", 59, 8, 5],
-    ["coin", 75, 8, 3],
-    ["coin", 80, 10, 3],
-    ["coin", 89, 8, 3],
-    ["coin", 93, 6, 3],
-    ["gem", 99, 4],
-    ["coin", 97, 4, 2],
-    ["coin", 107, 9, 3],
-    ["coin", 115, 8, 4],
-    ["coin", 129, 6, 3],
-    ["coin", 142, 8, 4],
-    ["coin", 150, 9, 3],
-    ["coin", 168, 4, 9],
-    ["gem", 179, 4],
-    ["coin", 201, 8, 4],
-    ["coin", 210, 10, 3],
-    ["coin", 215, 8, 3],
-    ["coin", 230, 10, 3],
-    ["coin", 239, 9, 3],
-    ["c_hoppel", 252, 9],
-    ["coin", 256, 10, 3]
+    ["coin", 5, 11, 3],
+    ["coin", 13, 13, 3],
+    ["coin", 18, 11, 1],
+    ["coin", 19, 10, 1],
+    ["coin", 20, 10, 1],
+    ["coin", 21, 11, 1],
+    ["coin", 22, 6, 3],
+    ["coin", 25, 11, 1],
+    ["coin", 26, 10, 1],
+    ["coin", 27, 10, 1],
+    ["coin", 28, 10, 1],
+    ["coin", 29, 11, 1],
+    ["coin", 30, 6, 3],
+    ["coin", 33, 11, 1],
+    ["coin", 34, 10, 1],
+    ["coin", 35, 10, 1],
+    ["coin", 36, 11, 1],
+    ["coin", 39, 11, 3],
+    ["coin", 54, 12, 2],
+    ["coin", 58, 12, 2],
+    ["coin", 61, 12, 2],
+    ["coin", 53, 6, 3],
+    ["coin", 58, 5, 3],
+    ["coin", 63, 5, 3],
+    ["heart", 60, 5],
+    ["coin", 77, 11, 3],
+    ["coin", 83, 10, 2],
+    ["coin", 87, 8, 2],
+    ["gem", 92, 7],
+    ["coin", 91, 5, 3],
+    ["coin", 102, 11, 3],
+    ["coin", 110, 20, 3],
+    ["coin", 115, 20, 4],
+    ["coin", 128, 20, 4],
+    ["coin", 132, 20, 4],
+    ["heart", 136, 20],
+    ["coin", 115, 13, 4],
+    ["coin", 128, 11, 3],
+    ["coin", 147, 13, 3],
+    ["coin", 162, 6, 5],
+    ["moon", 164, 7],
+    ["coin", 172, 13, 3],
+    ["coin", 179, 11, 1],
+    ["coin", 180, 10, 1],
+    ["coin", 181, 10, 1],
+    ["coin", 182, 11, 1],
+    ["coin", 183, 6, 3],
+    ["coin", 186, 11, 1],
+    ["coin", 187, 10, 1],
+    ["coin", 188, 10, 1],
+    ["coin", 189, 10, 1],
+    ["coin", 190, 11, 1],
+    ["coin", 191, 6, 3],
+    ["coin", 194, 11, 1],
+    ["coin", 195, 10, 1],
+    ["coin", 196, 10, 1],
+    ["coin", 197, 10, 1],
+    ["coin", 198, 11, 1],
+    ["coin", 199, 6, 3],
+    ["coin", 202, 11, 1],
+    ["coin", 203, 10, 1],
+    ["coin", 204, 10, 1],
+    ["coin", 205, 11, 1],
+    ["coin", 215, 13, 3],
+    ["c_hoppel", 227, 12],
+    ["coin", 231, 13, 3]
   ],
   enemies: [
-    ["walker", 102, 10],
-    ["hopper", 230, 10]
+    ["flyer", 13, 11, {"range": 2}],
+    ["flyer", 31, 9, {"range": 2}],
+    ["flyer", 40, 11, {"range": 2}],
+    ["walker", 77, 13],
+    ["frog", 97, 13],
+    ["walker", 119, 20],
+    ["walker", 123, 20],
+    ["walker", 119, 13],
+    ["frog", 126, 13],
+    ["walker", 148, 13],
+    ["flyer", 165, 11, {"range": 2}],
+    ["beetle", 173, 13],
+    ["flyer", 192, 9, {"range": 2}],
+    ["walker", 215, 13]
   ]
 });
 
@@ -2038,70 +2559,96 @@ MB.registerLevel({
 // Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
 MB.registerLevel({
   id: 'level-005', name: 'Trockenwiese', biome: 'grassland_dry', music: 'dry',
-  width: 222, height: 14,
-  start: { x: 2, y: 10 }, goal: { x: 214, y: 10 },
-  checkpoints: [[11, 10], [69, 10], [142, 10], [201, 10]],
+  width: 202, height: 24,
+  start: { x: 2, y: 13 }, goal: { x: 194, y: 13 },
+  checkpoints: [[29, 13], [83, 13], [149, 13]],
   solids: [
-    [0, 11, 10, 3],
-    [10, 11, 8, 3],
-    [18, 11, 11, 3],
-    [29, 11, 8, 3],
-    [37, 11, 13, 3],
-    [50, 11, 11, 3],
-    [61, 11, 7, 3],
-    [68, 11, 18, 3],
-    [70, 9, 3, 1],
-    [74, 7, 3, 1],
-    [78, 5, 3, 1],
-    [86, 11, 10, 3],
-    [99, 11, 8, 3],
-    [109, 10, 2, 1],
-    [114, 11, 9, 3],
-    [123, 11, 18, 3],
-    [123, 10, 2, 1],
-    [125, 9, 2, 2],
-    [127, 8, 10, 3],
-    [137, 9, 2, 2],
-    [139, 10, 2, 1],
-    [141, 11, 10, 3],
-    [151, 11, 12, 3],
-    [155, 6, 3, 1],
-    [163, 11, 8, 3],
-    [175, 11, 10, 3],
-    [187, 10, 2, 1],
-    [191, 11, 9, 3],
-    [200, 11, 6, 3],
-    [206, 11, 12, 3]
+    [0, 14, 10, 10],
+    [10, 14, 8, 10],
+    [28, 14, 8, 10],
+    [36, 14, 2, 10],
+    [38, 21, 29, 3],
+    [41, 14, 26, 3],
+    [67, 19, 2, 5],
+    [69, 17, 2, 7],
+    [71, 15, 2, 9],
+    [73, 14, 9, 10],
+    [82, 14, 18, 10],
+    [83, 12, 2, 12],
+    [87, 10, 2, 14],
+    [91, 8, 3, 16],
+    [100, 14, 9, 10],
+    [109, 14, 2, 10],
+    [111, 15, 3, 9],
+    [114, 14, 28, 10],
+    [142, 14, 6, 10],
+    [148, 14, 13, 10],
+    [152, 11, 5, 1],
+    [161, 14, 7, 10],
+    [168, 17, 13, 1],
+    [172, 14, 8, 10],
+    [180, 14, 6, 10],
+    [186, 14, 12, 10]
   ],
-  spikes: [
-    [22, 10, 3],
-    [54, 10, 3]
+  springs: [
+    [112, 15, 1]
+  ],
+  oneways: [
+    [67, 14, 6],
+    [117, 9, 4],
+    [124, 9, 3],
+    [129, 9, 3]
+  ],
+  hidden: [
+    [152, 12, 5, 2],
+    [172, 15, 9, 2]
+  ],
+  dark: [
+    [38, 14, 3, 7],
+    [41, 17, 26, 4],
+    [67, 15, 6, 6]
+  ],
+  movers: [
+    {"x": 18, "y": 14, "w": 3, "dx": 7, "dy": 0, "period": 6.2}
   ],
   items: [
-    ["coin", 12, 9, 3],
-    ["coin", 21, 8, 5],
-    ["coin", 32, 9, 3],
-    ["coin", 40, 10, 3],
-    ["coin", 53, 8, 5],
-    ["coin", 63, 10, 3],
-    ["coin", 70, 8, 3],
-    ["coin", 74, 6, 3],
-    ["gem", 80, 4],
-    ["coin", 78, 4, 2],
-    ["coin", 96, 8, 3],
-    ["coin", 108, 8, 5],
-    ["coin", 128, 7, 5],
-    ["coin", 143, 10, 3],
-    ["gem", 156, 5],
-    ["coin", 165, 10, 3],
-    ["coin", 171, 8, 4],
-    ["coin", 178, 9, 3],
-    ["coin", 186, 8, 4],
-    ["coin", 195, 9, 3]
+    ["coin", 5, 11, 3],
+    ["coin", 12, 13, 3],
+    ["coin", 20, 11, 6],
+    ["coin", 39, 20, 3],
+    ["coin", 49, 20, 4],
+    ["coin", 54, 20, 4],
+    ["coin", 58, 20, 4],
+    ["heart", 64, 20],
+    ["coin", 44, 13, 4],
+    ["coin", 57, 11, 3],
+    ["coin", 83, 10, 2],
+    ["coin", 87, 8, 2],
+    ["gem", 92, 7],
+    ["coin", 91, 5, 3],
+    ["coin", 104, 13, 3],
+    ["coin", 117, 7, 4],
+    ["coin", 124, 7, 3],
+    ["coin", 129, 7, 3],
+    ["coin", 153, 13, 3],
+    ["moon", 154, 13],
+    ["coin", 150, 13, 1],
+    ["coin", 163, 11, 3],
+    ["coin", 169, 12, 3],
+    ["coin", 173, 16, 5],
+    ["gem", 179, 16],
+    ["coin", 174, 11, 3]
   ],
   enemies: [
-    ["walker", 83, 10],
-    ["walker", 132, 7]
+    ["beetle", 13, 13],
+    ["walker", 44, 20],
+    ["walker", 48, 13],
+    ["beetle", 55, 13],
+    ["walker", 97, 13],
+    ["walker", 103, 13],
+    ["beetle", 123, 13],
+    ["walker", 135, 13],
+    ["beetle", 157, 13]
   ]
 });
 
@@ -2111,87 +2658,128 @@ MB.registerLevel({
 // Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
 MB.registerLevel({
   id: 'level-006', name: 'Staubweg', biome: 'grassland_dry', music: 'dry',
-  width: 246, height: 14,
-  start: { x: 2, y: 10 }, goal: { x: 238, y: 10 },
-  checkpoints: [[11, 10], [74, 10], [134, 10], [190, 10]],
+  width: 222, height: 24,
+  start: { x: 2, y: 13 }, goal: { x: 214, y: 13 },
+  checkpoints: [[29, 13], [78, 13], [143, 13]],
   solids: [
-    [0, 11, 10, 3],
-    [10, 11, 8, 3],
-    [21, 11, 7, 3],
-    [28, 11, 18, 3],
-    [28, 10, 2, 1],
-    [30, 9, 2, 2],
-    [32, 8, 10, 3],
-    [42, 9, 2, 2],
-    [44, 10, 2, 1],
-    [46, 11, 9, 3],
-    [55, 11, 18, 3],
-    [57, 9, 3, 1],
-    [61, 7, 3, 1],
-    [65, 5, 3, 1],
-    [73, 11, 8, 3],
-    [90, 11, 7, 3],
-    [97, 11, 9, 3],
-    [110, 11, 9, 3],
-    [119, 11, 14, 3],
-    [122, 9, 7, 1],
-    [128, 10, 1, 1],
-    [133, 11, 9, 3],
-    [151, 11, 7, 3],
-    [158, 11, 12, 3],
-    [158, 10, 2, 1],
-    [160, 9, 8, 2],
-    [168, 10, 2, 1],
-    [170, 11, 7, 3],
-    [177, 11, 12, 3],
-    [181, 6, 3, 1],
-    [189, 11, 9, 3],
-    [201, 11, 8, 3],
-    [211, 10, 2, 1],
-    [215, 11, 9, 3],
-    [224, 11, 6, 3],
-    [230, 11, 12, 3]
+    [0, 14, 10, 10],
+    [10, 14, 8, 10],
+    [18, 15, 3, 9],
+    [24, 11, 4, 13],
+    [28, 14, 12, 10],
+    [40, 14, 8, 10],
+    [42, 12, 2, 12],
+    [45, 10, 2, 14],
+    [49, 14, 2, 1],
+    [52, 14, 2, 1],
+    [55, 14, 2, 1],
+    [59, 14, 2, 1],
+    [62, 14, 7, 10],
+    [69, 14, 8, 10],
+    [77, 14, 18, 10],
+    [78, 12, 2, 12],
+    [82, 10, 2, 14],
+    [86, 8, 3, 16],
+    [95, 14, 6, 10],
+    [101, 14, 2, 10],
+    [103, 21, 27, 3],
+    [106, 14, 24, 3],
+    [130, 19, 2, 5],
+    [132, 17, 2, 7],
+    [134, 15, 2, 9],
+    [109, 20, 2, 4],
+    [136, 14, 6, 10],
+    [142, 14, 2, 10],
+    [144, 15, 3, 9],
+    [147, 14, 11, 10],
+    [150, 8, 5, 1],
+    [158, 14, 7, 10],
+    [169, 14, 3, 10],
+    [177, 14, 3, 10],
+    [185, 14, 3, 10],
+    [192, 14, 8, 10],
+    [200, 14, 6, 10],
+    [206, 14, 12, 10]
   ],
-  cracked: [
-    [122, 10, 1, 1]
+  springs: [
+    [19, 15, 1],
+    [145, 15, 1],
+    [169, 14, 3],
+    [177, 14, 3],
+    [185, 14, 3]
   ],
-  movers: [
-    {"x": 82, "y": 10, "w": 3, "dx": 5, "dy": 0, "period": 4.7},
-    {"x": 143, "y": 10, "w": 3, "dx": 5, "dy": 0, "period": 4.7}
+  oneways: [
+    [48, 8, 3],
+    [53, 8, 3],
+    [58, 8, 3],
+    [130, 14, 6]
+  ],
+  dark: [
+    [103, 14, 3, 7],
+    [106, 17, 24, 4],
+    [130, 15, 6, 6]
   ],
   items: [
-    ["coin", 5, 9, 3],
-    ["coin", 13, 9, 3],
-    ["coin", 18, 8, 3],
-    ["coin", 33, 7, 5],
-    ["coin", 49, 9, 3],
-    ["coin", 57, 8, 3],
-    ["coin", 61, 6, 3],
-    ["gem", 67, 4],
-    ["coin", 65, 4, 2],
-    ["coin", 75, 10, 3],
-    ["coin", 82, 8, 7],
-    ["coin", 92, 9, 3],
-    ["coin", 100, 10, 3],
-    ["coin", 106, 8, 4],
-    ["coin", 112, 9, 3],
-    ["coin", 124, 10, 3],
-    ["gem", 126, 10],
-    ["coin", 135, 9, 3],
-    ["coin", 143, 8, 7],
-    ["coin", 153, 10, 3],
-    ["coin", 161, 8, 5],
-    ["coin", 172, 10, 3],
-    ["gem", 182, 5],
-    ["coin", 198, 8, 3],
-    ["coin", 203, 9, 3],
-    ["coin", 210, 8, 4],
-    ["coin", 217, 9, 3]
+    ["coin", 3, 11, 3],
+    ["coin", 21, 10, 1],
+    ["coin", 22, 9, 1],
+    ["coin", 23, 10, 1],
+    ["coin", 24, 9, 4],
+    ["coin", 49, 12, 2],
+    ["coin", 52, 12, 2],
+    ["coin", 55, 12, 2],
+    ["coin", 59, 12, 2],
+    ["coin", 48, 6, 3],
+    ["coin", 53, 6, 3],
+    ["coin", 58, 6, 3],
+    ["heart", 55, 5],
+    ["coin", 72, 13, 3],
+    ["coin", 78, 10, 2],
+    ["coin", 82, 8, 2],
+    ["gem", 87, 7],
+    ["coin", 86, 5, 3],
+    ["coin", 104, 20, 3],
+    ["coin", 109, 18, 2],
+    ["coin", 114, 20, 4],
+    ["coin", 120, 20, 4],
+    ["heart", 127, 20],
+    ["coin", 109, 13, 4],
+    ["coin", 121, 11, 3],
+    ["coin", 150, 6, 5],
+    ["moon", 152, 7],
+    ["coin", 165, 11, 1],
+    ["coin", 166, 10, 1],
+    ["coin", 167, 10, 1],
+    ["coin", 168, 11, 1],
+    ["coin", 169, 6, 3],
+    ["coin", 172, 11, 1],
+    ["coin", 173, 10, 1],
+    ["coin", 174, 10, 1],
+    ["coin", 175, 10, 1],
+    ["coin", 176, 11, 1],
+    ["coin", 177, 6, 3],
+    ["coin", 180, 11, 1],
+    ["coin", 181, 10, 1],
+    ["coin", 182, 10, 1],
+    ["coin", 183, 10, 1],
+    ["coin", 184, 11, 1],
+    ["coin", 185, 6, 3],
+    ["coin", 188, 11, 1],
+    ["coin", 189, 10, 1],
+    ["coin", 190, 10, 1],
+    ["coin", 191, 11, 1],
+    ["coin", 195, 11, 3]
   ],
   enemies: [
-    ["walker", 37, 7],
-    ["walker", 70, 10],
-    ["walker", 164, 8]
+    ["flyer", 13, 11, {"range": 2}],
+    ["walker", 31, 13],
+    ["spiny", 34, 13],
+    ["spiny", 72, 13],
+    ["spiny", 92, 13],
+    ["spiny", 113, 13],
+    ["walker", 120, 13],
+    ["flyer", 150, 11, {"range": 2}],
+    ["walker", 195, 13]
   ]
 });
 
@@ -2201,87 +2789,142 @@ MB.registerLevel({
 // Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
 MB.registerLevel({
   id: 'level-007', name: 'Flatters Klippe', biome: 'grassland_dry', music: 'dry',
-  width: 293, height: 14,
-  start: { x: 2, y: 10 }, goal: { x: 285, y: 10 },
-  checkpoints: [[11, 10], [72, 10], [140, 10], [198, 10], [256, 10]],
+  width: 261, height: 24,
+  start: { x: 2, y: 13 }, goal: { x: 253, y: 13 },
+  checkpoints: [[31, 13], [85, 13], [197, 13], [224, 13]],
   solids: [
-    [0, 11, 10, 3],
-    [10, 11, 8, 3],
-    [28, 11, 8, 3],
-    [43, 11, 7, 3],
-    [54, 11, 6, 3],
-    [64, 11, 7, 3],
-    [71, 11, 10, 3],
-    [81, 11, 6, 3],
-    [87, 11, 18, 3],
-    [89, 9, 3, 1],
-    [93, 7, 3, 1],
-    [97, 5, 3, 1],
-    [105, 11, 9, 3],
-    [121, 11, 6, 3],
-    [139, 11, 8, 3],
-    [156, 11, 7, 3],
-    [163, 11, 34, 3],
-    [164, 9, 2, 1],
-    [167, 7, 2, 1],
-    [170, 5, 3, 1],
-    [183, 5, 3, 1],
-    [197, 11, 10, 3],
-    [207, 11, 12, 3],
-    [207, 10, 2, 1],
-    [209, 9, 8, 2],
-    [217, 10, 2, 1],
-    [219, 11, 9, 3],
-    [228, 11, 11, 3],
-    [239, 11, 8, 3],
-    [247, 11, 8, 3],
-    [255, 11, 16, 3],
-    [261, 10, 4, 1],
-    [271, 11, 6, 3],
-    [277, 11, 12, 3]
+    [0, 14, 10, 10],
+    [10, 14, 8, 10],
+    [18, 14, 12, 10],
+    [20, 12, 2, 12],
+    [26, 12, 2, 12],
+    [30, 14, 12, 10],
+    [42, 14, 2, 10],
+    [44, 15, 3, 9],
+    [47, 14, 28, 10],
+    [75, 14, 9, 10],
+    [84, 14, 18, 10],
+    [85, 12, 2, 12],
+    [89, 10, 2, 14],
+    [93, 8, 3, 16],
+    [102, 14, 9, 10],
+    [111, 14, 2, 10],
+    [113, 21, 27, 3],
+    [116, 14, 24, 3],
+    [140, 19, 2, 5],
+    [142, 17, 2, 7],
+    [144, 15, 2, 9],
+    [129, 20, 2, 4],
+    [146, 14, 6, 10],
+    [152, 17, 13, 1],
+    [156, 14, 7, 10],
+    [167, 14, 3, 10],
+    [175, 14, 3, 10],
+    [183, 14, 3, 10],
+    [190, 14, 6, 10],
+    [196, 14, 13, 10],
+    [200, 11, 5, 1],
+    [209, 14, 6, 10],
+    [215, 14, 8, 10],
+    [223, 14, 16, 10],
+    [229, 13, 4, 11],
+    [239, 14, 6, 10],
+    [245, 14, 12, 10]
   ],
-  movers: [
-    {"x": 19, "y": 10, "w": 3, "dx": 6, "dy": 0, "period": 4.8},
-    {"x": 38, "y": 8, "w": 3, "dx": 0, "dy": 3, "period": 3.2},
-    {"x": 116, "y": 8, "w": 3, "dx": 0, "dy": 3, "period": 3.2},
-    {"x": 128, "y": 10, "w": 3, "dx": 8, "dy": 0, "period": 5.0},
-    {"x": 148, "y": 10, "w": 3, "dx": 5, "dy": 0, "period": 4.7}
+  springs: [
+    [45, 15, 1],
+    [167, 14, 3],
+    [175, 14, 3],
+    [183, 14, 3]
+  ],
+  oneways: [
+    [50, 8, 4],
+    [56, 8, 4],
+    [62, 9, 4],
+    [140, 14, 6]
+  ],
+  hidden: [
+    [156, 15, 9, 2],
+    [200, 12, 5, 2]
+  ],
+  dark: [
+    [113, 14, 3, 7],
+    [116, 17, 24, 4],
+    [140, 15, 6, 6]
   ],
   spikes: [
-    [75, 10, 2],
-    [232, 10, 3]
+    [23, 13, 2],
+    [62, 13, 2]
   ],
   items: [
-    ["coin", 5, 10, 3],
-    ["coin", 12, 10, 3],
-    ["coin", 19, 8, 8],
-    ["coin", 31, 10, 3],
-    ["coin", 38, 6, 3],
-    ["coin", 50, 8, 4],
-    ["coin", 60, 8, 4],
-    ["coin", 66, 9, 3],
-    ["coin", 74, 8, 4],
-    ["coin", 89, 8, 3],
-    ["coin", 93, 6, 3],
-    ["gem", 99, 4],
-    ["coin", 97, 4, 2],
-    ["coin", 116, 6, 3],
-    ["coin", 128, 8, 10],
-    ["coin", 141, 9, 3],
-    ["coin", 148, 8, 7],
-    ["coin", 158, 10, 3],
-    ["coin", 174, 4, 9],
-    ["gem", 185, 4],
-    ["coin", 210, 8, 5],
-    ["coin", 231, 8, 5],
-    ["coin", 242, 10, 3],
-    ["coin", 250, 9, 3],
-    ["c_flatter", 262, 9],
-    ["coin", 266, 10, 3]
+    ["coin", 4, 11, 3],
+    ["coin", 13, 11, 3],
+    ["coin", 22, 10, 1],
+    ["coin", 23, 9, 1],
+    ["coin", 24, 9, 1],
+    ["coin", 25, 10, 1],
+    ["coin", 33, 11, 3],
+    ["coin", 50, 6, 4],
+    ["coin", 56, 6, 4],
+    ["coin", 62, 7, 4],
+    ["coin", 79, 13, 3],
+    ["coin", 85, 10, 2],
+    ["coin", 89, 8, 2],
+    ["gem", 94, 7],
+    ["coin", 93, 5, 3],
+    ["coin", 105, 13, 3],
+    ["coin", 114, 20, 3],
+    ["coin", 119, 20, 4],
+    ["coin", 129, 18, 2],
+    ["heart", 137, 20],
+    ["coin", 119, 13, 4],
+    ["coin", 131, 11, 3],
+    ["coin", 153, 12, 3],
+    ["coin", 157, 16, 5],
+    ["moon", 163, 16],
+    ["coin", 158, 13, 3],
+    ["coin", 163, 11, 1],
+    ["coin", 164, 10, 1],
+    ["coin", 165, 10, 1],
+    ["coin", 166, 11, 1],
+    ["coin", 167, 6, 3],
+    ["coin", 170, 11, 1],
+    ["coin", 171, 10, 1],
+    ["coin", 172, 10, 1],
+    ["coin", 173, 10, 1],
+    ["coin", 174, 11, 1],
+    ["coin", 175, 6, 3],
+    ["coin", 178, 11, 1],
+    ["coin", 179, 10, 1],
+    ["coin", 180, 10, 1],
+    ["coin", 181, 10, 1],
+    ["coin", 182, 11, 1],
+    ["coin", 183, 6, 3],
+    ["coin", 186, 11, 1],
+    ["coin", 187, 10, 1],
+    ["coin", 188, 10, 1],
+    ["coin", 189, 11, 1],
+    ["coin", 201, 13, 3],
+    ["heart", 202, 13],
+    ["coin", 198, 13, 1],
+    ["coin", 218, 13, 3],
+    ["c_flatter", 230, 12],
+    ["coin", 234, 13, 3]
   ],
   enemies: [
-    ["walker", 102, 10],
-    ["walker", 213, 8]
+    ["frog", 13, 13],
+    ["walker", 33, 13],
+    ["beetle", 59, 13],
+    ["flyer", 62, 11, {"range": 2}],
+    ["walker", 78, 13],
+    ["beetle", 99, 13],
+    ["spiny", 105, 13],
+    ["bat", 123, 18, {"range": 3}],
+    ["beetle", 123, 13],
+    ["walker", 130, 13],
+    ["flyer", 176, 9, {"range": 2}],
+    ["spiny", 205, 13],
+    ["flyer", 218, 11, {"range": 2}]
   ]
 });
 
@@ -2291,80 +2934,106 @@ MB.registerLevel({
 // Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
 MB.registerLevel({
   id: 'level-008', name: 'Schilfufer', biome: 'grassland_marsh', music: 'marsh',
-  width: 240, height: 14,
-  start: { x: 2, y: 10 }, goal: { x: 232, y: 10 },
-  checkpoints: [[11, 10], [67, 10], [139, 10], [209, 10]],
+  width: 206, height: 24,
+  start: { x: 2, y: 13 }, goal: { x: 198, y: 13 },
+  checkpoints: [[31, 13], [89, 13], [154, 13]],
   solids: [
-    [0, 11, 10, 3],
-    [10, 11, 8, 3],
-    [21, 11, 7, 3],
-    [28, 11, 12, 3],
-    [40, 11, 12, 3],
-    [40, 10, 2, 1],
-    [42, 9, 8, 2],
-    [50, 10, 2, 1],
-    [52, 11, 10, 3],
-    [66, 11, 7, 3],
-    [73, 11, 18, 3],
-    [75, 9, 3, 1],
-    [79, 7, 3, 1],
-    [83, 5, 3, 1],
-    [91, 11, 6, 3],
-    [100, 11, 9, 3],
-    [109, 11, 10, 3],
-    [119, 11, 8, 3],
-    [127, 11, 11, 3],
-    [127, 10, 2, 1],
-    [129, 9, 7, 2],
-    [136, 10, 2, 1],
-    [138, 11, 9, 3],
-    [147, 11, 12, 3],
-    [151, 6, 3, 1],
-    [159, 11, 10, 3],
-    [169, 11, 14, 3],
-    [187, 11, 10, 3],
-    [197, 11, 11, 3],
-    [197, 10, 2, 1],
-    [199, 9, 7, 2],
-    [206, 10, 2, 1],
-    [208, 11, 10, 3],
-    [218, 11, 6, 3],
-    [224, 11, 12, 3]
+    [0, 14, 10, 10],
+    [10, 14, 8, 10],
+    [30, 14, 10, 10],
+    [40, 14, 2, 10],
+    [42, 21, 31, 3],
+    [45, 14, 28, 3],
+    [73, 19, 2, 5],
+    [75, 17, 2, 7],
+    [77, 15, 2, 9],
+    [79, 14, 9, 10],
+    [88, 14, 18, 10],
+    [89, 12, 2, 12],
+    [93, 10, 2, 14],
+    [97, 8, 3, 16],
+    [106, 14, 9, 10],
+    [115, 14, 8, 10],
+    [117, 12, 2, 12],
+    [120, 10, 2, 14],
+    [124, 14, 2, 1],
+    [128, 14, 2, 1],
+    [131, 14, 2, 1],
+    [134, 14, 2, 1],
+    [139, 14, 7, 10],
+    [146, 14, 7, 10],
+    [153, 14, 13, 10],
+    [157, 11, 5, 1],
+    [166, 14, 8, 10],
+    [174, 17, 13, 1],
+    [178, 14, 6, 10],
+    [184, 14, 6, 10],
+    [190, 14, 12, 10]
   ],
-  spikes: [
-    [113, 10, 2]
+  oneways: [
+    [73, 14, 6],
+    [123, 8, 3],
+    [128, 8, 3],
+    [133, 8, 3],
+    [138, 7, 3]
+  ],
+  hidden: [
+    [157, 12, 5, 2],
+    [178, 15, 9, 2]
+  ],
+  dark: [
+    [42, 14, 3, 7],
+    [45, 17, 28, 4],
+    [73, 15, 6, 6]
+  ],
+  movers: [
+    {"x": 18, "y": 14, "w": 3, "dx": 9, "dy": 0, "period": 7.4}
   ],
   items: [
-    ["coin", 2, 10, 3],
-    ["coin", 13, 9, 3],
-    ["coin", 18, 8, 3],
-    ["coin", 23, 9, 3],
-    ["coin", 43, 8, 5],
-    ["coin", 62, 8, 4],
-    ["coin", 68, 9, 3],
-    ["coin", 75, 8, 3],
-    ["coin", 79, 6, 3],
-    ["gem", 85, 4],
-    ["coin", 83, 4, 2],
-    ["coin", 97, 8, 3],
-    ["coin", 103, 9, 3],
-    ["coin", 112, 8, 4],
-    ["coin", 121, 9, 3],
-    ["coin", 130, 8, 5],
-    ["coin", 142, 9, 3],
-    ["gem", 152, 5],
-    ["coin", 162, 10, 3],
-    ["coin", 173, 10, 3],
-    ["coin", 183, 8, 4],
-    ["coin", 191, 10, 3],
-    ["coin", 200, 8, 5]
+    ["coin", 5, 11, 3],
+    ["coin", 13, 13, 3],
+    ["coin", 20, 11, 8],
+    ["coin", 32, 13, 3],
+    ["coin", 43, 20, 3],
+    ["coin", 66, 20, 4],
+    ["heart", 70, 20],
+    ["coin", 48, 13, 4],
+    ["coin", 62, 11, 3],
+    ["coin", 82, 13, 3],
+    ["coin", 89, 10, 2],
+    ["coin", 93, 8, 2],
+    ["gem", 98, 7],
+    ["coin", 97, 5, 3],
+    ["coin", 110, 13, 3],
+    ["coin", 124, 12, 2],
+    ["coin", 128, 12, 2],
+    ["coin", 131, 12, 2],
+    ["coin", 134, 12, 2],
+    ["coin", 123, 6, 3],
+    ["coin", 128, 6, 3],
+    ["coin", 133, 6, 3],
+    ["coin", 138, 5, 3],
+    ["heart", 131, 5],
+    ["coin", 148, 13, 3],
+    ["coin", 158, 13, 3],
+    ["moon", 159, 13],
+    ["coin", 155, 13, 1],
+    ["coin", 169, 11, 3],
+    ["coin", 175, 12, 3],
+    ["coin", 179, 16, 5],
+    ["gem", 185, 16]
   ],
   enemies: [
-    ["flyer", 33, 8, {"range": 2}],
-    ["walker", 46, 8],
-    ["walker", 88, 10],
-    ["walker", 132, 8],
-    ["walker", 202, 8]
+    ["flyer", 13, 11, {"range": 2}],
+    ["walker", 33, 13],
+    ["walker", 48, 20],
+    ["bat", 54, 18, {"range": 3}],
+    ["bat", 60, 18, {"range": 3}],
+    ["frog", 52, 13],
+    ["frog", 59, 13],
+    ["walker", 103, 13],
+    ["frog", 109, 13],
+    ["walker", 156, 13]
   ]
 });
 
@@ -2374,74 +3043,128 @@ MB.registerLevel({
 // Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
 MB.registerLevel({
   id: 'level-009', name: 'Moorpfad', biome: 'grassland_marsh', music: 'marsh',
-  width: 248, height: 14,
-  start: { x: 2, y: 10 }, goal: { x: 240, y: 10 },
-  checkpoints: [[11, 10], [71, 10], [139, 10], [218, 10]],
+  width: 235, height: 24,
+  start: { x: 2, y: 13 }, goal: { x: 227, y: 13 },
+  checkpoints: [[33, 13], [87, 13], [157, 13]],
   solids: [
-    [0, 11, 10, 3],
-    [10, 11, 8, 3],
-    [25, 11, 10, 3],
-    [39, 11, 9, 3],
-    [60, 11, 10, 3],
-    [70, 11, 18, 3],
-    [72, 9, 3, 1],
-    [76, 7, 3, 1],
-    [80, 5, 3, 1],
-    [88, 11, 10, 3],
-    [101, 11, 9, 3],
-    [110, 11, 14, 3],
-    [113, 9, 7, 1],
-    [119, 10, 1, 1],
-    [124, 11, 9, 3],
-    [134, 10, 2, 1],
-    [138, 11, 9, 3],
-    [147, 11, 14, 3],
-    [161, 11, 14, 3],
-    [161, 10, 2, 1],
-    [163, 9, 10, 2],
-    [173, 10, 2, 1],
-    [175, 11, 8, 3],
-    [183, 11, 34, 3],
-    [184, 9, 2, 1],
-    [187, 7, 2, 1],
-    [190, 5, 3, 1],
-    [203, 5, 3, 1],
-    [217, 11, 9, 3],
-    [226, 11, 6, 3],
-    [232, 11, 12, 3]
+    [0, 14, 10, 10],
+    [10, 14, 8, 10],
+    [32, 14, 10, 10],
+    [42, 14, 2, 10],
+    [44, 21, 27, 3],
+    [47, 14, 24, 3],
+    [71, 19, 2, 5],
+    [73, 17, 2, 7],
+    [75, 15, 2, 9],
+    [59, 20, 2, 4],
+    [77, 14, 9, 10],
+    [86, 14, 18, 10],
+    [87, 12, 2, 12],
+    [91, 10, 2, 14],
+    [95, 8, 3, 16],
+    [104, 14, 9, 10],
+    [113, 14, 2, 10],
+    [115, 15, 3, 9],
+    [118, 14, 32, 10],
+    [150, 14, 6, 10],
+    [156, 14, 2, 10],
+    [158, 15, 3, 9],
+    [161, 14, 11, 10],
+    [164, 8, 5, 1],
+    [172, 14, 7, 10],
+    [183, 14, 3, 10],
+    [191, 14, 3, 10],
+    [199, 14, 3, 10],
+    [206, 14, 7, 10],
+    [213, 14, 6, 10],
+    [219, 14, 12, 10]
   ],
-  cracked: [
-    [113, 10, 1, 1]
+  springs: [
+    [116, 15, 1],
+    [159, 15, 1],
+    [183, 14, 3],
+    [191, 14, 3],
+    [199, 14, 3]
   ],
-  movers: [
-    {"x": 20, "y": 8, "w": 3, "dx": 0, "dy": 3, "period": 3.2},
-    {"x": 49, "y": 10, "w": 3, "dx": 8, "dy": 0, "period": 5.0}
+  oneways: [
+    [18, 14, 6],
+    [26, 14, 6],
+    [71, 14, 6],
+    [121, 9, 4],
+    [128, 8, 3],
+    [134, 7, 3],
+    [139, 7, 4]
+  ],
+  dark: [
+    [44, 14, 3, 7],
+    [47, 17, 24, 4],
+    [71, 15, 6, 6]
+  ],
+  spikes: [
+    [133, 13, 2]
   ],
   items: [
-    ["coin", 5, 10, 3],
-    ["coin", 12, 9, 3],
-    ["coin", 20, 6, 3],
-    ["coin", 35, 8, 4],
-    ["coin", 49, 8, 10],
-    ["coin", 72, 8, 3],
-    ["coin", 76, 6, 3],
-    ["gem", 82, 4],
-    ["coin", 80, 4, 2],
-    ["coin", 90, 10, 3],
-    ["coin", 98, 8, 3],
-    ["coin", 115, 10, 3],
-    ["gem", 117, 10],
-    ["coin", 127, 9, 3],
-    ["coin", 134, 8, 3],
-    ["coin", 164, 8, 5],
-    ["coin", 178, 9, 3],
-    ["coin", 194, 4, 9],
-    ["gem", 205, 4],
-    ["coin", 220, 9, 3]
+    ["coin", 2, 13, 3],
+    ["coin", 12, 13, 3],
+    ["coin", 19, 12, 12],
+    ["coin", 35, 13, 3],
+    ["coin", 45, 20, 3],
+    ["coin", 50, 20, 4],
+    ["coin", 55, 20, 4],
+    ["coin", 59, 18, 2],
+    ["coin", 63, 20, 4],
+    ["heart", 68, 20],
+    ["coin", 50, 13, 4],
+    ["coin", 62, 11, 3],
+    ["coin", 87, 10, 2],
+    ["coin", 91, 8, 2],
+    ["gem", 96, 7],
+    ["coin", 95, 5, 3],
+    ["coin", 107, 13, 3],
+    ["coin", 121, 7, 4],
+    ["coin", 128, 6, 3],
+    ["coin", 134, 5, 3],
+    ["coin", 139, 5, 4],
+    ["heart", 140, 4],
+    ["coin", 164, 6, 5],
+    ["moon", 166, 7],
+    ["coin", 179, 11, 1],
+    ["coin", 180, 10, 1],
+    ["coin", 181, 10, 1],
+    ["coin", 182, 11, 1],
+    ["coin", 183, 6, 3],
+    ["coin", 186, 11, 1],
+    ["coin", 187, 10, 1],
+    ["coin", 188, 10, 1],
+    ["coin", 189, 10, 1],
+    ["coin", 190, 11, 1],
+    ["coin", 191, 6, 3],
+    ["coin", 194, 11, 1],
+    ["coin", 195, 10, 1],
+    ["coin", 196, 10, 1],
+    ["coin", 197, 10, 1],
+    ["coin", 198, 11, 1],
+    ["coin", 199, 6, 3],
+    ["coin", 202, 11, 1],
+    ["coin", 203, 10, 1],
+    ["coin", 204, 10, 1],
+    ["coin", 205, 11, 1],
+    ["coin", 208, 11, 3]
   ],
   enemies: [
-    ["walker", 85, 10],
-    ["walker", 168, 8]
+    ["beetle", 13, 13],
+    ["flyer", 25, 10, {"range": 3}],
+    ["walker", 38, 13],
+    ["walker", 54, 13],
+    ["frog", 61, 13],
+    ["frog", 80, 13],
+    ["frog", 101, 13],
+    ["frog", 107, 13],
+    ["flyer", 122, 5, {"range": 2}],
+    ["flyer", 129, 4, {"range": 2}],
+    ["walker", 130, 13],
+    ["bat", 142, 11, {"range": 2}],
+    ["bat", 164, 11, {"range": 2}]
   ]
 });
 
@@ -2451,96 +3174,141 @@ MB.registerLevel({
 // Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
 MB.registerLevel({
   id: 'level-010', name: 'Brockis Grotte', biome: 'grassland_marsh', music: 'marsh',
-  width: 291, height: 14,
-  start: { x: 2, y: 10 }, goal: { x: 283, y: 10 },
-  checkpoints: [[11, 10], [81, 10], [139, 10], [201, 10], [254, 10]],
+  width: 258, height: 24,
+  start: { x: 2, y: 13 }, goal: { x: 250, y: 13 },
+  checkpoints: [[27, 13], [76, 13], [183, 13], [221, 13]],
   solids: [
-    [0, 11, 10, 3],
-    [10, 11, 8, 3],
-    [18, 11, 14, 3],
-    [18, 10, 2, 1],
-    [20, 9, 10, 2],
-    [30, 10, 2, 1],
-    [32, 11, 10, 3],
-    [49, 11, 7, 3],
-    [65, 11, 8, 3],
-    [80, 11, 9, 3],
-    [89, 11, 18, 3],
-    [91, 9, 3, 1],
-    [95, 7, 3, 1],
-    [99, 5, 3, 1],
-    [107, 11, 9, 3],
-    [120, 11, 8, 3],
-    [138, 11, 7, 3],
-    [145, 11, 10, 3],
-    [155, 11, 9, 3],
-    [164, 11, 12, 3],
-    [168, 6, 3, 1],
-    [176, 11, 9, 3],
-    [188, 11, 9, 3],
-    [200, 11, 7, 3],
-    [207, 11, 10, 3],
-    [217, 11, 10, 3],
-    [227, 11, 11, 3],
-    [227, 10, 2, 1],
-    [229, 9, 7, 2],
-    [236, 10, 2, 1],
-    [238, 11, 7, 3],
-    [245, 11, 8, 3],
-    [253, 11, 16, 3],
-    [259, 10, 4, 1],
-    [269, 11, 6, 3],
-    [275, 11, 12, 3]
+    [0, 14, 10, 10],
+    [10, 14, 8, 10],
+    [19, 13, 2, 1],
+    [23, 12, 2, 1],
+    [26, 14, 12, 10],
+    [38, 14, 8, 10],
+    [40, 12, 2, 12],
+    [43, 10, 2, 14],
+    [47, 14, 2, 1],
+    [51, 13, 2, 1],
+    [55, 12, 2, 1],
+    [60, 14, 7, 10],
+    [67, 14, 8, 10],
+    [75, 14, 18, 10],
+    [76, 12, 2, 12],
+    [80, 10, 2, 14],
+    [84, 8, 3, 16],
+    [93, 14, 9, 10],
+    [102, 14, 2, 10],
+    [104, 21, 28, 3],
+    [107, 14, 25, 3],
+    [132, 19, 2, 5],
+    [134, 17, 2, 7],
+    [136, 15, 2, 9],
+    [138, 14, 7, 10],
+    [145, 17, 13, 1],
+    [149, 14, 6, 10],
+    [159, 14, 3, 10],
+    [167, 14, 3, 10],
+    [175, 14, 3, 10],
+    [182, 14, 9, 10],
+    [191, 14, 13, 10],
+    [195, 11, 5, 1],
+    [204, 14, 8, 10],
+    [212, 14, 8, 10],
+    [220, 14, 16, 10],
+    [226, 13, 4, 11],
+    [236, 14, 6, 10],
+    [242, 14, 12, 10]
   ],
-  movers: [
-    {"x": 44, "y": 8, "w": 3, "dx": 0, "dy": 3, "period": 3.2},
-    {"x": 57, "y": 10, "w": 3, "dx": 5, "dy": 0, "period": 4.7},
-    {"x": 75, "y": 8, "w": 3, "dx": 0, "dy": 3, "period": 3.2},
-    {"x": 129, "y": 10, "w": 3, "dx": 6, "dy": 0, "period": 4.8}
+  springs: [
+    [159, 14, 3],
+    [167, 14, 3],
+    [175, 14, 3]
   ],
-  spikes: [
-    [149, 10, 2],
-    [211, 10, 2]
+  oneways: [
+    [46, 7, 3],
+    [51, 7, 3],
+    [56, 7, 3],
+    [132, 14, 6]
+  ],
+  hidden: [
+    [149, 15, 9, 2],
+    [195, 12, 5, 2]
+  ],
+  dark: [
+    [104, 14, 3, 7],
+    [107, 17, 25, 4],
+    [132, 15, 6, 6]
   ],
   items: [
-    ["coin", 12, 10, 3],
-    ["coin", 21, 8, 5],
-    ["coin", 34, 9, 3],
-    ["coin", 44, 6, 3],
-    ["coin", 51, 10, 3],
-    ["coin", 57, 8, 7],
-    ["coin", 68, 9, 3],
-    ["coin", 75, 6, 3],
-    ["coin", 84, 9, 3],
-    ["coin", 91, 8, 3],
-    ["coin", 95, 6, 3],
-    ["gem", 101, 4],
-    ["coin", 99, 4, 2],
-    ["coin", 109, 10, 3],
-    ["coin", 116, 8, 4],
-    ["coin", 123, 9, 3],
-    ["coin", 129, 8, 8],
-    ["coin", 140, 9, 3],
-    ["coin", 148, 8, 4],
-    ["coin", 158, 10, 3],
-    ["gem", 169, 5],
-    ["coin", 178, 10, 3],
-    ["coin", 185, 8, 3],
-    ["coin", 190, 9, 3],
-    ["coin", 197, 8, 3],
-    ["coin", 202, 10, 3],
-    ["coin", 210, 8, 4],
-    ["coin", 219, 9, 3],
-    ["coin", 230, 8, 5],
-    ["coin", 240, 10, 3],
-    ["coin", 247, 9, 3],
-    ["c_brocki", 260, 9],
-    ["coin", 264, 10, 3]
+    ["coin", 3, 11, 3],
+    ["coin", 13, 11, 3],
+    ["coin", 19, 11, 2],
+    ["coin", 23, 10, 2],
+    ["coin", 33, 11, 3],
+    ["coin", 47, 12, 2],
+    ["coin", 51, 11, 2],
+    ["coin", 55, 10, 2],
+    ["coin", 46, 5, 3],
+    ["coin", 51, 5, 3],
+    ["coin", 56, 5, 3],
+    ["heart", 53, 5],
+    ["coin", 76, 10, 2],
+    ["coin", 80, 8, 2],
+    ["gem", 85, 7],
+    ["coin", 84, 5, 3],
+    ["coin", 97, 11, 3],
+    ["coin", 105, 20, 3],
+    ["coin", 110, 20, 4],
+    ["coin", 116, 20, 4],
+    ["heart", 129, 20],
+    ["coin", 110, 13, 4],
+    ["coin", 122, 11, 3],
+    ["coin", 140, 11, 3],
+    ["coin", 146, 12, 3],
+    ["coin", 150, 16, 5],
+    ["moon", 156, 16],
+    ["coin", 155, 11, 1],
+    ["coin", 156, 10, 1],
+    ["coin", 157, 10, 1],
+    ["coin", 158, 11, 1],
+    ["coin", 159, 6, 3],
+    ["coin", 162, 11, 1],
+    ["coin", 163, 10, 1],
+    ["coin", 164, 10, 1],
+    ["coin", 165, 10, 1],
+    ["coin", 166, 11, 1],
+    ["coin", 167, 6, 3],
+    ["coin", 170, 11, 1],
+    ["coin", 171, 10, 1],
+    ["coin", 172, 10, 1],
+    ["coin", 173, 10, 1],
+    ["coin", 174, 11, 1],
+    ["coin", 175, 6, 3],
+    ["coin", 178, 11, 1],
+    ["coin", 179, 10, 1],
+    ["coin", 180, 10, 1],
+    ["coin", 181, 11, 1],
+    ["coin", 196, 13, 3],
+    ["heart", 197, 13],
+    ["coin", 193, 13, 1],
+    ["coin", 207, 13, 3],
+    ["coin", 215, 11, 3],
+    ["c_brocki", 227, 12],
+    ["coin", 231, 13, 3]
   ],
   enemies: [
-    ["walker", 25, 8],
-    ["walker", 104, 10],
-    ["walker", 232, 8]
+    ["frog", 13, 13],
+    ["bat", 29, 11, {"range": 2}],
+    ["spiny", 70, 13],
+    ["walker", 90, 13],
+    ["walker", 96, 13],
+    ["walker", 122, 20],
+    ["walker", 114, 13],
+    ["spiny", 121, 13],
+    ["flyer", 168, 9, {"range": 2}],
+    ["spiny", 185, 13],
+    ["bat", 194, 11, {"range": 2}],
+    ["spiny", 207, 13],
+    ["bat", 215, 11, {"range": 2}]
   ]
 });
 
@@ -2550,57 +3318,130 @@ MB.registerLevel({
 // Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
 MB.registerLevel({
   id: 'level-011', name: 'Hochplateau', biome: 'grassland_dry', music: 'dry',
-  width: 208, height: 14,
-  start: { x: 2, y: 10 }, goal: { x: 200, y: 10 },
-  checkpoints: [[11, 10], [73, 10], [132, 10], [171, 10]],
+  width: 323, height: 24,
+  start: { x: 2, y: 13 }, goal: { x: 315, y: 13 },
+  checkpoints: [[11, 13], [73, 13], [123, 13], [178, 13], [226, 13], [278, 13], [286, 13]],
   solids: [
-    [0, 11, 10, 3],
-    [10, 11, 8, 3],
-    [18, 11, 14, 3],
-    [24, 6, 3, 5],
-    [32, 11, 6, 3],
-    [41, 11, 8, 3],
-    [49, 11, 14, 3],
-    [55, 6, 3, 5],
-    [63, 11, 6, 3],
-    [72, 11, 8, 3],
-    [80, 11, 14, 3],
-    [86, 6, 3, 5],
-    [94, 11, 6, 3],
-    [103, 11, 8, 3],
-    [111, 11, 12, 3],
-    [115, 6, 3, 1],
-    [123, 11, 8, 3],
-    [131, 11, 14, 3],
-    [137, 6, 3, 5],
-    [145, 11, 6, 3],
-    [151, 11, 11, 3],
-    [162, 11, 8, 3],
-    [170, 11, 16, 3],
-    [176, 10, 4, 1],
-    [186, 11, 6, 3],
-    [192, 11, 12, 3]
+    [0, 14, 10, 10],
+    [10, 14, 8, 10],
+    [18, 14, 14, 10],
+    [24, 9, 3, 15],
+    [32, 14, 6, 10],
+    [41, 14, 8, 10],
+    [49, 14, 14, 10],
+    [55, 9, 3, 15],
+    [63, 14, 6, 10],
+    [72, 14, 8, 10],
+    [80, 14, 2, 10],
+    [82, 15, 3, 9],
+    [85, 14, 29, 10],
+    [114, 14, 8, 10],
+    [122, 14, 14, 10],
+    [128, 9, 3, 15],
+    [136, 14, 6, 10],
+    [142, 14, 2, 10],
+    [144, 21, 27, 3],
+    [147, 14, 24, 3],
+    [171, 19, 2, 5],
+    [173, 17, 2, 7],
+    [175, 15, 2, 9],
+    [160, 20, 2, 4],
+    [164, 20, 2, 4],
+    [177, 14, 8, 10],
+    [185, 14, 12, 10],
+    [189, 9, 3, 1],
+    [197, 14, 8, 10],
+    [205, 14, 14, 10],
+    [211, 9, 3, 15],
+    [219, 14, 6, 10],
+    [225, 14, 13, 10],
+    [229, 11, 5, 1],
+    [238, 14, 6, 10],
+    [244, 14, 11, 10],
+    [255, 14, 8, 10],
+    [263, 14, 14, 10],
+    [269, 9, 3, 15],
+    [277, 14, 8, 10],
+    [285, 14, 16, 10],
+    [291, 13, 4, 11],
+    [301, 14, 6, 10],
+    [307, 14, 12, 10]
+  ],
+  springs: [
+    [83, 15, 1]
+  ],
+  oneways: [
+    [88, 8, 3],
+    [94, 8, 4],
+    [101, 8, 3],
+    [171, 14, 6]
+  ],
+  hidden: [
+    [229, 12, 5, 2]
+  ],
+  dark: [
+    [144, 14, 3, 7],
+    [147, 17, 24, 4],
+    [171, 15, 6, 6]
   ],
   spikes: [
-    [155, 10, 3]
+    [100, 13, 2],
+    [248, 13, 3]
   ],
   items: [
-    ["coin", 13, 10, 3],
-    ["coin", 24, 5, 3],
-    ["coin", 38, 8, 3],
-    ["coin", 55, 5, 3],
-    ["coin", 69, 8, 3],
-    ["coin", 74, 10, 3],
-    ["coin", 86, 5, 3],
-    ["coin", 100, 8, 3],
-    ["coin", 105, 10, 3],
-    ["gem", 116, 5],
-    ["coin", 125, 10, 3],
-    ["coin", 137, 5, 3],
-    ["coin", 154, 8, 5],
-    ["coin", 164, 10, 3],
-    ["heartup", 177, 9],
-    ["coin", 181, 10, 3]
+    ["coin", 12, 11, 3],
+    ["coin", 24, 7, 3],
+    ["coin", 38, 12, 1],
+    ["coin", 39, 11, 1],
+    ["coin", 40, 12, 1],
+    ["coin", 44, 13, 3],
+    ["coin", 55, 7, 3],
+    ["coin", 69, 12, 1],
+    ["coin", 70, 11, 1],
+    ["coin", 71, 12, 1],
+    ["coin", 75, 11, 3],
+    ["coin", 88, 6, 3],
+    ["coin", 94, 6, 4],
+    ["coin", 101, 6, 3],
+    ["coin", 116, 13, 3],
+    ["coin", 128, 7, 3],
+    ["coin", 145, 20, 3],
+    ["coin", 150, 20, 4],
+    ["coin", 155, 20, 4],
+    ["coin", 160, 18, 2],
+    ["coin", 164, 18, 2],
+    ["heart", 168, 20],
+    ["coin", 150, 13, 4],
+    ["coin", 162, 11, 3],
+    ["coin", 179, 13, 3],
+    ["gem", 190, 8],
+    ["coin", 188, 11, 1],
+    ["coin", 211, 7, 3],
+    ["coin", 230, 13, 3],
+    ["moon", 231, 13],
+    ["coin", 227, 13, 1],
+    ["coin", 247, 12, 1],
+    ["coin", 248, 11, 1],
+    ["coin", 249, 11, 1],
+    ["coin", 250, 11, 1],
+    ["coin", 251, 12, 1],
+    ["coin", 269, 7, 3],
+    ["coin", 280, 11, 3],
+    ["heartup", 292, 12],
+    ["coin", 296, 13, 3]
+  ],
+  enemies: [
+    ["beetle", 13, 13],
+    ["flyer", 44, 11, {"range": 2}],
+    ["flyer", 100, 11, {"range": 2}],
+    ["walker", 106, 13],
+    ["spiny", 117, 13],
+    ["beetle", 154, 13],
+    ["beetle", 161, 13],
+    ["beetle", 180, 13],
+    ["flyer", 200, 11, {"range": 2}],
+    ["beetle", 228, 13],
+    ["beetle", 280, 13]
   ]
 });
 
@@ -2610,80 +3451,185 @@ MB.registerLevel({
 // Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
 MB.registerLevel({
   id: 'level-012', name: 'Windschlucht', biome: 'grassland_wood', music: 'wood',
-  width: 260, height: 14,
-  start: { x: 2, y: 10 }, goal: { x: 252, y: 10 },
-  checkpoints: [[11, 10], [71, 10], [131, 10], [195, 10], [223, 10]],
+  width: 381, height: 24,
+  start: { x: 2, y: 13 }, goal: { x: 373, y: 13 },
+  checkpoints: [[11, 13], [73, 13], [138, 13], [184, 13], [244, 13], [316, 13], [344, 13]],
   solids: [
-    [0, 11, 10, 3],
-    [10, 11, 10, 3],
-    [30, 11, 8, 3],
-    [38, 11, 12, 3],
-    [38, 10, 2, 1],
-    [40, 9, 8, 2],
-    [48, 10, 2, 1],
-    [50, 11, 10, 3],
-    [70, 11, 8, 3],
-    [78, 11, 12, 3],
-    [78, 10, 2, 1],
-    [80, 9, 8, 2],
-    [88, 10, 2, 1],
-    [90, 11, 10, 3],
-    [110, 11, 8, 3],
-    [118, 11, 12, 3],
-    [118, 10, 2, 1],
-    [120, 9, 8, 2],
-    [128, 10, 2, 1],
-    [130, 11, 8, 3],
-    [138, 11, 10, 3],
-    [148, 11, 10, 3],
-    [168, 11, 8, 3],
-    [176, 11, 18, 3],
-    [178, 9, 3, 1],
-    [182, 7, 3, 1],
-    [186, 5, 3, 1],
-    [194, 11, 8, 3],
-    [212, 11, 10, 3],
-    [222, 11, 16, 3],
-    [228, 10, 4, 1],
-    [238, 11, 6, 3],
-    [244, 11, 12, 3]
+    [0, 14, 10, 10],
+    [10, 14, 10, 10],
+    [30, 14, 8, 10],
+    [38, 13, 2, 11],
+    [40, 12, 2, 12],
+    [42, 12, 6, 12],
+    [48, 13, 2, 11],
+    [50, 14, 2, 10],
+    [52, 14, 10, 10],
+    [72, 14, 8, 10],
+    [80, 13, 2, 11],
+    [82, 12, 2, 12],
+    [84, 12, 6, 12],
+    [90, 13, 2, 11],
+    [92, 14, 2, 10],
+    [94, 14, 8, 10],
+    [102, 14, 2, 10],
+    [104, 21, 27, 3],
+    [107, 14, 24, 3],
+    [131, 19, 2, 5],
+    [133, 17, 2, 7],
+    [135, 15, 2, 9],
+    [137, 14, 8, 10],
+    [145, 14, 10, 10],
+    [155, 14, 10, 10],
+    [175, 14, 8, 10],
+    [183, 14, 18, 10],
+    [184, 12, 2, 12],
+    [188, 10, 2, 14],
+    [192, 8, 3, 16],
+    [201, 14, 8, 10],
+    [209, 14, 2, 10],
+    [211, 15, 3, 9],
+    [214, 14, 29, 10],
+    [243, 14, 8, 10],
+    [251, 17, 13, 1],
+    [255, 14, 8, 10],
+    [273, 14, 8, 10],
+    [281, 14, 34, 10],
+    [282, 12, 2, 12],
+    [285, 10, 2, 14],
+    [288, 8, 3, 16],
+    [302, 8, 3, 1],
+    [315, 14, 8, 10],
+    [333, 14, 10, 10],
+    [343, 14, 16, 10],
+    [349, 13, 4, 11],
+    [359, 14, 6, 10],
+    [365, 14, 12, 10]
+  ],
+  springs: [
+    [212, 15, 1]
+  ],
+  oneways: [
+    [131, 14, 6],
+    [217, 9, 4],
+    [223, 8, 4],
+    [229, 7, 4]
+  ],
+  hidden: [
+    [255, 15, 9, 2]
+  ],
+  dark: [
+    [104, 14, 3, 7],
+    [107, 17, 24, 4],
+    [131, 15, 6, 6]
   ],
   spikes: [
-    [142, 10, 2]
+    [149, 13, 2],
+    [229, 13, 2]
   ],
   items: [
-    ["coin", 4, 10, 3],
-    ["coin", 21, 6, 8],
-    ["coin", 32, 10, 3],
-    ["coin", 41, 8, 5],
-    ["coin", 55, 10, 3],
-    ["coin", 61, 6, 8],
-    ["coin", 72, 10, 3],
-    ["coin", 81, 8, 5],
-    ["coin", 94, 9, 3],
-    ["coin", 101, 6, 8],
-    ["coin", 113, 10, 3],
-    ["coin", 121, 8, 5],
-    ["coin", 132, 9, 3],
-    ["coin", 141, 8, 4],
-    ["coin", 153, 9, 3],
-    ["coin", 159, 6, 8],
-    ["coin", 171, 9, 3],
-    ["coin", 178, 8, 3],
-    ["coin", 182, 6, 3],
-    ["gem", 188, 4],
-    ["coin", 186, 4, 2],
-    ["coin", 196, 9, 3],
-    ["coin", 203, 6, 8],
-    ["coin", 215, 10, 3],
-    ["heartup", 229, 9],
-    ["coin", 233, 10, 3]
+    ["coin", 5, 13, 3],
+    ["coin", 14, 13, 3],
+    ["coin", 21, 10, 1],
+    ["coin", 22, 10, 1],
+    ["coin", 23, 10, 1],
+    ["coin", 24, 11, 1],
+    ["coin", 25, 11, 1],
+    ["coin", 26, 12, 1],
+    ["coin", 27, 12, 1],
+    ["coin", 28, 13, 1],
+    ["coin", 43, 10, 4],
+    ["coin", 56, 13, 3],
+    ["coin", 63, 10, 1],
+    ["coin", 64, 10, 1],
+    ["coin", 65, 10, 1],
+    ["coin", 66, 11, 1],
+    ["coin", 67, 11, 1],
+    ["coin", 68, 12, 1],
+    ["coin", 69, 12, 1],
+    ["coin", 70, 13, 1],
+    ["coin", 75, 11, 3],
+    ["coin", 85, 10, 4],
+    ["coin", 96, 13, 3],
+    ["coin", 105, 20, 3],
+    ["coin", 110, 20, 4],
+    ["heart", 128, 20],
+    ["coin", 110, 13, 4],
+    ["coin", 122, 11, 3],
+    ["coin", 139, 13, 3],
+    ["coin", 148, 12, 1],
+    ["coin", 149, 11, 1],
+    ["coin", 150, 11, 1],
+    ["coin", 151, 12, 1],
+    ["coin", 158, 13, 3],
+    ["coin", 166, 10, 1],
+    ["coin", 167, 10, 1],
+    ["coin", 168, 10, 1],
+    ["coin", 169, 11, 1],
+    ["coin", 170, 11, 1],
+    ["coin", 171, 12, 1],
+    ["coin", 172, 12, 1],
+    ["coin", 173, 13, 1],
+    ["coin", 177, 11, 3],
+    ["coin", 184, 10, 2],
+    ["coin", 188, 8, 2],
+    ["gem", 193, 7],
+    ["coin", 192, 5, 3],
+    ["coin", 217, 7, 4],
+    ["coin", 223, 6, 4],
+    ["coin", 229, 5, 4],
+    ["coin", 245, 13, 3],
+    ["coin", 252, 12, 3],
+    ["coin", 256, 16, 5],
+    ["moon", 262, 16],
+    ["coin", 264, 10, 1],
+    ["coin", 265, 10, 1],
+    ["coin", 266, 10, 1],
+    ["coin", 267, 11, 1],
+    ["coin", 268, 11, 1],
+    ["coin", 269, 12, 1],
+    ["coin", 270, 12, 1],
+    ["coin", 271, 13, 1],
+    ["coin", 276, 13, 3],
+    ["coin", 292, 6, 9],
+    ["gem", 303, 7],
+    ["coin", 318, 13, 3],
+    ["coin", 324, 10, 1],
+    ["coin", 325, 10, 1],
+    ["coin", 326, 10, 1],
+    ["coin", 327, 11, 1],
+    ["coin", 328, 11, 1],
+    ["coin", 329, 12, 1],
+    ["coin", 330, 12, 1],
+    ["coin", 331, 13, 1],
+    ["coin", 338, 13, 3],
+    ["heartup", 350, 12],
+    ["coin", 354, 13, 3]
   ],
   enemies: [
-    ["walker", 44, 8],
-    ["walker", 84, 8],
-    ["walker", 124, 8],
-    ["walker", 191, 10]
+    ["walker", 13, 13],
+    ["flyer", 33, 11, {"range": 2}],
+    ["walker", 45, 11],
+    ["flyer", 58, 11, {"range": 2}],
+    ["walker", 75, 13],
+    ["walker", 87, 11],
+    ["spiny", 97, 13],
+    ["bat", 116, 18, {"range": 3}],
+    ["bat", 121, 18, {"range": 3}],
+    ["walker", 114, 13],
+    ["spiny", 121, 13],
+    ["beetle", 140, 13],
+    ["spiny", 161, 13],
+    ["walker", 198, 13],
+    ["flyer", 204, 11, {"range": 2}],
+    ["flyer", 224, 4, {"range": 2}],
+    ["flyer", 230, 3, {"range": 2}],
+    ["walker", 217, 13],
+    ["beetle", 232, 13],
+    ["beetle", 246, 13],
+    ["spiny", 258, 13],
+    ["flyer", 276, 11, {"range": 2}],
+    ["spiny", 318, 13],
+    ["flyer", 339, 11, {"range": 2}]
   ]
 });
 
@@ -2693,96 +3639,156 @@ MB.registerLevel({
 // Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
 MB.registerLevel({
   id: 'level-013', name: 'Felsenkammer', biome: 'grassland_marsh', music: 'marsh',
-  width: 269, height: 14,
-  start: { x: 2, y: 10 }, goal: { x: 261, y: 10 },
-  checkpoints: [[11, 10], [69, 10], [125, 10], [186, 10], [232, 10]],
+  width: 343, height: 24,
+  start: { x: 2, y: 13 }, goal: { x: 335, y: 13 },
+  checkpoints: [[11, 13], [61, 13], [134, 13], [184, 13], [226, 13], [269, 13], [306, 13]],
   solids: [
-    [0, 11, 10, 3],
-    [10, 11, 10, 3],
-    [20, 11, 10, 3],
-    [30, 11, 6, 3],
-    [36, 11, 12, 3],
-    [36, 10, 2, 1],
-    [38, 9, 8, 2],
-    [46, 10, 2, 1],
-    [48, 11, 10, 3],
-    [58, 11, 10, 3],
-    [68, 11, 6, 3],
-    [74, 11, 12, 3],
-    [74, 10, 2, 1],
-    [76, 9, 8, 2],
-    [84, 10, 2, 1],
-    [86, 11, 10, 3],
-    [96, 11, 10, 3],
-    [106, 11, 6, 3],
-    [112, 11, 12, 3],
-    [112, 10, 2, 1],
-    [114, 9, 8, 2],
-    [122, 10, 2, 1],
-    [124, 11, 8, 3],
-    [132, 11, 18, 3],
-    [134, 9, 3, 1],
-    [138, 7, 3, 1],
-    [142, 5, 3, 1],
-    [150, 11, 8, 3],
-    [158, 11, 10, 3],
-    [168, 11, 6, 3],
-    [174, 11, 11, 3],
-    [185, 11, 8, 3],
-    [193, 11, 14, 3],
-    [196, 9, 7, 1],
-    [202, 10, 1, 1],
-    [207, 11, 6, 3],
-    [213, 11, 10, 3],
-    [223, 11, 8, 3],
-    [231, 11, 16, 3],
-    [237, 10, 4, 1],
-    [247, 11, 6, 3],
-    [253, 11, 12, 3]
+    [0, 14, 10, 10],
+    [10, 14, 10, 10],
+    [20, 14, 10, 10],
+    [30, 14, 6, 10],
+    [36, 13, 2, 11],
+    [38, 12, 2, 12],
+    [40, 12, 6, 12],
+    [46, 13, 2, 11],
+    [48, 14, 2, 10],
+    [50, 14, 10, 10],
+    [60, 14, 10, 10],
+    [70, 14, 6, 10],
+    [76, 13, 2, 11],
+    [78, 12, 2, 12],
+    [80, 12, 6, 12],
+    [86, 13, 2, 11],
+    [88, 14, 2, 10],
+    [90, 14, 8, 10],
+    [98, 14, 2, 10],
+    [100, 21, 27, 3],
+    [103, 14, 24, 3],
+    [127, 19, 2, 5],
+    [129, 17, 2, 7],
+    [131, 15, 2, 9],
+    [133, 14, 8, 10],
+    [141, 14, 18, 10],
+    [142, 12, 2, 12],
+    [146, 10, 2, 14],
+    [150, 8, 3, 16],
+    [159, 14, 8, 10],
+    [167, 14, 10, 10],
+    [177, 14, 6, 10],
+    [183, 14, 2, 10],
+    [185, 15, 3, 9],
+    [188, 14, 29, 10],
+    [217, 14, 8, 10],
+    [225, 14, 11, 10],
+    [236, 14, 8, 10],
+    [244, 14, 16, 10],
+    [248, 11, 8, 1],
+    [255, 12, 1, 2],
+    [260, 14, 8, 10],
+    [268, 14, 13, 10],
+    [272, 11, 5, 1],
+    [281, 14, 6, 10],
+    [287, 14, 10, 10],
+    [297, 14, 8, 10],
+    [305, 14, 16, 10],
+    [311, 13, 4, 11],
+    [321, 14, 6, 10],
+    [327, 14, 12, 10]
   ],
   cracked: [
-    [25, 4, 1, 7],
-    [63, 4, 1, 7],
-    [101, 4, 1, 7],
-    [163, 4, 1, 7],
-    [196, 10, 1, 1],
-    [218, 4, 1, 7]
+    [25, 7, 1, 7],
+    [65, 7, 1, 7],
+    [172, 7, 1, 7],
+    [292, 7, 1, 7]
+  ],
+  secretWalls: [
+    [248, 12, 1, 2]
+  ],
+  springs: [
+    [186, 15, 1]
+  ],
+  oneways: [
+    [127, 14, 6],
+    [191, 9, 4],
+    [198, 9, 3],
+    [203, 9, 3],
+    [208, 9, 3]
+  ],
+  hidden: [
+    [249, 12, 6, 2],
+    [272, 12, 5, 2]
+  ],
+  dark: [
+    [100, 14, 3, 7],
+    [103, 17, 24, 4],
+    [127, 15, 6, 6]
   ],
   spikes: [
-    [178, 10, 3]
+    [203, 13, 2],
+    [229, 13, 3]
   ],
   items: [
-    ["coin", 4, 9, 3],
-    ["coin", 14, 9, 3],
-    ["coin", 27, 10, 3],
-    ["coin", 39, 8, 5],
-    ["coin", 52, 10, 3],
-    ["coin", 65, 10, 3],
-    ["coin", 77, 8, 5],
-    ["coin", 91, 10, 3],
-    ["coin", 103, 10, 3],
-    ["coin", 115, 8, 5],
-    ["coin", 126, 9, 3],
-    ["coin", 134, 8, 3],
-    ["coin", 138, 6, 3],
-    ["gem", 144, 4],
-    ["coin", 142, 4, 2],
-    ["coin", 153, 9, 3],
-    ["coin", 165, 10, 3],
-    ["coin", 177, 8, 5],
-    ["coin", 187, 9, 3],
-    ["coin", 198, 10, 3],
-    ["gem", 200, 10],
-    ["coin", 220, 10, 3],
-    ["coin", 226, 9, 3],
-    ["heartup", 238, 9],
-    ["coin", 242, 10, 3]
+    ["coin", 5, 11, 3],
+    ["coin", 27, 13, 3],
+    ["coin", 41, 10, 4],
+    ["coin", 55, 11, 3],
+    ["coin", 67, 13, 3],
+    ["coin", 81, 10, 4],
+    ["coin", 92, 11, 3],
+    ["coin", 101, 20, 3],
+    ["coin", 106, 20, 4],
+    ["heart", 124, 20],
+    ["coin", 106, 13, 4],
+    ["coin", 118, 11, 3],
+    ["coin", 135, 13, 3],
+    ["coin", 142, 10, 2],
+    ["coin", 146, 8, 2],
+    ["gem", 151, 7],
+    ["coin", 150, 5, 3],
+    ["coin", 161, 11, 3],
+    ["coin", 174, 13, 3],
+    ["coin", 191, 7, 4],
+    ["coin", 198, 7, 3],
+    ["coin", 203, 7, 3],
+    ["coin", 208, 7, 3],
+    ["heart", 209, 6],
+    ["coin", 220, 11, 3],
+    ["coin", 228, 12, 1],
+    ["coin", 229, 11, 1],
+    ["coin", 230, 11, 1],
+    ["coin", 231, 11, 1],
+    ["coin", 232, 12, 1],
+    ["coin", 239, 11, 3],
+    ["coin", 250, 13, 3],
+    ["gem", 253, 13],
+    ["coin", 262, 13, 3],
+    ["coin", 273, 13, 3],
+    ["moon", 274, 13],
+    ["coin", 270, 13, 1],
+    ["coin", 294, 13, 3],
+    ["coin", 299, 11, 3],
+    ["heartup", 312, 12],
+    ["coin", 316, 13, 3]
   ],
   enemies: [
-    ["walker", 42, 8],
-    ["walker", 80, 8],
-    ["walker", 118, 8],
-    ["walker", 147, 10]
+    ["walker", 16, 13],
+    ["walker", 43, 11],
+    ["flyer", 56, 11, {"range": 2}],
+    ["spiny", 83, 11],
+    ["flyer", 93, 11, {"range": 2}],
+    ["walker", 110, 20],
+    ["bat", 116, 18, {"range": 3}],
+    ["walker", 110, 13],
+    ["beetle", 117, 13],
+    ["spiny", 156, 13],
+    ["flyer", 192, 5, {"range": 2}],
+    ["beetle", 206, 13],
+    ["walker", 212, 13],
+    ["walker", 220, 13],
+    ["spiny", 239, 13],
+    ["spiny", 263, 13],
+    ["flyer", 271, 11, {"range": 2}],
+    ["flyer", 300, 11, {"range": 2}]
   ]
 });
 
@@ -2792,67 +3798,819 @@ MB.registerLevel({
 // Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
 MB.registerLevel({
   id: 'level-014', name: 'Pilzhain', biome: 'grassland_wood', music: 'wood',
-  width: 198, height: 14,
-  start: { x: 2, y: 10 }, goal: { x: 190, y: 10 },
-  checkpoints: [[11, 10], [76, 10], [146, 10], [161, 10]],
+  width: 218, height: 24,
+  start: { x: 2, y: 13 }, goal: { x: 210, y: 13 },
+  checkpoints: [[27, 13], [82, 13], [147, 13], [181, 13]],
   solids: [
-    [0, 11, 10, 3],
-    [10, 11, 8, 3],
-    [20, 10, 2, 1],
-    [25, 11, 10, 3],
-    [35, 11, 8, 3],
-    [43, 11, 14, 3],
-    [57, 11, 18, 3],
-    [59, 9, 3, 1],
-    [63, 7, 3, 1],
-    [67, 5, 3, 1],
-    [75, 11, 10, 3],
-    [87, 10, 2, 1],
-    [92, 11, 9, 3],
-    [101, 11, 18, 3],
-    [103, 9, 3, 1],
-    [107, 7, 3, 1],
-    [111, 5, 3, 1],
-    [119, 11, 8, 3],
-    [127, 11, 18, 3],
-    [127, 10, 2, 1],
-    [129, 9, 2, 2],
-    [131, 8, 10, 3],
-    [141, 9, 2, 2],
-    [143, 10, 2, 1],
-    [145, 11, 7, 3],
-    [152, 11, 8, 3],
-    [160, 11, 16, 3],
-    [166, 10, 4, 1],
-    [176, 11, 6, 3],
-    [182, 11, 12, 3]
+    [0, 14, 10, 10],
+    [10, 14, 8, 10],
+    [19, 13, 2, 1],
+    [22, 12, 2, 1],
+    [26, 14, 9, 10],
+    [35, 14, 2, 10],
+    [37, 21, 29, 3],
+    [40, 14, 26, 3],
+    [66, 19, 2, 5],
+    [68, 17, 2, 7],
+    [70, 15, 2, 9],
+    [58, 20, 2, 4],
+    [72, 14, 9, 10],
+    [81, 14, 13, 10],
+    [85, 11, 5, 1],
+    [94, 14, 8, 10],
+    [102, 14, 2, 10],
+    [104, 15, 3, 9],
+    [107, 14, 32, 10],
+    [139, 14, 7, 10],
+    [146, 14, 18, 10],
+    [147, 12, 2, 12],
+    [151, 10, 2, 14],
+    [155, 8, 3, 16],
+    [164, 14, 8, 10],
+    [172, 14, 8, 10],
+    [180, 14, 16, 10],
+    [186, 13, 4, 11],
+    [196, 14, 6, 10],
+    [202, 14, 12, 10]
+  ],
+  springs: [
+    [105, 15, 1]
+  ],
+  oneways: [
+    [66, 14, 6],
+    [110, 9, 4],
+    [117, 8, 3],
+    [122, 9, 4],
+    [129, 9, 4]
+  ],
+  hidden: [
+    [85, 12, 5, 2]
+  ],
+  dark: [
+    [37, 14, 3, 7],
+    [40, 17, 26, 4],
+    [66, 15, 6, 6]
   ],
   items: [
-    ["coin", 2, 10, 3],
-    ["coin", 12, 9, 3],
-    ["coin", 19, 8, 5],
-    ["coin", 27, 10, 3],
-    ["coin", 59, 8, 3],
-    ["coin", 63, 6, 3],
-    ["gem", 69, 4],
-    ["coin", 67, 4, 2],
-    ["coin", 86, 8, 5],
-    ["coin", 96, 9, 3],
-    ["coin", 103, 8, 3],
-    ["coin", 107, 6, 3],
-    ["gem", 113, 4],
-    ["coin", 111, 4, 2],
-    ["coin", 121, 9, 3],
-    ["coin", 132, 7, 5],
-    ["coin", 147, 10, 3],
-    ["coin", 154, 10, 3],
-    ["heartup", 167, 9],
-    ["coin", 171, 10, 3]
+    ["coin", 2, 13, 3],
+    ["coin", 13, 13, 3],
+    ["coin", 19, 11, 2],
+    ["coin", 22, 10, 2],
+    ["coin", 38, 20, 3],
+    ["coin", 47, 20, 4],
+    ["coin", 58, 18, 2],
+    ["heart", 63, 20],
+    ["coin", 43, 13, 4],
+    ["coin", 56, 11, 3],
+    ["coin", 76, 11, 3],
+    ["coin", 86, 13, 3],
+    ["coin", 87, 13],
+    ["coin", 83, 13, 1],
+    ["coin", 97, 13, 3],
+    ["coin", 110, 7, 4],
+    ["coin", 117, 6, 3],
+    ["coin", 122, 7, 4],
+    ["coin", 129, 7, 4],
+    ["heart", 130, 6],
+    ["coin", 141, 11, 3],
+    ["coin", 147, 10, 2],
+    ["coin", 151, 8, 2],
+    ["gem", 156, 7],
+    ["coin", 155, 5, 3],
+    ["coin", 166, 11, 3],
+    ["coin", 174, 11, 3],
+    ["heartup", 187, 12],
+    ["coin", 191, 13, 3]
   ],
   enemies: [
-    ["walker", 72, 10],
-    ["walker", 116, 10],
-    ["walker", 136, 7]
+    ["flyer", 13, 11, {"range": 2}],
+    ["walker", 43, 20],
+    ["bat", 52, 18, {"range": 3}],
+    ["walker", 47, 13],
+    ["frog", 54, 13],
+    ["walker", 75, 13],
+    ["frog", 84, 13],
+    ["frog", 116, 13],
+    ["flyer", 134, 11, {"range": 2}],
+    ["frog", 161, 13]
+  ]
+});
+
+</script>
+<script>
+// level-015 – Wolkenreich. Geheimlevel: Wolken und Federn
+// Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
+MB.registerLevel({
+  id: 'level-015', name: 'Wolkenreich', biome: 'sky', music: 'sky',
+  width: 364, height: 24,
+  start: { x: 2, y: 13 }, goal: { x: 356, y: 8 },
+  checkpoints: [[11, 13], [74, 13], [156, 13], [249, 13], [318, 13]],
+  solids: [
+    [0, 14, 10, 10],
+    [10, 14, 8, 10],
+    [39, 14, 7, 10],
+    [50, 14, 3, 10],
+    [58, 14, 3, 10],
+    [66, 14, 3, 10],
+    [73, 14, 8, 10],
+    [105, 14, 7, 10],
+    [112, 14, 2, 10],
+    [114, 15, 3, 9],
+    [117, 14, 11, 10],
+    [120, 8, 5, 1],
+    [149, 14, 6, 10],
+    [155, 14, 13, 10],
+    [159, 11, 5, 1],
+    [168, 14, 2, 10],
+    [170, 21, 27, 3],
+    [173, 14, 24, 3],
+    [197, 19, 2, 5],
+    [199, 17, 2, 7],
+    [201, 15, 2, 9],
+    [176, 20, 2, 4],
+    [186, 20, 2, 4],
+    [203, 14, 8, 10],
+    [241, 14, 7, 10],
+    [248, 14, 2, 10],
+    [250, 15, 3, 9],
+    [253, 14, 11, 10],
+    [256, 8, 5, 1],
+    [293, 14, 6, 10],
+    [311, 14, 6, 10],
+    [317, 14, 13, 10],
+    [321, 11, 5, 1],
+    [330, 14, 8, 10],
+    [338, 14, 4, 10],
+    [342, 13, 2, 11],
+    [344, 12, 2, 12],
+    [346, 11, 2, 13],
+    [348, 10, 2, 14],
+    [350, 9, 2, 15],
+    [352, 9, 8, 15]
+  ],
+  springs: [
+    [50, 14, 3],
+    [58, 14, 3],
+    [66, 14, 3],
+    [115, 15, 1],
+    [251, 15, 1]
+  ],
+  oneways: [
+    [18, 13, 4],
+    [24, 11, 3],
+    [29, 11, 3],
+    [35, 12, 3],
+    [81, 14, 3],
+    [86, 12, 4],
+    [93, 12, 4],
+    [100, 14, 4],
+    [128, 12, 4],
+    [134, 11, 3],
+    [139, 11, 3],
+    [145, 12, 3],
+    [197, 14, 6],
+    [211, 14, 4],
+    [218, 13, 3],
+    [224, 14, 4],
+    [230, 14, 4],
+    [236, 14, 4],
+    [264, 13, 3],
+    [269, 14, 3],
+    [275, 13, 4],
+    [282, 12, 4],
+    [288, 11, 4]
+  ],
+  hidden: [
+    [159, 12, 5, 2],
+    [321, 12, 5, 2]
+  ],
+  dark: [
+    [170, 14, 3, 7],
+    [173, 17, 24, 4],
+    [197, 15, 6, 6]
+  ],
+  movers: [
+    {"x": 299, "y": 14, "w": 3, "dx": 9, "dy": 0, "period": 7.4}
+  ],
+  items: [
+    ["coin", 5, 11, 3],
+    ["coin", 12, 13, 3],
+    ["coin", 18, 11, 4],
+    ["coin", 24, 9, 3],
+    ["coin", 29, 9, 3],
+    ["coin", 35, 10, 3],
+    ["coin", 41, 13, 3],
+    ["coin", 46, 11, 1],
+    ["coin", 47, 10, 1],
+    ["coin", 48, 10, 1],
+    ["coin", 49, 11, 1],
+    ["coin", 50, 6, 3],
+    ["coin", 53, 11, 1],
+    ["coin", 54, 10, 1],
+    ["coin", 55, 10, 1],
+    ["coin", 56, 10, 1],
+    ["coin", 57, 11, 1],
+    ["coin", 58, 6, 3],
+    ["coin", 61, 11, 1],
+    ["coin", 62, 10, 1],
+    ["coin", 63, 10, 1],
+    ["coin", 64, 10, 1],
+    ["coin", 65, 11, 1],
+    ["coin", 66, 6, 3],
+    ["coin", 69, 11, 1],
+    ["coin", 70, 10, 1],
+    ["coin", 71, 10, 1],
+    ["coin", 72, 11, 1],
+    ["coin", 75, 13, 3],
+    ["coin", 81, 12, 3],
+    ["coin", 86, 10, 4],
+    ["coin", 93, 10, 4],
+    ["coin", 100, 12, 4],
+    ["coin", 120, 6, 5],
+    ["heart", 122, 7],
+    ["coin", 128, 10, 4],
+    ["coin", 134, 9, 3],
+    ["coin", 139, 9, 3],
+    ["coin", 145, 10, 3],
+    ["coin", 160, 13, 3],
+    ["gem", 161, 13],
+    ["coin", 157, 13, 1],
+    ["coin", 171, 20, 3],
+    ["coin", 176, 18, 2],
+    ["coin", 186, 18, 2],
+    ["heart", 194, 20],
+    ["coin", 176, 13, 4],
+    ["coin", 188, 11, 3],
+    ["coin", 206, 13, 3],
+    ["coin", 211, 12, 4],
+    ["coin", 218, 11, 3],
+    ["coin", 224, 12, 4],
+    ["coin", 230, 12, 4],
+    ["coin", 236, 12, 4],
+    ["coin", 243, 11, 3],
+    ["coin", 256, 6, 5],
+    ["moon", 258, 7],
+    ["coin", 264, 11, 3],
+    ["coin", 269, 12, 3],
+    ["coin", 275, 11, 4],
+    ["coin", 282, 10, 4],
+    ["coin", 288, 9, 4],
+    ["coin", 301, 11, 8],
+    ["coin", 322, 13, 3],
+    ["heart", 323, 13],
+    ["coin", 319, 13, 1],
+    ["coin", 332, 13, 3]
+  ],
+  enemies: [
+    ["flyer", 76, 11, {"range": 2}],
+    ["flyer", 82, 10, {"range": 2}],
+    ["flyer", 120, 11, {"range": 2}],
+    ["flyer", 129, 8, {"range": 2}],
+    ["flyer", 140, 7, {"range": 2}],
+    ["flyer", 146, 8, {"range": 2}],
+    ["flyer", 164, 11, {"range": 2}],
+    ["walker", 180, 20],
+    ["walker", 180, 13],
+    ["walker", 187, 13],
+    ["flyer", 206, 11, {"range": 2}],
+    ["flyer", 225, 10, {"range": 2}],
+    ["flyer", 237, 10, {"range": 2}],
+    ["flyer", 259, 11, {"range": 2}],
+    ["flyer", 270, 10, {"range": 2}],
+    ["bat", 326, 11, {"range": 2}]
+  ]
+});
+
+</script>
+<script>
+// level-016 – Kristallhöhle. Geheimlevel: Höhle mit vielen Verstecken
+// Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
+MB.registerLevel({
+  id: 'level-016', name: 'Kristallhöhle', biome: 'cave', music: 'cave',
+  width: 495, height: 24,
+  start: { x: 2, y: 13 }, goal: { x: 487, y: 13 },
+  checkpoints: [[11, 13], [62, 13], [105, 13], [178, 13], [222, 13], [273, 13], [351, 13], [404, 13], [452, 13]],
+  solids: [
+    [0, 14, 10, 10],
+    [10, 14, 8, 10],
+    [18, 0, 20, 10],
+    [18, 14, 20, 10],
+    [38, 0, 3, 10],
+    [41, 0, 14, 10],
+    [41, 14, 14, 10],
+    [46, 13, 2, 11],
+    [55, 14, 6, 10],
+    [61, 14, 13, 10],
+    [65, 11, 5, 1],
+    [74, 14, 5, 10],
+    [79, 0, 22, 10],
+    [79, 14, 22, 10],
+    [101, 0, 3, 10],
+    [104, 0, 14, 10],
+    [104, 14, 14, 10],
+    [118, 14, 6, 10],
+    [124, 17, 13, 1],
+    [128, 14, 6, 10],
+    [134, 14, 2, 10],
+    [136, 21, 29, 3],
+    [139, 14, 26, 3],
+    [165, 19, 2, 5],
+    [167, 17, 2, 7],
+    [169, 15, 2, 9],
+    [171, 14, 6, 10],
+    [177, 0, 21, 10],
+    [177, 14, 21, 10],
+    [198, 0, 3, 10],
+    [201, 0, 14, 10],
+    [201, 14, 14, 10],
+    [215, 14, 6, 10],
+    [221, 14, 2, 10],
+    [223, 15, 3, 9],
+    [226, 14, 11, 10],
+    [229, 8, 5, 1],
+    [237, 14, 5, 10],
+    [242, 0, 27, 10],
+    [242, 14, 27, 10],
+    [247, 13, 2, 11],
+    [260, 13, 2, 11],
+    [269, 0, 3, 10],
+    [272, 0, 14, 10],
+    [272, 14, 14, 10],
+    [286, 14, 6, 10],
+    [292, 14, 13, 10],
+    [296, 11, 5, 1],
+    [305, 14, 5, 10],
+    [310, 14, 2, 10],
+    [312, 15, 3, 9],
+    [315, 14, 29, 10],
+    [344, 14, 6, 10],
+    [350, 0, 20, 10],
+    [350, 14, 20, 10],
+    [355, 13, 2, 11],
+    [370, 0, 3, 10],
+    [373, 0, 14, 10],
+    [373, 14, 14, 10],
+    [387, 14, 6, 10],
+    [393, 17, 13, 1],
+    [397, 14, 6, 10],
+    [403, 0, 25, 10],
+    [403, 14, 25, 10],
+    [408, 13, 2, 11],
+    [414, 13, 2, 11],
+    [428, 0, 3, 10],
+    [431, 0, 14, 10],
+    [431, 14, 14, 10],
+    [445, 14, 6, 10],
+    [451, 14, 14, 10],
+    [455, 11, 6, 1],
+    [465, 14, 6, 10],
+    [471, 14, 8, 10],
+    [479, 14, 12, 10]
+  ],
+  springs: [
+    [224, 15, 1],
+    [313, 15, 1]
+  ],
+  oneways: [
+    [165, 14, 6],
+    [318, 9, 4],
+    [325, 8, 4],
+    [332, 8, 3]
+  ],
+  hidden: [
+    [65, 12, 5, 2],
+    [128, 15, 9, 2],
+    [296, 12, 5, 2],
+    [397, 15, 9, 2],
+    [455, 12, 6, 2]
+  ],
+  dark: [
+    [18, 10, 20, 4],
+    [38, 10, 3, 4],
+    [41, 10, 14, 4],
+    [79, 10, 22, 4],
+    [101, 10, 3, 4],
+    [104, 10, 14, 4],
+    [136, 14, 3, 7],
+    [139, 17, 26, 4],
+    [165, 15, 6, 6],
+    [177, 10, 21, 4],
+    [198, 10, 3, 4],
+    [201, 10, 14, 4],
+    [242, 10, 27, 4],
+    [269, 10, 3, 4],
+    [272, 10, 14, 4],
+    [350, 10, 20, 4],
+    [370, 10, 3, 4],
+    [373, 10, 14, 4],
+    [403, 10, 25, 4],
+    [428, 10, 3, 4],
+    [431, 10, 14, 4]
+  ],
+  spikes: [
+    [330, 13, 2]
+  ],
+  items: [
+    ["coin", 2, 11, 3],
+    ["coin", 23, 13, 3],
+    ["coin", 27, 13, 3],
+    ["coin", 31, 13, 3],
+    ["coin", 38, 12, 1],
+    ["coin", 39, 11, 1],
+    ["coin", 40, 12, 1],
+    ["coin", 46, 11, 2],
+    ["coin", 66, 13, 3],
+    ["coin", 67, 13],
+    ["coin", 63, 13, 1],
+    ["coin", 90, 13, 3],
+    ["coin", 101, 12, 1],
+    ["coin", 102, 11, 1],
+    ["coin", 103, 12, 1],
+    ["coin", 109, 13, 3],
+    ["coin", 125, 12, 3],
+    ["coin", 129, 16, 5],
+    ["gem", 135, 16],
+    ["coin", 137, 20, 3],
+    ["coin", 142, 20, 4],
+    ["coin", 147, 20, 4],
+    ["heart", 162, 20],
+    ["coin", 142, 13, 4],
+    ["coin", 155, 11, 3],
+    ["coin", 182, 13, 3],
+    ["coin", 198, 12, 1],
+    ["coin", 199, 11, 1],
+    ["coin", 200, 12, 1],
+    ["coin", 229, 6, 5],
+    ["gem", 231, 7],
+    ["coin", 247, 11, 2],
+    ["coin", 256, 13, 3],
+    ["coin", 260, 11, 2],
+    ["coin", 269, 12, 1],
+    ["coin", 270, 11, 1],
+    ["coin", 271, 12, 1],
+    ["coin", 297, 13, 3],
+    ["heart", 298, 13],
+    ["coin", 294, 13, 1],
+    ["coin", 318, 7, 4],
+    ["coin", 325, 6, 4],
+    ["coin", 332, 6, 3],
+    ["coin", 355, 11, 2],
+    ["coin", 370, 12, 1],
+    ["coin", 371, 11, 1],
+    ["coin", 372, 12, 1],
+    ["coin", 378, 13, 3],
+    ["coin", 394, 12, 3],
+    ["coin", 398, 16, 5],
+    ["moon", 404, 16],
+    ["coin", 408, 11, 2],
+    ["coin", 414, 11, 2],
+    ["coin", 420, 13, 3],
+    ["coin", 428, 12, 1],
+    ["coin", 429, 11, 1],
+    ["coin", 430, 12, 1],
+    ["coin", 436, 13, 3],
+    ["coin", 456, 13, 4],
+    ["gem", 458, 13],
+    ["coin", 453, 13, 1],
+    ["coin", 473, 11, 3]
+  ],
+  enemies: [
+    ["bat", 67, 10, {"range": 2}],
+    ["walker", 84, 13],
+    ["bat", 153, 18, {"range": 3}],
+    ["beetle", 158, 20],
+    ["beetle", 146, 13],
+    ["spiny", 153, 13],
+    ["bat", 187, 11, {"range": 3}],
+    ["bat", 206, 11, {"range": 3}],
+    ["walker", 232, 13],
+    ["walker", 252, 13],
+    ["walker", 277, 13],
+    ["spiny", 295, 13],
+    ["flyer", 326, 4, {"range": 2}],
+    ["beetle", 318, 13],
+    ["beetle", 330, 13],
+    ["bat", 360, 11, {"range": 3}],
+    ["walker", 460, 13],
+    ["walker", 474, 13]
+  ]
+});
+
+</script>
+<script>
+// level-017 – Alte Schmiede. Geheimlevel: Ruinen, Zinnen und Stacheln
+// Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
+MB.registerLevel({
+  id: 'level-017', name: 'Alte Schmiede', biome: 'ruins', music: 'ruins',
+  width: 261, height: 24,
+  start: { x: 2, y: 13 }, goal: { x: 253, y: 8 },
+  checkpoints: [[19, 11], [91, 13], [161, 13], [228, 13]],
+  solids: [
+    [0, 14, 10, 10],
+    [10, 14, 8, 10],
+    [18, 12, 5, 12],
+    [23, 14, 6, 10],
+    [29, 15, 6, 9],
+    [35, 13, 4, 11],
+    [39, 15, 4, 9],
+    [43, 14, 4, 10],
+    [47, 14, 9, 10],
+    [56, 14, 2, 10],
+    [58, 21, 26, 3],
+    [61, 14, 23, 3],
+    [84, 19, 2, 5],
+    [86, 17, 2, 7],
+    [88, 15, 2, 9],
+    [74, 20, 2, 4],
+    [90, 14, 8, 10],
+    [98, 14, 18, 10],
+    [99, 12, 2, 12],
+    [103, 10, 2, 14],
+    [107, 8, 3, 16],
+    [116, 14, 6, 10],
+    [122, 14, 8, 10],
+    [124, 12, 2, 12],
+    [127, 10, 2, 14],
+    [131, 14, 2, 1],
+    [135, 14, 2, 1],
+    [138, 13, 2, 1],
+    [142, 12, 2, 1],
+    [146, 14, 7, 10],
+    [153, 14, 7, 10],
+    [160, 14, 13, 10],
+    [164, 11, 5, 1],
+    [173, 14, 9, 10],
+    [182, 14, 2, 10],
+    [184, 15, 3, 9],
+    [187, 14, 33, 10],
+    [220, 14, 7, 10],
+    [227, 14, 8, 10],
+    [235, 14, 4, 10],
+    [239, 13, 2, 11],
+    [241, 12, 2, 12],
+    [243, 11, 2, 13],
+    [245, 10, 2, 14],
+    [247, 9, 2, 15],
+    [249, 9, 8, 15]
+  ],
+  springs: [
+    [185, 15, 1]
+  ],
+  oneways: [
+    [84, 14, 6],
+    [130, 8, 3],
+    [135, 8, 3],
+    [140, 8, 3],
+    [145, 7, 3],
+    [190, 8, 3],
+    [196, 7, 3],
+    [202, 7, 4],
+    [208, 7, 4]
+  ],
+  hidden: [
+    [164, 12, 5, 2]
+  ],
+  dark: [
+    [58, 14, 3, 7],
+    [61, 17, 23, 4],
+    [84, 15, 6, 6]
+  ],
+  spikes: [
+    [202, 13, 2]
+  ],
+  items: [
+    ["coin", 5, 13, 3],
+    ["coin", 13, 11, 3],
+    ["coin", 19, 10, 3],
+    ["coin", 24, 12, 3],
+    ["coin", 30, 13, 3],
+    ["coin", 36, 11, 3],
+    ["coin", 40, 13, 3],
+    ["coin", 50, 11, 3],
+    ["coin", 59, 20, 3],
+    ["coin", 64, 20, 4],
+    ["coin", 74, 18, 2],
+    ["heart", 81, 20],
+    ["coin", 64, 13, 4],
+    ["coin", 75, 11, 3],
+    ["coin", 92, 11, 3],
+    ["coin", 99, 10, 2],
+    ["coin", 103, 8, 2],
+    ["gem", 108, 7],
+    ["coin", 107, 5, 3],
+    ["coin", 131, 12, 2],
+    ["coin", 135, 12, 2],
+    ["coin", 138, 11, 2],
+    ["coin", 142, 10, 2],
+    ["coin", 130, 6, 3],
+    ["coin", 135, 6, 3],
+    ["coin", 140, 6, 3],
+    ["coin", 145, 5, 3],
+    ["heart", 138, 5],
+    ["coin", 155, 13, 3],
+    ["coin", 165, 13, 3],
+    ["moon", 166, 13],
+    ["coin", 162, 13, 1],
+    ["coin", 176, 11, 3],
+    ["coin", 190, 6, 3],
+    ["coin", 196, 5, 3],
+    ["coin", 202, 5, 4],
+    ["coin", 208, 5, 4],
+    ["heart", 209, 4],
+    ["coin", 222, 11, 3],
+    ["coin", 229, 13, 3]
+  ],
+  enemies: [
+    ["beetle", 13, 13],
+    ["beetle", 20, 11],
+    ["frog", 26, 13],
+    ["spiny", 32, 14],
+    ["beetle", 37, 12],
+    ["walker", 41, 14],
+    ["beetle", 50, 13],
+    ["beetle", 70, 20],
+    ["spiny", 68, 13],
+    ["beetle", 75, 13],
+    ["frog", 93, 13],
+    ["frog", 113, 13],
+    ["beetle", 166, 13],
+    ["frog", 176, 13],
+    ["flyer", 191, 4, {"range": 2}],
+    ["flyer", 197, 3, {"range": 2}],
+    ["flyer", 209, 3, {"range": 2}],
+    ["spiny", 208, 13],
+    ["beetle", 214, 13],
+    ["walker", 230, 13]
+  ]
+});
+
+</script>
+<script>
+// level-018 – Mondgarten. Geheimlevel: Finale unter dem Mond
+// Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.
+MB.registerLevel({
+  id: 'level-018', name: 'Mondgarten', biome: 'night', music: 'moon',
+  width: 307, height: 24,
+  start: { x: 2, y: 13 }, goal: { x: 299, y: 8 },
+  checkpoints: [[28, 13], [82, 13], [147, 13], [214, 13], [260, 13]],
+  solids: [
+    [0, 14, 10, 10],
+    [10, 14, 8, 10],
+    [19, 14, 2, 1],
+    [23, 14, 2, 1],
+    [27, 14, 11, 10],
+    [38, 14, 2, 10],
+    [40, 21, 28, 3],
+    [43, 14, 25, 3],
+    [68, 19, 2, 5],
+    [70, 17, 2, 7],
+    [72, 15, 2, 9],
+    [61, 20, 2, 4],
+    [74, 14, 7, 10],
+    [81, 14, 18, 10],
+    [82, 12, 2, 12],
+    [86, 10, 2, 14],
+    [90, 8, 3, 16],
+    [99, 14, 6, 10],
+    [105, 14, 2, 10],
+    [107, 15, 3, 9],
+    [110, 14, 29, 10],
+    [139, 14, 7, 10],
+    [146, 14, 13, 10],
+    [150, 11, 5, 1],
+    [159, 14, 8, 10],
+    [171, 14, 3, 10],
+    [179, 14, 3, 10],
+    [187, 14, 3, 10],
+    [194, 14, 8, 10],
+    [202, 17, 13, 1],
+    [206, 14, 7, 10],
+    [213, 14, 8, 10],
+    [215, 12, 2, 12],
+    [218, 10, 2, 14],
+    [222, 14, 2, 1],
+    [225, 14, 2, 1],
+    [228, 14, 2, 1],
+    [232, 14, 2, 1],
+    [235, 14, 7, 10],
+    [242, 14, 9, 10],
+    [251, 14, 8, 10],
+    [259, 14, 16, 10],
+    [265, 13, 4, 11],
+    [275, 14, 6, 10],
+    [281, 14, 4, 10],
+    [285, 13, 2, 11],
+    [287, 12, 2, 12],
+    [289, 11, 2, 13],
+    [291, 10, 2, 14],
+    [293, 9, 2, 15],
+    [295, 9, 8, 15]
+  ],
+  springs: [
+    [108, 15, 1],
+    [171, 14, 3],
+    [179, 14, 3],
+    [187, 14, 3]
+  ],
+  oneways: [
+    [68, 14, 6],
+    [113, 7, 4],
+    [119, 7, 3],
+    [124, 6, 4],
+    [221, 8, 3],
+    [226, 7, 3],
+    [231, 7, 3]
+  ],
+  hidden: [
+    [150, 12, 5, 2],
+    [206, 15, 9, 2]
+  ],
+  dark: [
+    [40, 14, 3, 7],
+    [43, 17, 25, 4],
+    [68, 15, 6, 6]
+  ],
+  spikes: [
+    [125, 13, 2]
+  ],
+  items: [
+    ["coin", 2, 11, 3],
+    ["coin", 13, 13, 3],
+    ["coin", 19, 12, 2],
+    ["coin", 23, 12, 2],
+    ["coin", 41, 20, 3],
+    ["coin", 61, 18, 2],
+    ["heart", 65, 20],
+    ["coin", 46, 13, 4],
+    ["coin", 58, 11, 3],
+    ["coin", 76, 11, 3],
+    ["coin", 82, 10, 2],
+    ["coin", 86, 8, 2],
+    ["gem", 91, 7],
+    ["coin", 90, 5, 3],
+    ["coin", 113, 5, 4],
+    ["coin", 119, 5, 3],
+    ["coin", 124, 4, 4],
+    ["coin", 141, 13, 3],
+    ["coin", 151, 13, 3],
+    ["heart", 152, 13],
+    ["coin", 148, 13, 1],
+    ["coin", 162, 11, 3],
+    ["coin", 167, 11, 1],
+    ["coin", 168, 10, 1],
+    ["coin", 169, 10, 1],
+    ["coin", 170, 11, 1],
+    ["coin", 171, 6, 3],
+    ["coin", 174, 11, 1],
+    ["coin", 175, 10, 1],
+    ["coin", 176, 10, 1],
+    ["coin", 177, 10, 1],
+    ["coin", 178, 11, 1],
+    ["coin", 179, 6, 3],
+    ["coin", 182, 11, 1],
+    ["coin", 183, 10, 1],
+    ["coin", 184, 10, 1],
+    ["coin", 185, 10, 1],
+    ["coin", 186, 11, 1],
+    ["coin", 187, 6, 3],
+    ["coin", 190, 11, 1],
+    ["coin", 191, 10, 1],
+    ["coin", 192, 10, 1],
+    ["coin", 193, 11, 1],
+    ["coin", 203, 12, 3],
+    ["coin", 207, 16, 5],
+    ["gem", 213, 16],
+    ["coin", 208, 11, 3],
+    ["coin", 222, 12, 2],
+    ["coin", 225, 12, 2],
+    ["coin", 228, 12, 2],
+    ["coin", 232, 12, 2],
+    ["coin", 221, 6, 3],
+    ["coin", 226, 5, 3],
+    ["coin", 231, 5, 3],
+    ["heart", 228, 5],
+    ["heartup", 266, 12],
+    ["coin", 270, 13, 3]
+  ],
+  enemies: [
+    ["flyer", 13, 11, {"range": 2}],
+    ["flyer", 30, 11, {"range": 2}],
+    ["flyer", 33, 11, {"range": 2}],
+    ["beetle", 46, 20],
+    ["bat", 51, 18, {"range": 3}],
+    ["bat", 56, 18, {"range": 3}],
+    ["spiny", 50, 13],
+    ["beetle", 57, 13],
+    ["walker", 96, 13],
+    ["flyer", 120, 3, {"range": 2}],
+    ["flyer", 131, 11, {"range": 2}],
+    ["spiny", 134, 13],
+    ["spiny", 155, 13],
+    ["beetle", 162, 13],
+    ["flyer", 180, 9, {"range": 2}],
+    ["flyer", 197, 11, {"range": 2}],
+    ["bat", 245, 11, {"range": 2}],
+    ["bat", 254, 11, {"range": 2}]
   ]
 });
 

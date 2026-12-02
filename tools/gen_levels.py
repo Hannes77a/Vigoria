@@ -1,223 +1,667 @@
 #!/usr/bin/env python3
-"""Erzeugt levels/level-001..014.js aus Segment-Bausteinen. Ausgabe sind normale Level-Dateien (Daten, von Hand editierbar).
-Aufruf: python3 tools/gen_levels.py   (im Projektordner). Boden-Oberkante = Zeile 11, Levelhöhe 14.
-Regeln: Hauptweg ohne Fähigkeiten spielbar (Level 1-10); Geheimnisse nutzen Fähigkeiten (Doppelsprung/Gleiten/Rammstoß)."""
-import random, os, json
+"""Erzeugt levels/level-001..018.js aus Bausteinen (Version 2: mehr Abwechslung, grosse Spielfigur).
+Aufruf im Projektordner:  python3 tools/gen_levels.py   danach:  node tools/validate_levels.js   (prueft Erreichbarkeit)
 
-G = 11
+Masse in Tiles (1 Tile = 32 px). Spielfigur = 26 x 36 px  ->  braucht mind. 2 Tiles Durchgangshoehe.
+Regeln, die der Generator einhaelt:
+  * Unter Plattformen/Decken immer >= 2 Tiles Platz (nie 1 Tile: dort passt die Figur nicht durch). Hoehlen haben 4 Tiles.
+  * Normale Spruenge: Hoehe <= 3 Tiles, Weite <= 4 Tiles. Doppelsprung ~6 Tiles, Gleiten ~10+ Tiles.
+  * Hauptweg ohne Faehigkeiten spielbar (Level 1-10, 14); die Level 11-13 brauchen Doppelsprung/Gleiten/Rammstoss.
+Die erzeugten Dateien sind normale Leveldaten (von Hand aenderbar - dann den Generator nicht erneut laufen lassen)."""
+import random, os, json, sys
+
+H = 24                      # Levelhoehe in Tiles (14 Zeilen Himmel/Luft ueber dem Boden, 10 Zeilen darunter fuer unterirdische Gaenge)
+G0 = 14                     # Standard-Boden-Oberkante (Zeile)
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'levels')
 
 
 class Lv:
     def __init__(s, id, name, biome, music, seed, diff=0.3, kinds=('walker',), cover=''):
-        s.id, s.name, s.biome, s.music, s.diff, s.kinds, s.cover = id, name, biome, music, diff, kinds, cover
+        s.id, s.name, s.biome, s.music, s.diff, s.kinds, s.cover = id, name, biome, music, diff, list(kinds), cover
         s.r = random.Random(seed)
-        s.x = 0; s.last_cp = -99
-        s.solids = []; s.oneways = []; s.movers = []; s.spikes = []; s.items = []; s.enemies = []; s.cracked = []; s.cps = []
+        s.x = 0; s.g = G0; s.last_cp = -99
+        s.solids = []; s.oneways = []; s.movers = []; s.spikes = []; s.items = []; s.enemies = []
+        s.cracked = []; s.cps = []; s.springs = []; s.secretWalls = []; s.hidden = []; s.dark = []
+        s.goal = None
 
-    # ---- Hilfen ----
-    def ground(s, x, n): s.solids.append([x, G, n, 3])
-    def coins(s, x, y, n=1): s.items.append(['coin', x, y, n])
+    # ------------------------------------------------------------- Hilfen
+    def ground(s, n, x=None):
+        x = s.x if x is None else x
+        s.solids.append([x, s.g, n, H - s.g])
 
-    def enemies_on(s, x, n, cnt):
-        if n < 12: return
-        slots = list(range(5, n - 5, 4)); s.r.shuffle(slots)
+    def block(s, x, y, w):
+        """Fester Block von Zeile y bis zum Boden (keine Taschen darunter)."""
+        s.solids.append([x, y, w, H - y])
+
+    def coins(s, x, y, n=1, dx=1, dy=0):
+        s.items.append(['coin', x, y, n] + ([dx, dy] if (dx != 1 or dy) else []))
+
+    def arc(s, x, n, y):
+        for i in range(n):
+            s.items.append(['coin', x + i, y - (1 if 0 < i < n - 1 else 0), 1])
+
+    def enemy(s, kind, x, y=None, **o):
+        if y is None: y = (s.g - 3) if kind in ('flyer', 'bat') else (s.g - 1)
+        s.enemies.append([kind, x, y] + ([o] if o else []))
+
+    def en_on(s, x, n, cnt, kinds=None):
+        if n < 8 or cnt <= 0: return
+        slots = list(range(3, n - 3, 3)); s.r.shuffle(slots)
         for off in sorted(slots[:cnt]):
-            k = s.r.choice(s.kinds)
-            s.enemies.append([k, x + off, 8 if k == 'flyer' else 10] + ([{'range': 2}] if k == 'flyer' else []))
+            k = s.r.choice(kinds or s.kinds)
+            if k in ('flyer', 'bat'): s.enemy(k, x + off, s.g - 3, range=2)
+            else: s.enemy(k, x + off)
 
-    def auto_en(s, n):
-        d = s.diff; cnt = (1 if s.r.random() < 0.35 + 0.55 * d else 0) + (1 if n >= 14 and s.r.random() < d else 0)
-        s.enemies_on(s.x, n, cnt)
+    def walker_kind(s):
+        ks = [k for k in s.kinds if k not in ('flyer', 'bat')]
+        return s.r.choice(ks) if ks else 'walker'
 
-    def maybe_cp(s, x):
-        if x - s.last_cp > 55: s.cps.append([x + 1, 10]); s.last_cp = x
+    def cp(s, x):
+        s.cps.append([x, s.g - 1]); s.last_cp = x
 
-    # ---- Segmente (jeweils auf Boden beginnend und endend) ----
+    def maybe_cp(s, x, gap=50):
+        if x - s.last_cp > gap: s.cp(x + 1)
+
+    def rnd(s, a, b): return s.r.randint(a, b)
+
+    # ------------------------------------------------------------- Grundbausteine
     def flat(s, n, en=None, coins=True, cp=True):
-        x = s.x; s.ground(x, n)
-        if cp: s.maybe_cp(x)
-        if coins and n >= 7 and s.r.random() < 0.8: s.coins(x + s.r.randint(2, n - 5), s.r.choice([9, 10]), 3)
-        if en is None: s.auto_en(n)
-        elif en: s.enemies_on(x, n, en)
+        x = s.x; s.ground(n)
+        if cp and n >= 8: s.maybe_cp(x)
+        if coins and n >= 7 and s.r.random() < 0.75:
+            s.coins(x + s.rnd(2, n - 5), s.g - s.r.choice([1, 3]), 3)
+        if en is None:
+            ex = n / 9.0 * (0.5 + 0.9 * s.diff); en = int(ex) + (1 if s.r.random() < ex - int(ex) else 0)
+        s.en_on(x, n, en)
         s.x += n
 
-    def gap(s, n=3):  # n <= 4
-        s.coins(s.x, 8, n); s.x += n
+    def gap(s, n=3):
+        s.arc(s.x, n, s.g - 2); s.x += n
 
-    def stones(s, n=6):
-        x = s.x; s.solids.append([x + (n - 2) // 2, 10, 2, 1]); s.coins(x + 1, 8, n - 2); s.x += n
+    def stones(s, n=7):
+        """Abgrund mit schwebenden Steinen (Hoehe wechselt um max. 1)."""
+        x = s.x; cx = x + 1; y = s.g
+        while cx + 2 <= x + n - 1:
+            y = max(s.g - 2, min(s.g, y + s.r.choice([-1, 0, 1])))
+            s.solids.append([cx, y, 2, 1]); s.coins(cx, y - 2, 2)
+            cx += 2 + s.rnd(1, 2)
+        s.x += n
 
-    def mover_h(s, n=10):
-        x = s.x; s.movers.append({'x': x + 1, 'y': 10, 'w': 3, 'dx': n - 4, 'dy': 0, 'period': round(3.8 + n * 0.1, 1)})
-        s.coins(x + 1, 8, n - 2); s.x += n
+    def pipes(s, k=3):
+        for i in range(k):
+            s.flat(s.rnd(3, 4), en=0, cp=False, coins=False)
+            h = s.r.choice([2, 3]); x = s.x
+            s.block(x, s.g - h, 2); s.coins(x, s.g - h - 2, 2)
+            if s.diff > 0.4 and i == k - 1: s.enemy('walker', x - 2)
+            s.x += 2
+        s.flat(4, en=0, cp=False, coins=False)
 
-    def mover_v(s, n=7):
-        x = s.x; s.movers.append({'x': x + 2, 'y': 8, 'w': 3, 'dx': 0, 'dy': 3, 'period': 3.2}); s.coins(x + 2, 6, 3); s.x += n
+    def stairs(s, up, steps, rise=1, tread=2):
+        """Treppe aufwaerts (up=True) oder abwaerts. Aendert die Boden-Hoehe."""
+        for i in range(steps):
+            top = s.g - (i + 1) * rise if up else s.g + (i + 1) * rise
+            s.block(s.x + i * tread, top, tread)
+        s.g += (-1 if up else 1) * steps * rise
+        s.x += steps * tread
 
-    def hill(s, w=6, h=2, en=1):
-        x = s.x; total = 4 * h + w - 2; s.ground(x, total)
-        for i in range(h - 1): s.solids.append([x + 2 * i, 10 - i, 2, 1 + i])
-        px = x + 2 * (h - 1); s.solids.append([px, 11 - h, w + 2, h])
-        e = px + w + 2
-        for k in range(h - 1): s.solids.append([e + 2 * k, 12 - h + k, 2, h - 1 - k])
-        s.coins(px + 1, 10 - h, min(w, 5))
-        if en and w >= 5: s.enemies.append([s.r.choice(s.kinds[:1]), px + w // 2 + 1, 10 - h])
-        s.x += total
+    def hill(s, w=6, h=2):
+        s.stairs(True, h, 1, 2)
+        x = s.x; s.ground(w)
+        s.coins(x + 1, s.g - 2, min(w - 2, 4))
+        if s.diff > 0.2 and w >= 5: s.enemy(s.walker_kind(), x + w // 2)
+        s.x += w
+        s.stairs(False, h, 1, 2)
+
+    def mountain(s, steps=3, rise=2, summit=9):
+        """Steiler Berg (Stufen 2 hoch), Gipfel mit Gegnern, auf der anderen Seite wieder hinunter."""
+        steps = min(steps, (s.g - 7) // rise)
+        s.stairs(True, steps, rise, 3)
+        x = s.x; s.ground(summit); s.maybe_cp(x - 3, 30)
+        s.coins(x + 1, s.g - 2, 3); s.coins(x + summit - 4, s.g - 2, 3)
+        if s.diff > 0.25: s.enemy(s.walker_kind(), x + summit // 2)
+        s.x += summit
+        s.stairs(False, steps, rise, 3)
 
     def spikes_(s, k=2):
-        x = s.x; n = 4 + k + 4; s.ground(x, n); s.maybe_cp(x)
-        s.spikes.append([x + 4, 10, k]); s.coins(x + 3, 8, k + 2); s.x += n
+        x = s.x; n = 4 + k + 4; s.ground(n); s.maybe_cp(x, 35)
+        s.spikes.append([x + 4, s.g - 1, k]); s.arc(x + 3, k + 2, s.g - 2); s.x += n
 
-    # ---- Geheimnisse ----
-    def route_gem(s):      # Blockkette zum Edelstein (ohne Fähigkeit)
-        x = s.x; s.ground(x, 18); s.maybe_cp(x)
-        for dx, y in ((2, 9), (6, 7), (10, 5)): s.solids.append([x + dx, y, 3, 1])
-        s.coins(x + 2, 8, 3); s.coins(x + 6, 6, 3); s.items.append(['gem', x + 12, 4]); s.coins(x + 10, 4, 2)
-        s.enemies.append([s.kinds[0], x + 15, 10]); s.x += 18
+    def spike_pit(s, k=3):
+        """Stacheln zwischen zwei Bloecken: Blockhoehe ausnutzen."""
+        x = s.x; n = 12; s.ground(n)
+        s.block(x + 2, s.g - 2, 2)
+        s.spikes.append([x + 5, s.g - 1, k]); s.block(x + 5 + k + 1, s.g - 2, 2)
+        s.arc(x + 4, k + 2, s.g - 4)
+        s.x += n
 
-    def ledge(s, item='gem'):  # hohe Kante (Doppelsprung)
-        x = s.x; s.ground(x, 12); s.maybe_cp(x)
-        s.solids.append([x + 4, 6, 3, 1]); s.items.append([item, x + 5, 5]); s.x += 12
+    def platform_run(s, n=18):
+        """Boden mit schwebender Plattformreihe (4 ueber Boden, darunter 3 Tiles Platz) + Aufstiegs-Block."""
+        x = s.x; s.ground(n); s.maybe_cp(x, 40)
+        s.block(x + 1, s.g - 2, 2)
+        px = x + 3
+        while px + 3 < x + n - 2:
+            w = s.rnd(3, 5); s.solids.append([px, s.g - 4, w, 1]); s.coins(px, s.g - 6, w)
+            px += w + s.rnd(1, 3)
+        s.en_on(x, n, 1 + (1 if s.diff > 0.4 else 0)); s.x += n
 
-    def glide_route(s, item='gem'):  # Treppe + 10 Felder Lücke in der Höhe (Gleiten)
-        x = s.x; s.ground(x, 34); s.maybe_cp(x)
-        for dx, y, w in ((1, 9, 2), (4, 7, 2), (7, 5, 3), (20, 5, 3)): s.solids.append([x + dx, y, w, 1])
-        s.coins(x + 11, 4, 9); s.items.append([item, x + 22, 4]); s.x += 34
+    def high_road(s, n=24):
+        """Boden mit hoher Nebenroute (Muenzen + Herz)."""
+        x = s.x; s.ground(n); s.maybe_cp(x, 40)
+        s.block(x + 1, s.g - 2, 2); s.block(x + 5, s.g - 4, 2); s.block(x + 9, s.g - 6, 2)
+        s.solids.append([x + 12, s.g - 8, n - 14, 1])
+        s.coins(x + 12, s.g - 10, n - 14); s.items.append(['heart', x + n // 2 + 3, s.g - 10])
+        s.en_on(x, n, 1 + (1 if s.diff > 0.4 else 0)); s.x += n
 
-    def cache(s, item='gem'):  # niedriger Hügel mit Tunnel, Eingang brüchig (Rammstoß)
-        x = s.x; s.ground(x, 14); s.maybe_cp(x)
-        s.cracked.append([x + 3, 10, 1, 1]); s.solids.append([x + 3, 9, 7, 1]); s.solids.append([x + 9, 10, 1, 1])
-        s.coins(x + 5, 10, 3); s.items.append([item, x + 7, 10]); s.x += 14
+    def bridge(s, n=12, hole=True):
+        """Holzbruecke (One-Way: thematisch passend) ueber einen Abgrund."""
+        x = s.x
+        if hole and n >= 10:
+            a = n // 2 - 1; s.oneways.append([x, s.g, a]); s.oneways.append([x + a + 2, s.g, n - a - 2])
+        else: s.oneways.append([x, s.g, n])
+        s.coins(x + 1, s.g - 2, n - 2)
+        if s.diff > 0.3: s.enemy('flyer', x + n // 2, s.g - 4, range=3)
+        s.x += n
 
-    # ---- Fähigkeits-Hauptwege (Geheimlevel 11-13) ----
-    def cliff(s, h=5):     # Felswand: nur mit Doppelsprung
-        x = s.x; s.ground(x, 14); s.maybe_cp(x); s.solids.append([x + 6, 11 - h, 3, h]); s.coins(x + 6, 10 - h, 3); s.x += 14
+    def cave(s, n=22, bats=True):
+        """Hoehle: Decke mit 4 Tiles Platz, Boden mit kleinen Absaetzen."""
+        x = s.x; ceil = s.g - 4
+        s.solids.append([x, 0, n, ceil])
+        s.ground(n); s.maybe_cp(x, 30); s.dark.append([x, s.g - 4, n, 4])
+        cx = x + 5
+        while cx < x + n - 6:
+            t = s.r.choice(['bump', 'coins', 'enemy', 'coins'])
+            if t == 'bump': s.block(cx, s.g - 1, 2); s.coins(cx, s.g - 3, 2)
+            elif t == 'coins': s.coins(cx, s.g - 1, 3)
+            else:
+                if bats and s.r.random() < 0.6: s.enemy('bat', cx, s.g - 3, range=3)
+                else: s.enemy(s.r.choice(['walker', 'beetle', 'spiny'] if s.diff > 0.4 else ['walker']), cx)
+            cx += s.rnd(4, 6)
+        s.x += n
 
-    def wide_pit(s, n=10):  # nur mit Gleiten
-        s.coins(s.x + 1, 6, n - 2); s.x += n
+    def cave_pit(s, n=3):
+        x = s.x; s.solids.append([x, 0, n, s.g - 4]); s.dark.append([x, s.g - 4, n, 4]); s.arc(x, n, s.g - 2); s.x += n
 
-    def door(s):            # brüchige Wand: nur mit Rammstoß
-        x = s.x; s.ground(x, 10); s.maybe_cp(x); s.cracked.append([x + 5, 4, 1, 7]); s.coins(x + 7, 10, 3); s.x += 10
+    def lift_h(s, n=12):
+        x = s.x; dx = n - 3
+        s.movers.append({'x': x, 'y': s.g, 'w': 3, 'dx': dx, 'dy': 0, 'period': round(2.0 + dx * 0.6, 1)})
+        s.coins(x + 2, s.g - 3, n - 4)
+        if s.diff > 0.35: s.enemy('flyer', x + n // 2, s.g - 5, range=2)
+        s.x += n
 
-    def shrine(s, item):    # Belohnungsplatz mit Podest
-        x = s.x; s.ground(x, 16); s.cps.append([x + 1, 10]); s.last_cp = x
-        s.solids.append([x + 6, 10, 4, 1]); s.items.append([item, x + 7, 9]); s.coins(x + 11, 10, 3); s.x += 16
+    def lift_v(s, rise=5):
+        """Aufzug in einem Schacht: danach liegt der Boden `rise` Tiles hoeher."""
+        if s.g - rise < 8: return s.gap(3)
+        x = s.x
+        s.movers.append({'x': x + 0.5, 'y': s.g, 'w': 3, 'dx': 0, 'dy': -rise, 'period': 4.6})
+        s.coins(x + 1, s.g - rise - 1, 3)
+        s.x += 4; s.g -= rise
 
-    def finish(s):
-        x = s.x; s.ground(x, 12); s.x += 12
-        s.goal = {'x': x + 8, 'y': 10}
+    def spring_leap(s, pit=3):
+        """Mulde mit Feder, danach ein 3 Tiles hoher Felsblock: hineinspringen = hochfedern (Sprungtaste halten = weiter/hoeher)."""
+        x = s.x; g = s.g
+        s.solids.append([x, g + 1, 3, H - g - 1]); s.springs.append([x + 1, g + 1, 1])
+        s.block(x + 3 + 3, g - 3, 4)
+        s.arc(x + 3, 3, g - 4); s.coins(x + 6, g - 5, 4)
+        s.x += 10
 
-    # ---- Ausgabe ----
+    def spring_cache(s, item=None):
+        """Mulde mit Feder, hohe schwebende Plattform (Sprungtaste halten). Belohnung oben."""
+        x = s.x; n = 16; g = s.g
+        s.solids.append([x, g, 2, H - g]); s.solids.append([x + 2, g + 1, 3, H - g - 1]); s.solids.append([x + 5, g, n - 5, H - g])
+        s.springs.append([x + 3, g + 1, 1]); s.maybe_cp(x, 40)
+        s.solids.append([x + 8, g - 6, 5, 1])
+        s.coins(x + 8, g - 8, 5)
+        if item: s.items.append([item, x + 10, g - 7])
+        s.en_on(x + 5, n - 5, 1); s.x += n
+
+    # ------------------------------------------------------------- Parallele Wege (Himmel / Untergrund)
+    def dip(s, x, w=3):
+        """Mulde (1 Tile tiefer) mit Feder: Hineinfallen = Hochfedern."""
+        s.solids.append([x, s.g + 1, w, H - s.g - 1]); s.springs.append([x + w // 2, s.g + 1, 1])
+
+    def clouds(s, x0, n, y0, item_heart=True):
+        """Wolkenpfad (One-Way) auf Hoehe ~y0, Luecken 2-3, Hoehenwechsel max. 1-2. Gibt Ende-x zurueck."""
+        cx = x0; y = y0; end = x0; i = 0
+        while cx + 3 <= x0 + n:
+            w = s.rnd(3, 4); y = max(y0 - 2, min(y0 + 1, y + s.r.choice([-1, 0, 0, 1])))
+            s.oneways.append([cx, y, w]); s.coins(cx, y - 2, w)
+            if item_heart and i == 3: s.items.append(['heart', cx + 1, y - 3])
+            if s.diff > 0.3 and s.r.random() < 0.35: s.enemy('flyer', cx + 1, y - 4, range=2)
+            end = cx + w; cx = end + s.rnd(2, 3); i += 1
+        return end
+
+    def sky_road(s, n=34):
+        """Parallelweg im Himmel: Feder in der Mulde -> Wolkenpfad hoch ueber dem Boden. Unten laeuft die normale Strecke."""
+        x = s.x; g = s.g
+        s.solids.append([x, g, 2, H - g]); s.dip(x + 2, 3); s.solids.append([x + 5, g, n - 5, H - g]); s.maybe_cp(x, 40)
+        s.clouds(x + 8, n - 14, g - 6)
+        if s.diff > 0.3: s.spikes.append([x + 20, g - 1, 2])
+        s.en_on(x + 5, n - 5, 2); s.x += n
+
+    def sky_over_pit(s, pit=14):
+        """Abgrund: unten Steine, oben ein Wolkenpfad (Aufstieg ueber Felsstufen)."""
+        x = s.x; g = s.g
+        s.ground(8); s.maybe_cp(x, 40)
+        s.block(x + 2, g - 2, 2); s.block(x + 5, g - 4, 2)
+        s.x += 8
+        px = s.x
+        s.stones(pit)
+        cx = px; y = g - 6; first = True; end = px
+        while cx < px + pit + 1:
+            w = 3; y = max(g - 7, min(g - 6, y + s.r.choice([-1, 0, 1])))
+            s.oneways.append([cx, y, w]); s.coins(cx, y - 2, w)
+            end = cx + w; cx = end + 2
+        s.ground(7); s.x += 7
+        s.items.append(['heart', px + pit // 2, g - 9])
+
+    def underground(s, C=24):
+        """Unterirdischer Parallelweg (wie im ersten Mario): oben laeuft der Boden weiter, unten ein Gang mit Muenzen und Gegnern.
+        Einstieg: 3 Tiles breiter Schacht (ungefaehrlich), Ausstieg: Treppe hinauf durch eine Bruecke."""
+        x = s.x; g = s.g; F = g + 7
+        s.solids.append([x, g, 2, H - g])                      # Boden links vom Schacht
+        s.solids.append([x + 2, F, 3 + C, H - F])              # Gangboden (inkl. Schachtboden)
+        s.solids.append([x + 5, g, C, 3])                      # Gangdecke = Boden der oberen Strecke
+        s.dark.append([x + 2, g, 3, 7]); s.dark.append([x + 5, g + 3, C, 4])
+        xe = x + 5 + C
+        s.solids.append([xe, g + 5, 2, H - g - 5]); s.solids.append([xe + 2, g + 3, 2, H - g - 3]); s.solids.append([xe + 4, g + 1, 2, H - g - 1])
+        s.oneways.append([xe, g, 6]); s.dark.append([xe, g + 1, 6, 6])
+        s.maybe_cp(x, 40)
+        # Gang: Muenzen, Gegner, kleines Herz am Ende
+        s.coins(x + 3, F - 1, 3); cx = x + 8
+        while cx < xe - 6:
+            t = s.r.choice(['coins', 'coins', 'enemy', 'enemy', 'bump'])
+            if t == 'coins': s.coins(cx, F - 1, 4)
+            elif t == 'bump': s.block(cx, F - 1, 2); s.coins(cx, F - 3, 2)
+            else:
+                k = s.r.choice(['bat', 'walker', 'beetle'] if s.diff > 0.3 else ['walker', 'bat'])
+                if k == 'bat': s.enemy('bat', cx, F - 3, range=3)
+                else: s.enemy(k, cx, F - 1)
+            cx += s.rnd(4, 6)
+        s.items.append(['heart', xe - 3, F - 1])
+        # obere Strecke: Gegner/Muenzen auf der Decke
+        s.coins(x + 8, g - 1, 4); s.coins(x + 8 + C // 2, g - 3, 3)
+        for off in (7, 14):
+            if off < C - 3: s.enemy(s.walker_kind(), x + 5 + off, g - 1)
+        s.x = xe + 6
+
+    def bounce_chain(s, k=3):
+        """Springende Inseln ueber einem Abgrund (Federn): Sprungtaste halten, um weit zu kommen."""
+        g = s.g
+        for i in range(k):
+            s.x += 4 if i == 0 else 5
+            s.arc(s.x - (4 if i == 0 else 5), 4 if i == 0 else 5, g - 3)
+            s.solids.append([s.x, g, 3, H - g]); s.springs.append([s.x, g, 3])
+            s.coins(s.x, g - 8, 3)
+            if s.diff > 0.4 and i == 1: s.enemy('flyer', s.x + 1, g - 5, range=2)
+            s.x += 3
+        s.arc(s.x, 4, g - 3); s.x += 4
+
+    def rolling(s, k=5):
+        """Huegelige Landschaft: Boden wechselt in Stufen von 1-2 Tiles auf und ab."""
+        for i in range(k):
+            w = s.rnd(4, 6); dg = s.r.choice([-2, -1, 1, 2])
+            if not (11 <= s.g + dg <= 15): dg = -dg
+            s.g += dg; s.ground(w)
+            s.coins(s.x + 1, s.g - 2, min(3, w - 1))
+            if s.r.random() < 0.5 + s.diff / 2: s.enemy(s.walker_kind(), s.x + w // 2)
+            s.maybe_cp(s.x, 45); s.x += w
+        while s.g != G0:
+            st = min(2, abs(G0 - s.g)) * (1 if G0 > s.g else -1)
+            s.g += st; s.ground(4); s.x += 4
+
+    # ------------------------------------------------------------- Geheimnisse (tauchen nur im Spiel auf)
+    def hut(s, w=5, item=None):
+        """Erdblock, in den man hineinlaufen kann (Tarnerde)."""
+        x = s.x; n = w + 8; s.ground(n); s.maybe_cp(x, 40)
+        bx = x + 4
+        s.solids.append([bx, s.g - 3, w, 1]); s.hidden.append([bx, s.g - 2, w, 2])
+        s.coins(bx + 1, s.g - 1, max(1, w - 2))
+        if item: s.items.append([item, bx + w // 2, s.g - 1])
+        s.coins(bx - 2, s.g - 1, 1)
+        s.en_on(x, n, 1)
+        s.x += n
+
+    def secret_pit(s, item=None, n=4):
+        """Flacher Abgrund mit Boden; in der rechten Wand liegt ein getarnter Tunnel."""
+        if s.g != G0: return s.gap(3)
+        x = s.x; fl = s.g + 3
+        s.solids.append([x, fl, n + 9, 1])
+        s.coins(x + 1, s.g - 2, n - 1)
+        s.hidden.append([x + n, fl - 2, 9, 2])
+        s.coins(x + n + 1, fl - 1, 5)
+        if item: s.items.append([item, x + n + 7, fl - 1])
+        s.x += n
+
+    def dash_vault(s, item='gem'):
+        """Gewoelbe hinter Rammstoss-Wand (sieht wie Erde aus, feine Risse)."""
+        x = s.x; n = 16; s.ground(n); s.maybe_cp(x, 40)
+        bx = x + 4
+        s.solids.append([bx, s.g - 3, 8, 1])
+        s.secretWalls.append([bx, s.g - 2, 1, 2])
+        s.hidden.append([bx + 1, s.g - 2, 6, 2])
+        s.solids.append([bx + 7, s.g - 2, 1, 2])
+        s.coins(bx + 2, s.g - 1, 3)
+        if item: s.items.append([item, bx + 5, s.g - 1])
+        s.en_on(x + 13, 3, 0); s.x += n
+
+    def gem_tower(s, item='gem'):
+        """Treppe aus Bloecken zu einem Edelstein (ohne Faehigkeit)."""
+        x = s.x; n = 18; s.ground(n); s.maybe_cp(x, 40)
+        s.block(x + 1, s.g - 2, 2); s.block(x + 5, s.g - 4, 2); s.block(x + 9, s.g - 6, 3)
+        s.coins(x + 1, s.g - 4, 2); s.coins(x + 5, s.g - 6, 2); s.items.append([item, x + 10, s.g - 7]); s.coins(x + 9, s.g - 9, 3)
+        s.enemy(s.walker_kind(), x + 15)
+        s.x += n
+
+    def ledge(s, item='gem'):
+        """Hohe Kante (Doppelsprung)."""
+        x = s.x; n = 12; s.ground(n); s.maybe_cp(x, 40)
+        s.solids.append([x + 4, s.g - 5, 3, 1]); s.items.append([item, x + 5, s.g - 6]); s.coins(x + 3, s.g - 3, 1); s.x += n
+
+    def glide_route(s, item='gem'):
+        x = s.x; n = 34; s.ground(n); s.maybe_cp(x, 40)
+        s.block(x + 1, s.g - 2, 2); s.block(x + 4, s.g - 4, 2); s.block(x + 7, s.g - 6, 3)
+        s.solids.append([x + 21, s.g - 6, 3, 1])
+        s.coins(x + 11, s.g - 8, 9); s.items.append([item, x + 22, s.g - 7]); s.x += n
+
+    # ------------------------------------------------------------- Faehigkeits-Hauptwege
+    def cliff(s, h=5):
+        x = s.x; s.ground(14); s.maybe_cp(x, 40); s.block(x + 6, s.g - h, 3); s.coins(x + 6, s.g - h - 2, 3); s.x += 14
+
+    def wide_pit(s, n=10):
+        for i in range(n - 2): s.items.append(['coin', s.x + 1 + i, s.g - 4 + (3 * i) // (n - 3), 1])   # Gleitbahn: sinkt langsam
+        s.x += n
+
+    def door(s):
+        x = s.x; s.ground(10); s.maybe_cp(x, 40); s.cracked.append([x + 5, s.g - 7, 1, 7]); s.coins(x + 7, s.g - 1, 3); s.x += 10
+
+    def shrine(s, item):
+        x = s.x; s.ground(16); s.cp(x + 1)
+        s.block(x + 6, s.g - 1, 4); s.items.append([item, x + 7, s.g - 2]); s.coins(x + 11, s.g - 1, 3); s.x += 16
+
+    def finish(s, pyramid=False):
+        if pyramid:
+            s.flat(4, en=0, cp=False, coins=False)
+            s.stairs(True, 5, 1, 2)
+            x = s.x; s.ground(8); s.goal = {'x': x + 4, 'y': s.g - 1}; s.x += 8
+        else:
+            x = s.x; s.ground(12); s.goal = {'x': x + 8, 'y': s.g - 1}; s.x += 12
+
+    def sanitize(s):
+        """Entfernt/verschiebt Gegner, die in Fels stehen oder in der Luft schweben wuerden."""
+        W = s.x + 4
+        grid = [[0] * W for _ in range(H)]
+        def fill(r, v=1):
+            for y in range(r[1], min(H, r[1] + r[3])):
+                for x in range(max(0, r[0]), min(W, r[0] + r[2])): grid[y][x] = v
+        for r in s.solids + s.cracked + s.secretWalls: fill(r)
+        for r in s.springs: fill([r[0], r[1], r[2], 1])
+        for r in s.oneways: fill([r[0], r[1], r[2], 1], 2)
+        def solid(x, y): return 0 <= x < W and 0 <= y < H and grid[y][x] in (1, 2)
+        keep = []
+        for e in s.enemies:
+            k, x, y = e[0], e[1], e[2]
+            if k in ('flyer', 'bat'):
+                n = 0
+                while (solid(x, y) or solid(x, y - 1)) and n < 6: y -= 1; n += 1
+                if n >= 6: continue
+                e[2] = y
+            else:
+                if solid(x, y) or not solid(x, y + 1) or solid(x, y - 1): continue
+            keep.append(e)
+        s.enemies = keep
+
+    # ------------------------------------------------------------- Ausgabe
     def js(s):
         def fmt(v): return json.dumps(v, ensure_ascii=False, separators=(', ', ': '))
-        def lst(name, rows, per=1):
+        def lst(name, rows):
             if not rows: return ''
-            lines = ['    ' + fmt(r) for r in rows]
-            return '  %s: [\n%s\n  ],\n' % (name, ',\n'.join(lines))
+            return '  %s: [\n%s\n  ],\n' % (name, ',\n'.join('    ' + fmt(r) for r in rows))
         out = '// %s – %s%s\n// Erzeugt mit tools/gen_levels.py (Daten, von Hand editierbar). Maße in Tiles.\nMB.registerLevel({\n' % (s.id, s.name, ('. ' + s.cover) if s.cover else '')
-        out += "  id: '%s', name: '%s', biome: '%s', music: '%s',\n  width: %d, height: 14,\n" % (s.id, s.name, s.biome, s.music, s.x + 4)
-        out += "  start: { x: 2, y: 10 }, goal: { x: %d, y: %d },\n" % (s.goal['x'], s.goal['y'])
+        out += "  id: '%s', name: '%s', biome: '%s', music: '%s',\n  width: %d, height: %d,\n" % (s.id, s.name, s.biome, s.music, s.x + 4, H)
+        out += "  start: { x: 2, y: %d }, goal: { x: %d, y: %d },\n" % (G0 - 1, s.goal['x'], s.goal['y'])
         out += '  checkpoints: %s,\n' % fmt(s.cps)
-        out += lst('solids', s.solids) + lst('cracked', s.cracked) + lst('oneways', s.oneways) + lst('movers', s.movers) + lst('spikes', s.spikes)
-        out += lst('items', s.items) + lst('enemies', s.enemies)
+        for k in ('solids', 'cracked', 'secretWalls', 'springs', 'oneways', 'hidden', 'dark', 'movers', 'spikes', 'items', 'enemies'):
+            out += lst(k, getattr(s, k))
         return out.rstrip(',\n') + '\n});\n'
 
 
-def start(L): L.flat(10, en=0, cp=False)
+# ===================================================================== Level-Aufbau
+def start(L): L.flat(10, en=0, cp=False, coins=True)
 
 
-def body(L, length, pool, secrets):
-    """pool: Liste (Name, Gewicht). secrets: Liste von Namen, die gleichmäßig verteilt werden."""
-    names = [p[0] for p in pool]; weights = [p[1] for p in pool]
-    marks = [(i + 1) / (len(secrets) + 1) * length for i in range(len(secrets))]
-    secrets = list(secrets)
-    L.flat(8)   # ruhiger Einstieg nach dem Startstück
-    while L.x < length:
-        if secrets and L.x >= marks[0]:
-            marks.pop(0); name = secrets.pop(0)
-            if name == 'route_gem': L.route_gem()
-            elif name == 'ledge': L.ledge()
-            elif name == 'glide_route': L.glide_route()
-            elif name == 'cache': L.cache()
-        else:
-            k = L.r.choices(names, weights)[0]
-            if k == 'gap': L.gap(L.r.choice([3, 4]))
-            elif k == 'stones': L.stones(L.r.choice([5, 6, 7]))
-            elif k == 'mover_h': L.mover_h(L.r.choice([9, 10, 12]))
-            elif k == 'mover_v': L.mover_v(7)
-            elif k == 'hill': L.hill(L.r.choice([5, 6, 8]), L.r.choice([2, 3]))
-            elif k == 'spikes': L.spikes_(L.r.choice([2, 3]))
-            elif k == 'flat': L.flat(L.r.randint(8, 14)); continue
-        L.flat(L.r.randint(6, 10))
+def back_to_ground(L):
+    """Nach Aufzug o. ae.: Boden in Stufen wieder auf Standardhoehe bringen."""
+    while L.g < G0:
+        L.stairs(False, 1, 2 if G0 - L.g >= 2 else 1, 3); L.flat(3, en=0, cp=False, coins=False)
 
 
-def make(id, name, biome, music, seed, length, diff, kinds, pool, secrets, shrine=None, cover=''):
+class Plan:
+    """Zieht Bausteine nach Gewicht (nie derselbe zweimal hintereinander) und baut Geheimnisse gleichmaessig ein."""
+    def __init__(s, L, pool): s.L = L; s.pool = pool; s.prev = None
+
+    def pick(s):
+        names = [p[0] for p in s.pool if p[0] != s.prev]; ws = [p[1] for p in s.pool if p[0] != s.prev]
+        return s.L.r.choices(names, ws)[0]
+
+    def run(s, length, secrets):
+        L = s.L; secrets = list(secrets)
+        marks = [(i + 1) / (len(secrets) + 1) * length for i in range(len(secrets))]
+        L.flat(8, cp=False)
+        while L.x < length:
+            if secrets and L.x >= marks[0]:
+                marks.pop(0); secrets.pop(0)(L); L.flat(L.rnd(6, 9)); s.prev = None; continue
+            k = s.pick(); s.prev = k; s.apply(k)
+            L.flat(L.rnd(8, 12))
+            back_to_ground(L)
+
+    def apply(s, k):
+        L = s.L; r = L.r
+        if k == 'flat': L.flat(r.randint(9, 15))
+        elif k == 'gap': L.gap(r.choice([3, 4]))
+        elif k == 'stones': L.stones(r.choice([7, 8, 9]))
+        elif k == 'pipes': L.pipes(r.choice([2, 3]))
+        elif k == 'hill': L.hill(r.choice([5, 6, 8]), r.choice([2, 3]))
+        elif k == 'mountain': L.mountain(r.choice([2, 3]), 2, r.choice([8, 10]))
+        elif k == 'spikes': L.spikes_(r.choice([2, 3]))
+        elif k == 'spike_pit': L.spike_pit(r.choice([2, 3]))
+        elif k == 'platform_run': L.platform_run(r.choice([16, 20]))
+        elif k == 'high_road': L.high_road(r.choice([22, 26]))
+        elif k == 'bridge': L.bridge(r.choice([10, 12, 14]), True)
+        elif k == 'cave': L.cave(r.choice([18, 22, 26]))
+        elif k == 'lift_h': L.lift_h(r.choice([10, 12]))
+        elif k == 'lift_v': L.lift_v(5)
+        elif k == 'spring_leap': L.spring_leap(r.choice([6, 7]))
+        elif k == 'gauntlet': L.flat(r.randint(14, 18), en=3)
+        elif k == 'rolling': L.rolling(r.choice([4, 5, 6]))
+        elif k == 'bounce': L.bounce_chain(r.choice([2, 3]))
+        else: raise Exception(k)
+
+
+def mix(a, b):
+    out = []
+    for i in range(max(len(a), len(b))):
+        if i < len(a): out.append(a[i])
+        if i < len(b): out.append(b[i])
+    return out
+
+
+def make(id, name, biome, music, seed, length, diff, kinds, pool, secrets, features=(), shrine=None, cover='', pyramid=False):
     L = Lv(id, name, biome, music, seed, diff, kinds, cover); start(L)
-    body(L, length, pool, secrets)
+    Plan(L, pool).run(length, mix(list(features), list(secrets)))
     if shrine: L.flat(8); L.shrine(shrine)
-    L.flat(6); L.finish(); return L
+    L.flat(6); L.finish(pyramid); return L
 
 
-EASY = [('flat', 3), ('gap', 3), ('hill', 3), ('spikes', 1), ('stones', 1)]
-MID  = [('flat', 2), ('gap', 3), ('hill', 3), ('spikes', 2), ('stones', 2), ('mover_h', 2), ('mover_v', 1)]
-HARD = [('gap', 3), ('hill', 3), ('spikes', 3), ('stones', 3), ('mover_h', 3), ('mover_v', 2)]
+# ------ Bausteinlisten (Name, Gewicht)
+EASY = [('flat', 2), ('gap', 3), ('hill', 3), ('pipes', 2), ('stones', 2), ('platform_run', 2), ('spikes', 1), ('rolling', 2)]
+GRASS2 = EASY + [('spring_leap', 1), ('bounce', 1)]
+WOOD = [('gap', 2), ('hill', 2), ('bridge', 3), ('platform_run', 2), ('cave', 2), ('mountain', 2), ('stones', 2), ('spikes', 1), ('rolling', 2)]
+WOOD2 = WOOD + [('lift_h', 2), ('spring_leap', 1), ('spike_pit', 1), ('bounce', 1)]
+DRY = [('pipes', 3), ('mountain', 3), ('gap', 2), ('spikes', 2), ('platform_run', 2), ('lift_h', 2), ('spring_leap', 2), ('gauntlet', 1), ('rolling', 2)]
+DRY2 = DRY + [('lift_v', 1), ('spike_pit', 2), ('bounce', 1)]
+MARSH = [('bridge', 3), ('stones', 3), ('cave', 2), ('spikes', 2), ('platform_run', 2), ('hill', 2), ('gap', 2), ('lift_h', 1), ('rolling', 1)]
+MARSH2 = MARSH + [('mountain', 1), ('spike_pit', 2), ('lift_v', 1), ('spring_leap', 1), ('gauntlet', 1), ('bounce', 1)]
+
+
+# ------ Geheimnis-Baukasten (alle OHNE Faehigkeiten erreichbar; Faehigkeiten oeffnen nur ganze Level)
+def S_hut(item=None): return lambda L: L.hut(5, item)
+def S_pit(item=None): return lambda L: L.secret_pit(item)
+def S_spring(item=None): return lambda L: L.spring_cache(item)
+def S_tower(item='gem'): return lambda L: L.gem_tower(item)
+# ------ Parallele Wege
+def F_under(L): L.underground(L.rnd(22, 28))
+def F_sky(L): L.sky_road(L.rnd(32, 38))
+def F_skypit(L): L.sky_over_pit(L.r.choice([12, 14, 16]))
+def F_bounce(L): L.bounce_chain(3)
+
 
 levels = [
-    make('level-001', 'Wiesenpfad', 'grassland', 'meadow', 101, 150, 0.1, ('walker',), EASY, ['route_gem', 'ledge'], cover='Einstieg, ohne Fähigkeiten spielbar'),
+    make('level-001', 'Wiesenpfad', 'grassland', 'meadow', 301, 150, 0.1, ('walker',), EASY,
+         [S_tower(), S_hut('gem'), S_spring(), S_pit('moon')], [F_sky, F_under], cover='Einstieg, ohne Fähigkeiten spielbar', pyramid=True),
     # Nord (Waldrand) -> Hoppel
-    make('level-002', 'Blumenhang', 'grassland', 'meadow', 102, 190, 0.2, ('walker',), EASY, ['route_gem', 'ledge']),
-    make('level-003', 'Birkenpfad', 'grassland_wood', 'wood', 103, 210, 0.3, ('walker', 'flyer'), MID, ['route_gem', 'cache']),
-    make('level-004', 'Hoppels Hügel', 'grassland_wood', 'wood', 104, 230, 0.45, ('walker', 'flyer', 'hopper'), MID, ['route_gem', 'glide_route'], shrine='c_hoppel', cover='Ende der Nordroute: Begleiter Hoppel'),
+    make('level-002', 'Blumenhang', 'grassland', 'meadow', 302, 170, 0.2, ('walker', 'beetle'), GRASS2,
+         [S_tower(), S_hut('heart'), S_spring('moon'), S_pit('gem')], [F_under, F_skypit]),
+    make('level-003', 'Birkenpfad', 'grassland_wood', 'wood', 303, 190, 0.3, ('walker', 'flyer', 'frog'), WOOD,
+         [S_tower(), S_pit('heart'), S_hut('moon'), S_spring('gem')], [F_sky, F_under]),
+    make('level-004', 'Hoppels Hügel', 'grassland_wood', 'wood', 304, 200, 0.45, ('walker', 'flyer', 'frog', 'beetle'), WOOD2,
+         [S_tower(), S_spring('moon'), S_hut('heart'), S_pit('gem')], [F_skypit, F_under, F_bounce], shrine='c_hoppel', cover='Ende der Nordroute: Begleiter Hoppel'),
     # Ost (Trockenland) -> Flatter
-    make('level-005', 'Trockenwiese', 'grassland_dry', 'dry', 105, 200, 0.25, ('walker', 'hopper'), EASY + [('mover_h', 1)], ['route_gem', 'ledge']),
-    make('level-006', 'Staubweg', 'grassland_dry', 'dry', 106, 220, 0.4, ('walker', 'hopper', 'flyer'), MID, ['route_gem', 'cache', 'ledge']),
-    make('level-007', 'Flatters Klippe', 'grassland_dry', 'dry', 107, 240, 0.55, ('walker', 'hopper', 'flyer'), HARD, ['route_gem', 'glide_route'], shrine='c_flatter', cover='Ende der Ostroute: Begleiter Flatter'),
+    make('level-005', 'Trockenwiese', 'grassland_dry', 'dry', 305, 180, 0.25, ('walker', 'beetle'), DRY,
+         [S_tower(), S_hut('moon'), S_pit('gem'), S_spring('heart')], [F_under, F_sky]),
+    make('level-006', 'Staubweg', 'grassland_dry', 'dry', 306, 200, 0.4, ('walker', 'beetle', 'spiny', 'flyer'), DRY2,
+         [S_tower(), S_spring('moon'), S_hut('gem'), S_pit('heart')], [F_skypit, F_under, F_bounce]),
+    make('level-007', 'Flatters Klippe', 'grassland_dry', 'dry', 307, 210, 0.55, ('walker', 'beetle', 'spiny', 'frog', 'flyer'), DRY2,
+         [S_tower(), S_pit('moon'), S_hut('heart'), S_spring('gem')], [F_sky, F_under, F_bounce], shrine='c_flatter', cover='Ende der Ostroute: Begleiter Flatter'),
     # Süd (Moor) -> Brocki
-    make('level-008', 'Schilfufer', 'grassland_marsh', 'marsh', 108, 200, 0.25, ('walker', 'flyer'), EASY + [('gap', 2)], ['route_gem', 'ledge']),
-    make('level-009', 'Moorpfad', 'grassland_marsh', 'marsh', 109, 220, 0.4, ('walker', 'flyer', 'hopper'), MID, ['route_gem', 'cache', 'glide_route']),
-    make('level-010', 'Brockis Grotte', 'grassland_marsh', 'marsh', 110, 240, 0.55, ('walker', 'flyer', 'hopper'), HARD, ['route_gem', 'ledge'], shrine='c_brocki', cover='Ende der Südroute: Begleiter Brocki'),
+    make('level-008', 'Schilfufer', 'grassland_marsh', 'marsh', 308, 180, 0.25, ('walker', 'frog', 'flyer'), MARSH,
+         [S_tower(), S_hut('moon'), S_pit('gem'), S_spring()], [F_under, F_skypit]),
+    make('level-009', 'Moorpfad', 'grassland_marsh', 'marsh', 309, 200, 0.4, ('walker', 'frog', 'bat', 'beetle'), MARSH2,
+         [S_tower(), S_spring('moon'), S_hut('gem'), S_pit('heart')], [F_under, F_sky, F_bounce]),
+    make('level-010', 'Brockis Grotte', 'grassland_marsh', 'marsh', 310, 210, 0.55, ('walker', 'frog', 'bat', 'spiny'), MARSH2,
+         [S_tower(), S_pit('moon'), S_hut('heart'), S_spring('gem')], [F_skypit, F_under, F_bounce], shrine='c_brocki', cover='Ende der Südroute: Begleiter Brocki'),
 ]
 
 
-def gated(id, name, biome, music, seed, cover, build):
-    L = Lv(id, name, biome, music, seed, 0.4, ('walker', 'hopper', 'flyer'), cover); start(L); build(L); L.flat(6); L.finish(); return L
+# ------ Level, die erst mit einem Begleiter betretbar sind (Karte: data/world-map.js). Darin darf die jeweilige Faehigkeit voll genutzt werden.
+def gated(id, name, biome, music, seed, cover, build, kinds=('walker', 'beetle', 'flyer', 'spiny')):
+    L = Lv(id, name, biome, music, seed, 0.4, kinds, cover); start(L); build(L); L.flat(6); L.finish(); return L
 
 
-def b11(L):  # Doppelsprung: Felswände auf dem Hauptweg
-    for i in range(3): L.flat(8); L.cliff(5); L.flat(6); L.gap(3)
-    L.flat(8); L.ledge('gem'); L.flat(8); L.cliff(5); L.flat(6); L.spikes_(3); L.flat(8)
-    L.shrine('heartup')
+def b11(L):  # Doppelsprung (Hoppel): Felswaende auf dem Hauptweg
+    for i in range(2): L.flat(8); L.cliff(5); L.flat(6); L.gap(3)
+    L.flat(8); L.sky_road(34); L.flat(8); L.cliff(5); L.flat(6); L.underground(24); L.flat(8); L.ledge('gem'); L.flat(8)
+    L.cliff(5); L.flat(6); L.hut(5, 'moon'); L.flat(6); L.spikes_(3); L.flat(8); L.cliff(5); L.flat(8); L.shrine('heartup')
 
 
-def b12(L):  # Gleiten: 10 Felder breite Schluchten
-    for i in range(3): L.flat(10); L.wide_pit(10); L.flat(8); L.hill(6, 2, 1)
-    L.flat(8); L.spikes_(2); L.flat(10); L.wide_pit(10); L.flat(8); L.route_gem(); L.flat(8); L.wide_pit(10)
+def b12(L):  # Gleiten (Flatter): breite Schluchten
+    for i in range(2): L.flat(10); L.wide_pit(10); L.flat(8); L.hill(6, 2)
+    L.flat(8); L.underground(24); L.flat(8); L.spikes_(2); L.flat(10); L.wide_pit(10); L.flat(8); L.gem_tower(); L.flat(8)
+    L.sky_road(34); L.flat(8); L.secret_pit('moon'); L.flat(8); L.wide_pit(10); L.flat(8); L.glide_route('gem'); L.flat(8); L.wide_pit(10)
     L.flat(10); L.shrine('heartup')
 
 
-def b13(L):  # Rammstoß: brüchige Wände auf dem Hauptweg
-    for i in range(3): L.flat(10); L.door(); L.flat(6); L.hill(6, 2, 1)
-    L.flat(8); L.route_gem(); L.flat(8); L.door(); L.flat(6); L.spikes_(3); L.flat(8); L.cache('gem'); L.flat(6); L.door()
-    L.flat(8); L.shrine('heartup')
+def b13(L):  # Rammstoß (Brocki): bruechige Waende
+    for i in range(2): L.flat(10); L.door(); L.flat(6); L.hill(6, 2)
+    L.flat(8); L.underground(24); L.flat(8); L.gem_tower(); L.flat(8); L.door(); L.flat(6); L.sky_road(34); L.flat(8); L.spikes_(3); L.flat(8)
+    L.dash_vault('gem'); L.flat(8); L.hut(5, 'moon'); L.flat(6); L.door(); L.flat(8); L.shrine('heartup')
 
 
 levels += [
-    gated('level-011', 'Hochplateau', 'grassland_dry', 'dry', 111, 'Geheimweg: Felswände (Doppelsprung)', b11),
-    gated('level-012', 'Windschlucht', 'grassland_wood', 'wood', 112, 'Geheimweg: breite Schluchten (Gleiten)', b12),
-    gated('level-013', 'Felsenkammer', 'grassland_marsh', 'marsh', 113, 'Geheimweg: brüchige Wände (Rammstoß)', b13),
+    gated('level-011', 'Hochplateau', 'grassland_dry', 'dry', 311, 'Geheimweg: Felswände (Doppelsprung)', b11),
+    gated('level-012', 'Windschlucht', 'grassland_wood', 'wood', 312, 'Geheimweg: breite Schluchten (Gleiten)', b12),
+    gated('level-013', 'Felsenkammer', 'grassland_marsh', 'marsh', 313, 'Geheimweg: brüchige Wände (Rammstoß)', b13),
 ]
-# Pilzhain: ruhiger Bonus mit vielen Münzen
-P = Lv('level-014', 'Pilzhain', 'grassland_wood', 'wood', 114, 0.15, ('walker', 'flyer'), 'Geheimes Bonuslevel'); start(P)
-body(P, 150, EASY + [('stones', 2)], ['route_gem', 'route_gem'])
-for _ in range(1): pass
+# Pilzhain: ruhiger Bonus mit vielen Münzen und Verstecken
+P = Lv('level-014', 'Pilzhain', 'grassland_wood', 'wood', 314, 0.15, ('walker', 'flyer', 'frog'), 'Geheimes Bonuslevel'); start(P)
+Plan(P, EASY + [('stones', 2), ('bridge', 2)]).run(150, mix([F_under, F_sky], [S_hut('coin'), S_tower(), S_pit('moon'), S_spring('gem'), S_hut('heart')]))
 P.flat(8); P.shrine('heartup'); P.flat(6); P.finish(); levels.append(P)
+
+
+# ------ Geheimlevel (neue Biome)
+def sky_level():
+    """Wolkenreich: Wolken (One-Way), Federn und springende Inseln, viele Münzen."""
+    L = Lv('level-015', 'Wolkenreich', 'sky', 'sky', 315, 0.3, ('flyer', 'bat'), 'Geheimlevel: Wolken und Federn'); start(L)
+    L.flat(8, en=0)
+    for i in range(5):
+        cx = L.x; y = L.g; last = cx
+        for _ in range(L.rnd(4, 5)):
+            w = L.rnd(3, 4); y = max(L.g - 3, min(L.g, y + L.r.choice([-2, -1, 0, 1, 2])))
+            L.oneways.append([cx, y, w]); L.coins(cx, y - 2, w)
+            if L.r.random() < 0.3: L.enemy('flyer', cx + 1, y - 4, range=2)
+            last = cx + w; cx = last + L.rnd(2, 3)
+        L.x = last + 1
+        L.flat(L.rnd(6, 8), en=1)
+        if i == 0: L.bounce_chain(3); L.flat(8, en=1)
+        if i == 1: L.spring_cache('heart')
+        if i == 2: L.hut(5, 'gem'); L.underground(24); L.flat(8)
+        if i == 3: L.spring_cache('moon')
+        if i == 4: L.lift_h(12); L.flat(6, en=0)
+    L.hut(5, 'heart'); L.flat(8, en=0); L.finish(True); return L
+
+
+def cave_level():
+    L = Lv('level-016', 'Kristallhöhle', 'cave', 'cave', 316, 0.5, ('walker', 'bat', 'spiny', 'beetle'), 'Geheimlevel: Höhle mit vielen Verstecken'); start(L)
+    L.flat(8, en=0)
+    for i in range(6):
+        L.cave(L.rnd(20, 28)); L.cave_pit(3); L.cave(14, True)
+        L.flat(6, en=0)
+        [lambda: L.hut(5, 'coin'), lambda: L.secret_pit('gem'), lambda: L.spring_cache('gem'),
+         lambda: L.hut(5, 'heart'), lambda: L.secret_pit('moon'), lambda: L.hut(6, 'gem')][i]()
+        L.flat(L.rnd(5, 7))
+        if i == 1: L.underground(26); L.flat(6)
+        if i == 3: L.sky_road(34); L.flat(6)
+    L.flat(8); L.finish(); return L
+
+
+def ruins_level():
+    L = Lv('level-017', 'Alte Schmiede', 'ruins', 'ruins', 317, 0.6, ('walker', 'spiny', 'beetle', 'frog'), 'Geheimlevel: Ruinen, Zinnen und Stacheln'); start(L)
+    Plan(L, [('pipes', 3), ('mountain', 3), ('spike_pit', 3), ('spikes', 2), ('lift_h', 2), ('platform_run', 2), ('stones', 2), ('gap', 2), ('gauntlet', 2), ('spring_leap', 1), ('bridge', 1), ('rolling', 2), ('bounce', 1)]) \
+        .run(220, mix([F_under, F_skypit, F_sky], [S_tower(), S_hut('moon'), S_pit('heart'), S_spring('gem')]))
+    L.flat(8); L.finish(True); return L
+
+
+def moon_level():
+    L = Lv('level-018', 'Mondgarten', 'night', 'moon', 318, 0.7, ('walker', 'bat', 'beetle', 'spiny', 'frog', 'flyer'), 'Geheimlevel: Finale unter dem Mond'); start(L)
+    Plan(L, [('mountain', 2), ('spike_pit', 2), ('lift_h', 2), ('lift_v', 1), ('stones', 3), ('cave', 2), ('bridge', 2), ('spring_leap', 2), ('pipes', 2), ('gauntlet', 2), ('platform_run', 2), ('spikes', 2), ('rolling', 2), ('bounce', 2)]) \
+        .run(250, mix([F_under, F_sky, F_bounce, F_skypit], [S_tower(), S_hut('heart'), S_pit('gem'), S_spring('moon'), S_hut('gem')]))
+    L.flat(8); L.shrine('heartup'); L.flat(6); L.finish(True); return L
+
+
+levels += [sky_level(), cave_level(), ruins_level(), moon_level()]
+
+
+# ===================================================================== Pruefung Durchgangshoehe
+def check_clearance(L):
+    W = L.x + 4
+    grid = [[0] * W for _ in range(H)]
+    def fill(r):
+        for y in range(r[1], min(H, r[1] + r[3])):
+            for x in range(max(0, r[0]), min(W, r[0] + r[2])): grid[y][x] = 1
+    for r in L.solids + L.cracked + L.secretWalls: fill(r)
+    for r in L.springs: fill([r[0], r[1], r[2], 1])
+    errs = []
+    for x in range(W):
+        y = 0
+        while y < H:
+            if grid[y][x] == 0:
+                y0 = y
+                while y < H and grid[y][x] == 0: y += 1
+                if y0 > 0 and grid[y0 - 1][x] != 0 and y < H and y - y0 == 1: errs.append((x, y0))
+            else: y += 1
+    return errs
+
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
+    bad = False
+    for L in levels:
+        L.sanitize()
+        e = check_clearance(L)
+        if e: bad = True; print('ZU ENG', L.id, e[:6])
+    if bad: sys.exit('Abbruch: Stellen mit nur 1 Tile Durchgangshoehe.')
     for L in levels:
         open(os.path.join(OUT, L.id + '.js'), 'w', encoding='utf-8').write(L.js())
     open(os.path.join(OUT, 'level-list.js'), 'w', encoding='utf-8').write(
         '// Liste aller Level-Dateien in levels/. Neues Level: Datei anlegen + hier eintragen (+ Knoten in data/world-map.js).\nMB.levelList = [%s];\n'
         % ', '.join("'%s'" % L.id for L in levels))
-    for L in levels: print(L.id, L.name, 'Breite', L.x + 4, 'Items', len(L.items), 'Gegner', len(L.enemies))
+    for L in levels: print(L.id, L.name, 'Breite', L.x + 4, 'Items', len(L.items), 'Gegner', len(L.enemies), 'Fahnen', len(L.cps))
