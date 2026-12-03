@@ -6,7 +6,7 @@
 //
 // Aufbau: Start in der Mitte, drei Himmelsrichtungen mit je 3 Leveln. Am Ende jeder Richtung wartet ein Begleiter
 // (N: Hoppel, O: Flatter, S: Brocki) und ein Tor zu einem neuen Biom. Die Fähigkeiten öffnen Geheimwege in den anderen Richtungen.
-MB.data.worldMap = {
+VG.data.worldMap = {
   start: 'level-001',
   width: 1000, height: 720,
   labels: [{ x: 500, y: 30, text: 'Nord' }, { x: 960, y: 360, text: 'Ost' }, { x: 500, y: 700, text: 'Süd' }],

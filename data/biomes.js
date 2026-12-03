@@ -1,6 +1,6 @@
 // Biome = Farbpaletten + Musik. Teilbereiche des Anfangsbioms: grassland_wood (Nord), _dry (Ost), _marsh (Süd).
 // Neues Biom: Eintrag ergänzen (gleiche Palette-Schlüssel).
-MB.data.biomes = {
+VG.data.biomes = {
   grassland: { name: 'Grasland', music: 'meadow', palette: {
     skyTop: '#3f9cf5', skyBottom: '#bfe8ff', cloud: '#ffffff', hillsFar: '#9bd9b0', hillsNear: '#63bd7f',
     dirt: '#8a5a34', dirtDark: '#6e4527', grass: '#4cc34a', grassLight: '#86e472', plank: '#c98f4a', plankDark: '#9b6a30', spike: '#d5dbe6' } },

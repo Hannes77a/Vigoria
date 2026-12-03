@@ -1,14 +1,13 @@
 // Eingabe: Steuerkreuz (Wischen/Multi-Touch), Tasten-Buttons (data-act), Tastatur, Maus (zum Testen). Liefert held/pressed pro Aktion.
-MB.Controls = (function () {
-  var ACTS = ['left', 'right', 'jump', 'slot1', 'slot2', 'slot3', 'pause'];
-  var keys = MB.config.controls.keys;
+VG.Controls = (function () {
+  var ACTS = ['left', 'right', 'up', 'down', 'jump', 'jumpb', 'slot1', 'slot2', 'slot3', 'pause'];   // jumpb = nur Sprungtaste/Leertaste (nicht Steuerkreuz hoch)
+  var keys = VG.config.controls.keys;
   var keyDown = {}, touches = {}, mouseActs = [];
   var state = {}, latched = {}, held = {}, pressed = {};
   var btns = [], dpad = null;
   ACTS.forEach(function (a) { state[a] = false; latched[a] = false; held[a] = false; pressed[a] = false; });
 
-  function keyAct(code) { for (var a in keys) if (keys[a].indexOf(code) >= 0) return a; return null; }
-  function dpadUpJumps() { var s = MB.Save && MB.Save.data && MB.Save.data.settings; return !s || s.dpadUp !== false; }
+  function dpadUpJumps() { var s = VG.Save && VG.Save.data && VG.Save.data.settings; return !s || s.dpadUp !== false; }
   // Welche Aktionen löst ein Berührungspunkt aus? (Steuerkreuz: nach Lage zur Mitte, Buttons: data-act)
   function actsAt(x, y) {
     var el = document.elementFromPoint(x, y); if (!el || !el.closest) return [];
@@ -16,10 +15,12 @@ MB.Controls = (function () {
     if (dp) {
       var r = dp.getBoundingClientRect(), dx = (x - (r.left + r.width / 2)) / (r.width / 2), dy = (y - (r.top + r.height / 2)) / (r.height / 2), out = [];
       if (dx < 0) out.push('left'); else if (dx > 0) out.push('right');
-      if (dy < -0.4 && dpadUpJumps()) out.push('jump');
+      if (dy < -0.4) { out.push('up'); if (dpadUpJumps()) out.push('jump'); }   // hoch: klettern/Röhre (und je nach Option springen)
+      if (dy > 0.4) out.push('down');
       return out;
     }
-    var b = el.closest('[data-act]'); return b ? [b.getAttribute('data-act')] : [];
+    var b = el.closest('[data-act]'); if (!b) return [];
+    var act = b.getAttribute('data-act'); return act === 'jump' ? ['jump', 'jumpb'] : [act];
   }
   function recompute(silent) {
     var on = {}, id;
@@ -42,10 +43,19 @@ MB.Controls = (function () {
   }
   function init() {
     btns = [].slice.call(document.querySelectorAll('[data-act]')); dpad = document.getElementById('dpad');
+    function keyActs(code) {   // alle Aktionen einer Taste (z. B. Pfeil hoch = springen + hoch); jumpb = Sprung ohne Hoch-Taste
+      var out = []; for (var a in keys) if (keys[a].indexOf(code) >= 0) out.push(a);
+      if (out.indexOf('jump') >= 0 && out.indexOf('up') < 0) out.push('jumpb');
+      return out;
+    }
     window.addEventListener('keydown', function (e) {
-      var a = keyAct(e.code); if (!a) return; e.preventDefault(); if (!e.repeat) { keyDown[a] = true; recompute(); }
+      var as = keyActs(e.code); if (!as.length) return; e.preventDefault();
+      if (!e.repeat) { as.forEach(function (a) { keyDown[a] = true; }); recompute(); }
     });
-    window.addEventListener('keyup', function (e) { var a = keyAct(e.code); if (!a) return; e.preventDefault(); keyDown[a] = false; recompute(); });
+    window.addEventListener('keyup', function (e) {
+      var as = keyActs(e.code); if (!as.length) return; e.preventDefault();
+      as.forEach(function (a) { keyDown[a] = false; }); recompute();
+    });
     ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function (n) { document.addEventListener(n, onTouch, { passive: false }); });
     document.addEventListener('mousedown', function (e) { mouseActs = actsAt(e.clientX, e.clientY); recompute(); });
     document.addEventListener('mousemove', function (e) { if (e.buttons) { mouseActs = actsAt(e.clientX, e.clientY); recompute(); } });

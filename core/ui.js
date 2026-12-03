@@ -1,5 +1,5 @@
 // DOM-Oberfläche: HUD, Begleiter-Slots, Menüs, Banner, Stumm-Knopf, Vollbild, Export/Import-Hilfen.
-MB.UI = (function () {
+VG.UI = (function () {
   var els = {}, lastHud = '', bannerT = null, slotAnimId = null, slotAnimT = 0;
   function $(id) { return document.getElementById(id); }
 
@@ -34,7 +34,7 @@ MB.UI = (function () {
       var el = document.createElement('button'); el.className = 'menu-btn' + (b.primary ? ' primary' : '') + (b.small ? ' small' : '');
       el.textContent = b.label; el.addEventListener('click', b.onClick); els.buttons.appendChild(el);
     });
-    els.screen.classList.add('show'); setInGame(false); setMap(false); MB.Controls.reset();
+    els.screen.classList.add('show'); setInGame(false); setMap(false); VG.Controls.reset();
   }
   function hideScreen() { els.screen.classList.remove('show'); }
   function startSlotAnim() {
@@ -43,7 +43,7 @@ MB.UI = (function () {
       slotAnimT += 0.016;
       els.slots.forEach(function (el) {
         var cv = el.querySelector('canvas'), id = el.dataset.creatureId;
-        if (cv && id && MB.Renderer && MB.Renderer.drawCreatureForSlot) MB.Renderer.drawCreatureForSlot(id, cv, slotAnimT);
+        if (cv && id && VG.Renderer && VG.Renderer.drawCreatureForSlot) VG.Renderer.drawCreatureForSlot(id, cv, slotAnimT);
       });
       slotAnimId = requestAnimationFrame(tick);
     }
@@ -52,10 +52,10 @@ MB.UI = (function () {
 
   // Begleiter-Slots: erst sichtbar, wenn ein Begleiter im Team ist (oder showLockedSlots)
   function updateSlots() {
-    var team = MB.Save.data.team, any = team.some(Boolean);
-    els.slotsBox.hidden = !any && !MB.config.progression.showLockedSlots;
+    var team = VG.Save.data.team, any = team.some(Boolean);
+    els.slotsBox.hidden = !any && !VG.config.progression.showLockedSlots;
     els.slots.forEach(function (el, i) {
-      var c = team[i] ? MB.data.creatures[team[i]] : null;
+      var c = team[i] ? VG.data.creatures[team[i]] : null;
       el.classList.toggle('locked', !c);
       el.dataset.creatureId = c ? c.id : '';
       el.style.background = c ? c.color : ''; el.style.color = c ? '#222' : '';
@@ -66,7 +66,7 @@ MB.UI = (function () {
           cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none;';
           el.textContent = ''; el.appendChild(cv);
         }
-        if (MB.Renderer && MB.Renderer.drawCreatureForSlot) MB.Renderer.drawCreatureForSlot(c.id, cv, slotAnimT);
+        if (VG.Renderer && VG.Renderer.drawCreatureForSlot) VG.Renderer.drawCreatureForSlot(c.id, cv, slotAnimT);
       } else {
         if (cv) cv.remove();
         el.textContent = '';
@@ -78,7 +78,7 @@ MB.UI = (function () {
     els.banner.textContent = text; els.banner.classList.add('show');
     clearTimeout(bannerT); bannerT = setTimeout(function () { els.banner.classList.remove('show'); }, 2800);
   }
-  function updateMute() { els.mute.textContent = MB.Audio.isMuted() ? '🔇' : '🔊'; }
+  function updateMute() { els.mute.textContent = VG.Audio.isMuted() ? '🔇' : '🔊'; }
   function isPortrait() { return window.matchMedia('(orientation: portrait) and (pointer: coarse)').matches; }
   function goFullscreen() {
     if (!window.matchMedia('(pointer: coarse)').matches) return;

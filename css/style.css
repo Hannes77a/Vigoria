@@ -100,8 +100,6 @@ body.opts #slots[hidden] { display: flex; }
 #options .row input[type=range] { flex: 1 1 40%; min-width: 0; }
 #options .row b { min-width: 2.2em; text-align: right; font-weight: 600; opacity: .85; }
 #options input[type=checkbox] { width: 1.6em; height: 1.6em; }
-#options .packs { margin: 6px 0; }
-#options .packrow { font-size: .85em; padding: 2px 0; }
 #options .btnrow { display: flex; gap: 10px; justify-content: space-between; margin-top: 6px; }
 
 /* Overworld-Leiste */

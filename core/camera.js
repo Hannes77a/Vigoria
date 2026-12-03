@@ -1,6 +1,6 @@
 // Weiche Kamera mit Vorausschau, an Levelgrenzen geklemmt.
-MB.Camera = (function () {
-  var G = MB.config.graphics.camera, cam = { x: 0, y: 0 };
+VG.Camera = (function () {
+  var G = VG.config.graphics.camera, cam = { x: 0, y: 0 };
   function clampAxis(v, size, view) { return size <= view ? (size - view) / 2 : Math.max(0, Math.min(v, size - view)); }
   function target(p, lv, v) {
     return {

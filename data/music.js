@@ -3,7 +3,7 @@
 // Aufbau pro Stück: bpm, bars (Takte, je 16 Schritte), chords[] pro Takt [Grundton, Typ] (Typ: m, M, 5, 7, m7, dim),
 // bass: bounce|drive|walk|gallop|drone|sparse, arp: lute|harp|bell|stab, pad: Chor an/aus, drums: 16-Zeichen-Muster (k=Bassdrum, s=Snare, h=Hi-Hat, o=offen, t=Tom, c=Becken),
 // fill: Muster für den letzten Takt, lead/lead2: Melodie-Notation "D5:2 F5:2 R:4 | ..." (Zahl = Länge in 16teln), duty: Pulsbreite, echo: Echo-Anteil.
-MB.data.music = {
+VG.data.music = {
   // Weltkarte: ruhig, düster-feierlich (BG3-Titelstimmung), nur Chor, Glocken und Bass
   map: { bpm: 72, bars: 8, duty: 0.125, leadVol: 0.17, echo: 0.45, pad: true, padVol: 0.05, bass: 'sparse', arp: 'bell', arpVol: 0.1, drums: '',
     chords: [['A3', 'm'], ['F3', 'M'], ['C3', 'M'], ['G3', 'M'], ['A3', 'm'], ['F3', 'M'], ['E3', 'M'], ['A3', 'm']],

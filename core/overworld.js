@@ -1,6 +1,6 @@
 // Overworld-Karte: Knoten = Level, Kanten = Wege (ggf. durch Fähigkeiten blockiert). Daten: data/world-map.js
-MB.Overworld = (function () {
-  var W = MB.data.worldMap, S = MB.Save, R = MB.Renderer, UI = MB.UI;
+VG.Overworld = (function () {
+  var W = VG.data.worldMap, S = VG.Save, R = VG.Renderer, UI = VG.UI;
   var active = false, onEnter = null, t = 0, manualPanTimer = 0;
   var avatar = { x: 0, y: 0, node: null }, route = [], cam = { x: 0, y: 0 }, shake = { edge: null, t: 0 }, decor = null;
 
@@ -34,7 +34,7 @@ MB.Overworld = (function () {
   }
 
   function refreshBar() {
-    var id = avatar.node, exists = !!MB.levels[id];
+    var id = avatar.node, exists = !!VG.levels[id];
     UI.setMapBar({ visible: !route.length, name: W.nodes[id].name, label: done(id) ? 'Nochmal spielen' : 'Spielen', enabled: exists });
   }
   function init(o) {
@@ -93,7 +93,7 @@ MB.Overworld = (function () {
     var from = bfs(avatar.node);
     edgesOf(id).forEach(function (e) { if (!open(e) && (other(e, id) in from) && (other(e, id) === avatar.node || done(other(e, id)))) shake = { edge: e, t: 0.5 }; });
   }
-  function enter() { if (route.length || !MB.levels[avatar.node]) return; onEnter(avatar.node); }
+  function enter() { if (route.length || !VG.levels[avatar.node]) return; onEnter(avatar.node); }
 
   function openMap() {
     active = true;
@@ -153,7 +153,7 @@ MB.Overworld = (function () {
     ctx.restore();
   }
   function draw() {
-    var ctx = R.begin(), v = R.getView(), pal = MB.data.biomes.grassland.palette, cx = Math.round(cam.x), cy = Math.round(cam.y);
+    var ctx = R.begin(), v = R.getView(), pal = VG.data.biomes.grassland.palette, cx = Math.round(cam.x), cy = Math.round(cam.y);
     if (!decor) decor = makeDecor();
     ctx.fillStyle = '#7fcf8f'; ctx.fillRect(0, 0, v.w + 1, v.h + 1);
     ctx.save(); ctx.translate(-cx, -cy);
@@ -192,7 +192,7 @@ MB.Overworld = (function () {
     });
     (W.labels || []).forEach(function (l) { ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillText(l.text, l.x, l.y); });
     // Spielfigur
-    var walking = route.length > 0, bob = walking ? Math.abs(Math.sin(t * 14)) * 4 : Math.sin(t * 3) * 1, px = Math.round(avatar.x), py = Math.round(avatar.y - 14 - bob), c = MB.config.graphics.player;
+    var walking = route.length > 0, bob = walking ? Math.abs(Math.sin(t * 14)) * 4 : Math.sin(t * 3) * 1, px = Math.round(avatar.x), py = Math.round(avatar.y - 14 - bob), c = VG.config.graphics.player;
     ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(px, avatar.y - 4, 9, 4, 0, 0, 6.283); ctx.fill();
     ctx.fillStyle = c.pants; ctx.fillRect(px - 6, py + 12, 5, 8); ctx.fillRect(px + 1, py + 12, 5, 8);
     ctx.fillStyle = c.body; ctx.fillRect(px - 7, py + 4, 14, 9); ctx.fillStyle = c.head; ctx.fillRect(px - 6, py - 6, 12, 10); ctx.fillStyle = c.hair; ctx.fillRect(px - 6, py - 6, 12, 3);

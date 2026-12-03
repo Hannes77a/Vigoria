@@ -1,9 +1,11 @@
 // Tastatur-Belegung (Desktop-Test). Touch-Buttons stehen in index.html (data-act).
-MB.config.controls = {
+VG.config.controls = {
   keys: {
     left: ['KeyA', 'ArrowLeft'],
     right: ['KeyD', 'ArrowRight'],
     jump: ['Space', 'KeyW', 'ArrowUp'],
+    up: ['KeyW', 'ArrowUp'],          // klettern, Röhre betreten (zusätzlich zu Springen)
+    down: ['KeyS', 'ArrowDown'],      // Ranke runter, Röhre betreten
     slot1: ['Digit1'],
     slot2: ['Digit2'],
     slot3: ['Digit3'],

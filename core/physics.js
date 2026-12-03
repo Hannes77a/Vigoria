@@ -1,6 +1,6 @@
 // Achsenweise Bewegung + Tile-Kollision für jeden Körper {x,y,w,h,vx,vy}.
-MB.Physics = (function () {
-  var T = MB.config.game.tile, Col = MB.Collision;
+VG.Physics = (function () {
+  var T = VG.config.game.tile, Col = VG.Collision;
   function moveBody(b, dt, lv) {
     var hit = { left: false, right: false, up: false, down: false };
     var tx, ty, i, dx = b.vx * dt, dy;

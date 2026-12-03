@@ -1,5 +1,5 @@
 // Darstellung: Sichthöhe, Kamera, Spielerfarben.
-MB.config.graphics = {
+VG.config.graphics = {
   viewHeight: 360,          // logische Pixelhöhe (wird ganzzahlig hochskaliert)
   maxDpr: 3,
   camera: { lerp: 6, lookAhead: 40, verticalAnchor: 0.58, horizontalAnchor: 0.33 },

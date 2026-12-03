@@ -1,6 +1,6 @@
-// Optionen: Musik, Lautstärke, Steuerung (Größe, Position, Transparenz), Level-Pakete. Wirkt sofort, gespeichert im Spielstand.
-MB.Options = (function () {
-  var S = MB.Save, A = MB.Audio, back = null, el = null;
+// Optionen: Musik, Lautstärke, Steuerung (Größe, Position, Transparenz). Wirkt sofort, gespeichert im Spielstand.
+VG.Options = (function () {
+  var S = VG.Save, A = VG.Audio, back = null, el = null;
   var DEF = { music: true, musicVol: 10, sfxVol: 15, dpadSize: 50, dpadX: 0, dpadY: 0, btnSize: 20, alpha: 10, dpadUp: true };
   var FIELDS = [['opt-musicvol', 'musicVol'], ['opt-sfxvol', 'sfxVol'], ['opt-dpad-size', 'dpadSize'], ['opt-dpad-x', 'dpadX'], ['opt-dpad-y', 'dpadY'], ['opt-btn-size', 'btnSize'], ['opt-alpha', 'alpha']];
   function $(id) { return document.getElementById(id); }
@@ -11,20 +11,11 @@ MB.Options = (function () {
     var s = st(), r = document.documentElement.style;
     r.setProperty('--dpad', s.dpadSize + 'vh'); r.setProperty('--dpad-x', s.dpadX + 'vw'); r.setProperty('--dpad-y', s.dpadY + 'vh');
     r.setProperty('--btn', s.btnSize + 'vh'); r.setProperty('--alpha', (s.alpha / 100).toFixed(2));
-    A.setMuted(!s.music); A.setVolumes(s.musicVol, s.sfxVol); if (MB.UI.updateMute) MB.UI.updateMute();
+    A.setMuted(!s.music); A.setVolumes(s.musicVol, s.sfxVol); if (VG.UI.updateMute) VG.UI.updateMute();
   }
   function fill() {
     var s = st(); $('opt-music').checked = !!s.music; $('opt-dpadup').checked = !!s.dpadUp;
     FIELDS.forEach(function (f) { $(f[0]).value = s[f[1]]; var o = $(f[0] + '-v'); if (o) o.textContent = s[f[1]]; });
-  }
-  function renderPacks() {
-    var box = $('opt-packs'); box.innerHTML = '';
-    MB.Packs.names().forEach(function (n) {
-      var row = document.createElement('div'); row.className = 'packrow'; row.textContent = n + ' ';
-      var b = document.createElement('button'); b.className = 'menu-btn small'; b.textContent = 'Entfernen';
-      b.addEventListener('click', function () { MB.Packs.remove(n); renderPacks(); MB.UI.banner('Beim nächsten Start entfernt'); });
-      row.appendChild(b); box.appendChild(row);
-    });
   }
   function init() {
     el = $('options');
@@ -37,13 +28,10 @@ MB.Options = (function () {
     $('opt-reset').addEventListener('click', function () {
       var s = st(); ['dpadSize', 'dpadX', 'dpadY', 'btnSize', 'alpha', 'dpadUp'].forEach(function (k) { s[k] = DEF[k]; }); apply(); fill(); S.save();
     });
-    $('opt-pack').addEventListener('click', function () {
-      MB.UI.pickFile(function (txt, name) { MB.UI.banner(MB.Packs.add(name || 'paket', txt) ? 'Paket geladen' : 'Paket ungültig'); renderPacks(); });
-    });
     $('opt-done').addEventListener('click', close);
   }
   function open(cb) {
-    back = cb; fill(); renderPacks(); MB.UI.hideScreen();
+    back = cb; fill(); VG.UI.hideScreen();
     document.body.classList.add('opts'); el.classList.add('show');
   }
   function close() {

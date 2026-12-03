@@ -1,12 +1,12 @@
 // Gegner. Verhalten über data/enemies.js -> behavior ('walk' | 'fly'). Neues Verhalten: in "behaviors" ergänzen.
-MB.Enemies = (function () {
-  var cfg = MB.config.game, T = cfg.tile, P = cfg.physics, Col = MB.Collision;
+VG.Enemies = (function () {
+  var cfg = VG.config.game, T = cfg.tile, P = cfg.physics, Col = VG.Collision;
 
   var behaviors = {
     walk: function (e, dt, lv) {
       e.vx = e.dir * e.def.speed;
       e.vy = Math.min(e.vy + P.gravity * dt, P.maxFall);
-      var hit = MB.Physics.moveBody(e, dt, lv);
+      var hit = VG.Physics.moveBody(e, dt, lv);
       if (hit.left || hit.right) e.dir *= -1;
       else if (e.def.turnAtLedge && hit.down) {
         var ax = e.dir > 0 ? e.x + e.w + 1 : e.x - 1;
@@ -19,7 +19,7 @@ MB.Enemies = (function () {
       e.hopT = (e.hopT === undefined ? e.phase : e.hopT) - dt;
       if (e.grounded && e.hopT <= 0) { e.vy = e.def.jump; e.hopT = e.def.interval; }
       e.vx = e.grounded ? 0 : e.dir * e.def.speed;
-      var hit = MB.Physics.moveBody(e, dt, lv); e.grounded = hit.down;
+      var hit = VG.Physics.moveBody(e, dt, lv); e.grounded = hit.down;
       if (hit.left || hit.right) e.dir *= -1;
     },
     fly: function (e, dt) {
@@ -33,7 +33,7 @@ MB.Enemies = (function () {
 
   // spec: [typ, tileX, tileY, {optionen}]
   function create(spec) {
-    var def = MB.data.enemies[spec[0]];
+    var def = VG.data.enemies[spec[0]];
     if (!def) { console.warn('Unbekannter Gegner:', spec[0]); return null; }
     var o = spec[3] || {};
     var e = { type: spec[0], def: def, w: def.w, h: def.h, vx: 0, vy: 0, dir: o.dir || -1, alive: true, deadT: 0, phase: o.phase || 0 };

@@ -1,16 +1,17 @@
 // Savegame. Speicher-Schicht: window.appStorage (Desktop-Rahmen), sonst localStorage (Browser/Handy).
 // Alle Daten liegen unter EINEM Schlüssel; Fehlende Felder werden mit Defaults ergänzt (zukunftssicher).
-MB.Save = (function () {
+VG.Save = (function () {
   var store = window.appStorage || {
     load: async function (k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
     save: async function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
   };
   var KEY = 'vigoria_save_v1', data = null;
+  var LEGACY_KEYS = ['monsterbound_save_v1'];   // alter Name des Spiels: Spielstände von früher werden beim ersten Start übernommen
 
   function defaults() {
     return {
       version: 3,
-      unlockedLevels: [MB.config.progression.startLevel],
+      unlockedLevels: [VG.config.progression.startLevel],
       unlockedBiomes: ['grassland'],
       creatures: [],                  // gefundene Begleiter (IDs)
       team: [null, null, null],       // aktuelles Team (3 Slots)
@@ -18,7 +19,7 @@ MB.Save = (function () {
       abilities: [],                  // freigeschaltete Fähigkeiten
       upgrades: { maxHp: 0 },         // dauerhafte Upgrades
       settings: { music: true, musicVol: 10, sfxVol: 15, dpadSize: 50, dpadX: 0, dpadY: 0, btnSize: 20, alpha: 10, dpadUp: true },
-      world: { currentLevel: MB.config.progression.startLevel, currentNode: MB.config.progression.startLevel, revealed: [], levels: {}, levelSeeds: {} }
+      world: { currentLevel: VG.config.progression.startLevel, currentNode: VG.config.progression.startLevel, revealed: [], levels: {} }
     };
   }
   function merge(base, src) {
@@ -33,7 +34,11 @@ MB.Save = (function () {
   var api = {
     load: async function () {
       data = defaults();
-      try { var raw = await store.load(KEY); if (raw) { var oldVer = raw.version || 1; merge(data, raw); if (oldVer < 3) data.settings = defaults().settings; } } catch (e) { console.warn('Save laden fehlgeschlagen', e); }
+      try {
+        var raw = await store.load(KEY), migrated = false;
+        for (var i = 0; !raw && i < LEGACY_KEYS.length; i++) { raw = await store.load(LEGACY_KEYS[i]); migrated = !!raw; }
+        if (raw) { var oldVer = raw.version || 1; merge(data, raw); if (oldVer < 3) data.settings = defaults().settings; if (migrated) await store.save(KEY, data); }
+      } catch (e) { console.warn('Save laden fehlgeschlagen', e); }
       return data;
     },
     save: function () { try { return store.save(KEY, data); } catch (e) { return false; } },   // sofort bei jeder Änderung

@@ -1,5 +1,5 @@
 // Fortschritt: Start-Bedingungen und Team-Regeln.
-MB.config.progression = {
+VG.config.progression = {
   startLevel: 'level-001',
   startCompanions: 0,       // Das Spiel beginnt OHNE Begleiter
   maxTeam: 3,

@@ -1,11 +1,11 @@
 // Fähigkeiten-Schnittstelle. Liest Team aus dem Save, Fähigkeiten aus data/abilities.js.
-MB.Abilities = (function () {
+VG.Abilities = (function () {
   var cooldowns = [0, 0, 0];
-  function creatureAt(i) { var id = MB.Save.data.team[i]; return id ? MB.data.creatures[id] : null; }
+  function creatureAt(i) { var id = VG.Save.data.team[i]; return id ? VG.data.creatures[id] : null; }
   function activate(i, ctx) {
     if (cooldowns[i] > 0) return false;
     var c = creatureAt(i); if (!c) return false;
-    var a = MB.data.abilities[c.ability];
+    var a = VG.data.abilities[c.ability];
     if (!a || typeof a.activate !== 'function') return false;
     var ok = a.activate(ctx, c);
     if (ok !== false) cooldowns[i] = a.cooldown || 0;

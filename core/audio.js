@@ -1,6 +1,6 @@
 // Musik + Effekte per WebAudio (offline, ohne Dateien). Startet erst nach der ersten Berührung/Taste (Browser-Regel).
-MB.Audio = (function () {
-  var cfg = MB.config.audio, ctx = null, master, musicGain, sfxGain, noiseBuf;
+VG.Audio = (function () {
+  var cfg = VG.config.audio, ctx = null, master, musicGain, sfxGain, noiseBuf;
   var muted = false, wanted = null, current = null, timer = null, step = 0, nextT = 0, pat = null, cache = {};
 
   function ensure() {
@@ -93,7 +93,7 @@ MB.Audio = (function () {
   }
   function snare(t, vol) { noise(t, 0.12, vol, 1700); tone(190, t, 0.07, 'triangle', vol * 0.6); }
   function build(id) {
-    var d = MB.data.music[id]; if (!d || !d.bars) return null;
+    var d = VG.data.music[id]; if (!d || !d.bars) return null;
     var total = d.bars * 16, by = [], b, i; for (i = 0; i < total; i++) by.push([]);
     function add(t, e) { if (t >= 0 && t < total) by[t].push(e); }
     parseMel(d.lead).forEach(function (n) { add(n.t, { v: 'lead', m: n.m, len: n.len }); });
@@ -177,7 +177,12 @@ MB.Audio = (function () {
     spring:  function (t) { slide(t, 220, 880, 0.25, 'square', 0.28); tone(1320, t + 0.12, 0.12, 'triangle', 0.25, sfxGain); },
     moon:    function (t) { [880, 1175, 1480, 1760, 2349].forEach(function (f, i) { tone(f, t + i * 0.07, 0.35, 'triangle', 0.32, sfxGain); }); },
     secret:  function (t) { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, t + i * 0.06, 0.16, 'square', 0.16, sfxGain); }); },
-    smash:   function (t) { noise(t, 0.25, 0.5, 300, sfxGain); slide(t, 160, 50, 0.2, 'square', 0.3); }
+    smash:   function (t) { noise(t, 0.25, 0.5, 300, sfxGain); slide(t, 160, 50, 0.2, 'square', 0.3); },
+    crumble: function (t) { noise(t, 0.12, 0.3, 500, sfxGain); tone(140, t, 0.1, 'square', 0.15, sfxGain); },
+    gate:    function (t) { slide(t, 140, 90, 0.35, 'sawtooth', 0.22); tone(523, t + 0.3, 0.12, 'square', 0.18, sfxGain); tone(784, t + 0.38, 0.2, 'square', 0.18, sfxGain); },
+    plate:   function (t) { tone(196, t, 0.08, 'square', 0.3, sfxGain); tone(262, t + 0.07, 0.12, 'square', 0.25, sfxGain); },
+    key:     function (t) { tone(1319, t, 0.07, 'triangle', 0.35, sfxGain); tone(1760, t + 0.06, 0.07, 'triangle', 0.35, sfxGain); tone(1319, t + 0.12, 0.07, 'triangle', 0.35, sfxGain); tone(1760, t + 0.18, 0.2, 'triangle', 0.35, sfxGain); },
+    warp:    function (t) { slide(t, 900, 120, 0.3, 'triangle', 0.35); slide(t + 0.3, 200, 800, 0.2, 'triangle', 0.3); }
   };
   function sfx(name) { if (!ctx || muted || ctx.state !== 'running') return; var f = SFX[name]; if (f) f(ctx.currentTime); }
   var JINGLES = {

@@ -1,5 +1,5 @@
 // Spielphysik, Spielergröße, Leben. Hier "Spielgefühl" anpassen.
-MB.config.game = {
+VG.config.game = {
   tile: 32,
   fixedStep: 1 / 60,
   player: { w: 26, h: 36, hp: 3, invulnTime: 1.4 },
@@ -20,7 +20,19 @@ MB.config.game = {
     doubleJumpVel: -560,    // Fähigkeit double_jump
     glideFall: 85,          // max. Fallgeschwindigkeit beim Gleiten (Fähigkeit glide)
     dashSpeed: 520, dashTime: 0.22,  // Fähigkeit dash (Rammstoß)
-    springVel: -980, springVelLow: -780   // Feder-Tile: Sprungtaste gehalten = höher
+    springVel: -980, springVelLow: -780,  // Feder-Tile: Sprungtaste gehalten = höher
+    // --- Mechaniken (siehe LEVEL_BAUKASTEN.md) ---
+    iceAccel: 420, iceFriction: 230,      // Eis: wenig Halt, langes Rutschen
+    beltSpeed: 90,                        // Förderband: Schiebegeschwindigkeit
+    climbSpeed: 105, climbSide: 85,       // Ranken/Leitern: hoch/runter, seitlich
+    climbJumpVel: -560,                   // Absprung von Ranke/Leiter
+    popVel: -470, popSpeed: 125,          // kleiner Hüpfer über die Kante am oberen Ende einer Ranke
+    windAccel: 3400, windMaxUp: -250      // Aufwind: Auftrieb und maximale Steiggeschwindigkeit
+  },
+  mech: {
+    crumbleDelay: 0.7,                    // Sekunden zwischen Betreten und Einsturz eines Bröckelblocks
+    crumbleBack: 3.2,                     // Sekunden bis er wieder da ist
+    ventCycle: 3.4, ventWarn: 0.7, ventOn: 1.2   // Flammenrohr: Zyklus, Vorwarnung, Feuerphase (Sekunden)
   },
   fallMargin: 64            // px unter dem Levelrand, ab denen der Spieler als abgestürzt gilt
 };
