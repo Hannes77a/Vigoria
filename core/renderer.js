@@ -319,9 +319,28 @@ VG.Renderer = (function () {
       rect('#111', x + 7 + ex * 4, y + 8, 3, 3); rect('#111', x + w - 9 + ex * 4, y + 8, 3, 3);
     });
   }
+  // Kerne besiegter Gegner (Farbe der Kraft, blinken kurz vor dem Verschwinden) + Feuerbälle
+  function drops(lv, camX, camY, t) {
+    (lv.drops || []).forEach(function (d) {
+      if (d.age > VG.config.powers.dropLife - 2 && Math.floor(t * 10) % 2) return;
+      var pw = VG.data.powers[d.power], x = R(d.x - camX), y = R(d.y - camY + Math.sin(t * 4 + d.phase) * 3);
+      ctx.globalAlpha = 0.3; ctx.fillStyle = pw.color; ctx.beginPath(); ctx.arc(x, y, 14 + Math.sin(t * 6 + d.phase) * 2, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.fillStyle = pw.color; ctx.beginPath(); ctx.arc(x, y, 8, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x - 2, y - 2, 3, 0, 6.283); ctx.fill();
+    });
+    (lv.shots || []).forEach(function (s) {
+      var x = R(s.x + s.w / 2 - camX), y = R(s.y + s.h / 2 - camY);
+      ctx.fillStyle = '#ff4d1a'; ctx.beginPath(); ctx.arc(x, y, 6, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 6.283); ctx.fill();
+    });
+  }
   function player(p, camX, camY, t) {
     if (p.invuln > 0 && !p.dead && Math.floor(t * 14) % 2 === 0) return;
     var c = G.player, x = R(p.x - camX), y = R(p.y - camY), f = p.facing;
+    if (p.power && !p.dead) {   // Aura in der Farbe der Kraft (zuletzt blinkend)
+      var pc = VG.data.powers[p.power.id].color;
+      if (p.power.t > 3 || Math.floor(t * 8) % 2) { ctx.globalAlpha = 0.22 + Math.sin(t * 8) * 0.06; ctx.fillStyle = pc; ctx.beginPath(); ctx.ellipse(x + 13, y + 19, 20, 25, 0, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1; }
+    }
     var moving = Math.abs(p.vx) > 20 && p.onGround, st = moving ? Math.floor(t * 12) % 2 : 0;
     if (p.gliding) { rect('#fff3d6', x - 10, y + 7, 10, 4); rect('#fff3d6', x + 26, y + 7, 10, 4); }
     if (p.dashT > 0) rect('rgba(255,255,255,.4)', x - f * 19, y + 7, 19, 19);
@@ -346,7 +365,7 @@ VG.Renderer = (function () {
     background(pal, camX, camY); tiles(lv, pal, camX, camY); crumbleGhosts(lv, camX, camY); spikes(lv, pal, camX, camY);
     winds(lv, camX, camY, t); pipes(lv, pal, camX, camY, t); plates(lv, camX, camY); vents(lv, camX, camY, t); torches(lv, camX, camY, t);
     checkpoints(lv, camX, camY); goal(lv, camX, camY, t); movers(lv, pal, camX, camY);
-    items(lv, camX, camY, t); enemies(lv, camX, camY, t); if (s.player) player(s.player, camX, camY, t);
+    items(lv, camX, camY, t); enemies(lv, camX, camY, t); drops(lv, camX, camY, t); if (s.player) player(s.player, camX, camY, t);
     hiddenCover(lv, pal, camX, camY); deepDark(lv, camX, camY, s.player, t);
   }
   function drawCreatureForSlot(id, canv, t) {

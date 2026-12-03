@@ -1,6 +1,6 @@
 // Eingabe: Steuerkreuz (Wischen/Multi-Touch), Tasten-Buttons (data-act), Tastatur, Maus (zum Testen). Liefert held/pressed pro Aktion.
 VG.Controls = (function () {
-  var ACTS = ['left', 'right', 'up', 'down', 'jump', 'jumpb', 'slot1', 'slot2', 'slot3', 'pause'];   // jumpb = nur Sprungtaste/Leertaste (nicht Steuerkreuz hoch)
+  var ACTS = ['left', 'right', 'up', 'down', 'jump', 'jumpb', 'slot1', 'slot2', 'slot3', 'power', 'pause'];   // jumpb = nur Sprungtaste/Leertaste (nicht Steuerkreuz hoch)
   var keys = VG.config.controls.keys;
   var keyDown = {}, touches = {}, mouseActs = [];
   var state = {}, latched = {}, held = {}, pressed = {};
@@ -14,9 +14,12 @@ VG.Controls = (function () {
     var dp = el.closest('#dpad');
     if (dp) {
       var r = dp.getBoundingClientRect(), dx = (x - (r.left + r.width / 2)) / (r.width / 2), dy = (y - (r.top + r.height / 2)) / (r.height / 2), out = [];
-      if (dx < 0) out.push('left'); else if (dx > 0) out.push('right');
-      if (dy < -0.4) { out.push('up'); if (dpadUpJumps()) out.push('jump'); }   // hoch: klettern/Röhre (und je nach Option springen)
-      if (dy > 0.4) out.push('down');
+      // Sektoren statt "links/rechts, sobald x != 0": Wer genau unten (oder oben) drückt, bewegt sich nicht seitlich.
+      // Diagonalen (z. B. oben-rechts = rennen + springen) bleiben möglich.
+      var ax = Math.abs(dx), ay = Math.abs(dy);
+      if (ax > 0.2 && ax > 0.45 * ay) out.push(dx < 0 ? 'left' : 'right');
+      if (dy < -0.4 && ay > 0.45 * ax) { out.push('up'); if (dpadUpJumps()) out.push('jump'); }   // hoch: klettern/Röhre (und je nach Option springen)
+      if (dy > 0.4 && ay > 0.45 * ax) out.push('down');
       return out;
     }
     var b = el.closest('[data-act]'); if (!b) return [];
@@ -29,7 +32,7 @@ VG.Controls = (function () {
     mouseActs.forEach(function (a) { on[a] = true; });
     ACTS.forEach(function (a) { if (on[a] && !state[a] && !silent) latched[a] = true; state[a] = on[a]; });
     btns.forEach(function (b) { b.classList.toggle('down', !!state[b.getAttribute('data-act')]); });
-    if (dpad) { dpad.classList.toggle('dl', state.left); dpad.classList.toggle('dr', state.right); dpad.classList.toggle('du', state.jump); }
+    if (dpad) { dpad.classList.toggle('dl', state.left); dpad.classList.toggle('dr', state.right); dpad.classList.toggle('du', state.up || (state.jump && !state.jumpb)); dpad.classList.toggle('dd', state.down); }
   }
   function onTouch(e) {
     var i, t, over = e.target && e.target.closest ? e.target.closest('#controls, #game') : null;

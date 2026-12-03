@@ -62,6 +62,7 @@ VG.Game = (function () {
     player = VG.Player.create(level.spawn.tx, level.spawn.ty);
     var ghosts = 0; level.items.forEach(function (i) { if (i.ghost) ghosts += (i.def.collect || {}).gems || 0; });
     stats = { coins: 0, gems: ghosts, gemKeys: [], time: 0, deaths: 0 };
+    VG.Powers.reset(level);
     VG.Camera.snap(player, level, R.getView());
   }
   function restart() { var d = stats ? stats.deaths : 0; level = VG.LevelManager.build(level.id); resetRun(); stats.deaths = d; }
@@ -148,9 +149,9 @@ VG.Game = (function () {
       if (!Col.overlap(player, e) || player.dead) return;
       var stomp = e.def.stompable && player.vy > 0 && (player.y + player.h) - e.y < 16 + player.vy * dt;
       if (stomp) {
-        e.alive = false; e.deadT = 0.25; A.sfx('stomp');
+        e.alive = false; e.deadT = 0.25; A.sfx('stomp'); VG.Powers.onKill(level, e);
         player.vy = ctrlHeld.jump ? C.physics.stompBounceHigh : C.physics.stompBounce; player.onGround = false; player.airJumps = 1;
-      } else if (player.dashT > 0) { e.alive = false; e.deadT = 0.25; A.sfx('stomp'); }
+      } else if (player.dashT > 0) { e.alive = false; e.deadT = 0.25; A.sfx('stomp'); VG.Powers.onKill(level, e); }
       else if (VG.Player.hurt(player, e.x + e.w / 2) && player.hp <= 0) die();
     });
   }
@@ -179,6 +180,7 @@ VG.Game = (function () {
     if (VG.LevelManager.revealHidden(level, player)) A.sfx('secret');
     VG.Abilities.update(dt);
     updateEnemies(dt);
+    VG.Powers.update(dt, player, level, ctrl.pressed);
     collectItems();
     for (var s = 0; s < level.spikes.length; s++) {
       if (Col.overlap(player, level.spikes[s]) && VG.Player.hurt(player, player.x + player.w / 2 + (player.facing > 0 ? 40 : -40))) { if (player.hp <= 0) die(); break; }
@@ -191,7 +193,7 @@ VG.Game = (function () {
     if (player.hp <= 0 && !player.dead) { die(); return; }
     if (level.goal && Col.overlap(player, level.goal.hit)) { complete(); return; }
     VG.Camera.update(dt, player, level, view);
-    VG.UI.setHud({ hp: player.hp, maxHp: player.maxHp, coins: stats.coins, coinsTotal: level.totals.coins, gems: stats.gems, gemsTotal: level.totals.gems, name: level.name });
+    VG.UI.setHud({ hp: player.hp, maxHp: player.maxHp, coins: stats.coins, coinsTotal: level.totals.coins, gems: stats.gems, gemsTotal: level.totals.gems, name: level.name, power: VG.Powers.hudText(player), fire: VG.Powers.fireReady(player) });
   }
 
   function loop(ts) {

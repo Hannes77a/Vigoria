@@ -15,6 +15,7 @@ VG.Player = (function () {
     p.x = (tx + 0.5) * T - p.w / 2; p.y = (ty + 1) * T - p.h;
     p.vx = 0; p.vy = 0; p.standingOn = null; p.prevBottom = p.y + p.h; p.dashT = 0; p.climbing = false; p.popT = 0; p.grabCd = 0.2;
   }
+  function pwr(p, key) { var pw = p.power; return (pw && VG.data.powers && VG.data.powers[pw.id][key]) || 1; }   // Kraft-Faktor (Sprungkraft/Tempo), sonst 1
   function approach(v, t, d) { return v < t ? Math.min(v + d, t) : Math.max(v - d, t); }
   function sfx(n) { if (VG.Audio) VG.Audio.sfx(n); }
 
@@ -103,12 +104,12 @@ VG.Player = (function () {
       else if (p.stun <= 0) {
         if (ax !== 0) {
           var a = p.onGround ? (ice ? P.iceAccel : P.groundAccel) : P.airAccel, turn = (p.vx * ax < 0) ? (ice ? 1.0 : 1.6) : 1;
-          p.vx = approach(p.vx, ax * P.runSpeed, a * turn * dt); p.facing = ax;
+          p.vx = approach(p.vx, ax * P.runSpeed * pwr(p, 'speedMult'), a * turn * dt); p.facing = ax;
         } else p.vx = approach(p.vx, 0, (p.onGround ? (ice ? P.iceFriction : P.groundFriction) : P.airFriction) * dt);
       }
       p.jumpBuf = input.jumpPressed ? P.jumpBuffer : p.jumpBuf - dt;
       p.coyote = p.onGround ? P.coyoteTime : p.coyote - dt;
-      if (p.jumpBuf > 0 && p.coyote > 0) { p.vy = P.jumpVel; p.jumpBuf = 0; p.coyote = 0; p.onGround = false; sfx('jump'); }
+      if (p.jumpBuf > 0 && p.coyote > 0) { p.vy = P.jumpVel * pwr(p, 'jumpMult'); p.jumpBuf = 0; p.coyote = 0; p.onGround = false; sfx('jump'); }
       var g = P.gravity; if (p.vy < 0 && !input.jump) g *= P.jumpCutMult;
       p.vy = Math.min(p.vy + g * dt, P.maxFall);
       if (p.inWind) p.vy = Math.max(P.windMaxUp, p.vy - P.windAccel * dt);   // Aufwind trägt nach oben

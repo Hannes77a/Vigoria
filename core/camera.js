@@ -11,7 +11,8 @@ VG.Camera = (function () {
   cam.snap = function (p, lv, v) { var t = target(p, lv, v); cam.x = t.x; cam.y = t.y; };
   cam.update = function (dt, p, lv, v) {
     var t = target(p, lv, v), k = 1 - Math.exp(-G.lerp * dt);
-    cam.x += (t.x - cam.x) * k; cam.y += (t.y - cam.y) * k;
+    cam.x = G.rigidX ? t.x : cam.x + (t.x - cam.x) * k;
+    cam.y += (t.y - cam.y) * k;
   };
   return cam;
 })();

@@ -19,6 +19,7 @@ Alle Skripte hängen am globalen Objekt `VG`. Ladereihenfolge steht in `index.ht
 | `core/ui.js` | HUD, Menüs, Begleiter-Slots, Vollbild |
 | `core/save.js` | LocalStorage-Savegame (`vigoria_save_v1`) |
 | `core/ability-system.js` | Fähigkeiten-Schnittstelle (ab Phase 2 aktiv) |
+| `core/powers.js`, `data/powers.js` | Kräfte: Kerne besiegter Gegner, Feuerbälle, Sprungkraft, Tempo (siehe Abschnitt "Kräfte") |
 | `core/level-manager.js` | lädt `levels/*.js`, baut Laufzeit-Level |
 | `core/overworld.js` | Overworld-Karte: Knoten antippen, Spielfigur läuft, Hindernisse, Geheimknoten |
 | `config/*.js` | Spielphysik, Grafik/Kamera, Tasten, Progression, Begleiter-Regeln |
@@ -99,3 +100,14 @@ Klettern (Spielerkern), Eis, Förderband, Aufwind (Spielerkern); Bröckelblöcke
 - **Gating nur über ganze Level:** Fähigkeiten/Begleiter sperren auf der Weltkarte ganze Level (Kanten mit `requires` in `data/world-map.js`). Innerhalb eines Levels darf nichts nur mit einer Fähigkeit erreichbar sein, die man dort noch nicht haben kann (kein „später mit Fähigkeit wiederkommen“). `node tools/validate_levels.js` erzwingt das: Level 1–10 und 14–18 müssen komplett ohne Fähigkeit schaffbar sein, Level 11–13 mit der jeweils geforderten. Tore müssen über erreichbare Schlüssel/Druckplatten öffenbar sein.
 - **Fahnen sind immer echte Speicherpunkte:** Jede gezeichnete Fahne aktiviert sich, sobald der Spieler ihre Spalte passiert – egal ob auf gleicher Höhe, darüber oder darunter. Keine Wartezeiten/Sperren.
 - **Parallele Wege:** Levels haben Himmelsrouten (Wolken/Federn) und unterirdische Gänge (Schacht nach unten, Treppe nach oben) neben der Hauptstrecke (Bausteine `sky_road`, `sky_over_pit`, `underground`, `bounce_chain` in `tools/gen_levels.py`). Levelhöhe 24 Tiles, Boden-Oberkante Standard bei Zeile 14.
+
+
+## Kräfte (Anreiz zum Besiegen von Gegnern)
+- Jeder besiegte Gegner (Stampfen, Rammstoß, Feuerball) hinterlässt einen **Kern** in der Farbe seiner Kraft (`gives` in `data/enemies.js`). Einsammeln (wird kurz angezogen) = Kraft für begrenzte Zeit; Kern verschwindet nach ca. 9 s. Werte: `data/powers.js` (`VG.data.powers`, `VG.config.powers`).
+- `fire` (Läufer, Käfer, Stachler): Taste **Kraft** (Touch-Button links neben Sprung, nur sichtbar mit Munition; Tastatur F/J), 6 Feuerbälle, besiegen auch Stachel-Gegner. `spring` (Hüpfer, Frosch): Sprung ×1,15. `tempo` (Flieger, Fledermaus): Laufen ×1,3.
+- Logik `core/powers.js` (Kerne, Zeit, Schüsse; vom Spielschritt in `core/game.js` aufgerufen), Wirkung auf die Figur `core/player.js` (`pwr()`), Zeichnen `core/renderer.js` (`drops`, Aura), HUD `#hud-power`. Kraft hängt an der Spielfigur (`player.power`): Neustart/Tod löscht sie, Respawn am Fahnenpunkt nicht. Die Level-Validierung kennt Kräfte nicht und braucht sie nie (nur Zusatz, nie Voraussetzung).
+
+## Kamera, Karte, Steuerkreuz (Stand Dez 2026)
+- Kamera: Figur steht waagerecht immer bei 40 % der Bildschirmbreite (`horizontalAnchor` 0.40, `rigidX`, keine Vorausschau); nur an Levelanfang/-ende begrenzt der Levelrand.
+- Karte: Von Hand lässt sich die Karte rundum um eine halbe Bildschirmbreite/-höhe über den Rand hinaus schieben (`clampC(..., pad)` in `core/overworld.js`), damit das Menü-Banner keinen Knoten verdeckt. Die Ansicht bleibt dort, bis die Figur wieder losläuft.
+- Steuerkreuz (`actsAt` in `core/controls.js`): Sektoren statt "x != 0 = links/rechts"; genau unten = nur `down`, genau oben = nur `up`/Sprung, Diagonalen kombinieren.

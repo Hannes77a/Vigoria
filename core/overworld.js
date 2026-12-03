@@ -53,10 +53,10 @@ VG.Overworld = (function () {
       if (!active || !drag.active) return;
       var vp = R.toView(e.clientX, e.clientY), dx = vp.x - drag.startVX, dy = vp.y - drag.startVY;
       if (!drag.moved && Math.hypot(dx, dy) < 6) return;
-      drag.moved = true; manualPanTimer = 2.5;
+      drag.moved = true; manualPanTimer = 1e6;   // bleibt, bis die Figur wieder losläuft
       var v = R.getView();
-      cam.x = clampC(drag.camX0 - dx, W.width, v.w);
-      cam.y = clampC(drag.camY0 - dy, W.height, v.h);
+      cam.x = clampC(drag.camX0 - dx, W.width, v.w, v.w * 0.5);    // Zusatz-Raum rundum: jeder Knoten lässt sich bis zur Bildschirmmitte schieben,
+      cam.y = clampC(drag.camY0 - dy, W.height, v.h, v.h * 0.5);   // weg vom Menü-Banner unten
     });
     c.addEventListener('pointerup', function (e) {
       if (!active || !drag.active) return;
@@ -99,12 +99,17 @@ VG.Overworld = (function () {
     active = true;
     var id = S.data.world.currentNode;
     avatar.node = (id && W.nodes[id] && discovered(id)) ? id : W.start;
-    avatar.x = W.nodes[avatar.node].x; avatar.y = W.nodes[avatar.node].y; route = [];
+    avatar.x = W.nodes[avatar.node].x; avatar.y = W.nodes[avatar.node].y; route = []; manualPanTimer = 0;
     var v = R.getView(); cam.x = clampC(avatar.x - v.w / 2, W.width, v.w); cam.y = clampC(avatar.y - v.h / 2, W.height, v.h);
     UI.setMap(true); refreshBar();
   }
   function close() { active = false; UI.setMap(false); }
-  function clampC(val, size, view) { return size <= view ? (size - view) / 2 : Math.max(0, Math.min(val, size - view)); }
+  // pad = zusätzlicher Spielraum über den Kartenrand hinaus (nur beim Verschieben von Hand; die automatische Kamera bleibt auf der Karte)
+  function clampC(val, size, view, pad) {
+    pad = pad || 0;
+    var lo = size <= view ? (size - view) / 2 : 0, hi = size <= view ? (size - view) / 2 : size - view;
+    return Math.max(lo - pad, Math.min(val, hi + pad));
+  }
 
   function update(dt) {
     t += dt; if (shake.t > 0) shake.t -= dt;

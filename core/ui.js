@@ -4,7 +4,7 @@ VG.UI = (function () {
   function $(id) { return document.getElementById(id); }
 
   function init(o) {
-    els = { hearts: $('hud-hearts'), coins: $('hud-coins'), gems: $('hud-gems'), level: $('hud-level'),
+    els = { power: $('hud-power'), hearts: $('hud-hearts'), coins: $('hud-coins'), gems: $('hud-gems'), level: $('hud-level'),
       screen: $('screen'), title: $('screen-title'), text: $('screen-text'), buttons: $('screen-buttons'),
       slotsBox: $('slots'), slots: [].slice.call(document.querySelectorAll('.slot')),
       owBar: $('ow-bar'), owOpts: $('ow-opts'), owName: $('ow-name'), owGo: $('ow-go'), banner: $('banner'), mute: $('btn-mute') };
@@ -15,12 +15,14 @@ VG.UI = (function () {
     els.mute.addEventListener('click', function () { o.onMute(); });
   }
   function setHud(h) {
-    var key = [h.hp, h.maxHp, h.coins, h.coinsTotal, h.gems, h.gemsTotal, h.name].join('|');
+    var key = [h.hp, h.maxHp, h.coins, h.coinsTotal, h.gems, h.gemsTotal, h.name, h.power, h.fire].join('|');
     if (key === lastHud) return; lastHud = key;
     els.hearts.textContent = '♥'.repeat(Math.max(0, h.hp)) + '♡'.repeat(Math.max(0, h.maxHp - h.hp));
     els.coins.textContent = '● ' + h.coins + (h.coinsTotal ? '/' + h.coinsTotal : '');
     els.gems.textContent = h.gemsTotal ? '◆ ' + h.gems + '/' + h.gemsTotal : '';
     els.level.textContent = h.name;
+    els.power.textContent = h.power || '';
+    document.body.classList.toggle('fire', !!h.fire);   // Kraft-Taste nur mit Feuer-Munition
   }
   function setInGame(on) { document.body.classList.toggle('in-game', on); }
   function setMap(on) { document.body.classList.toggle('in-map', on); if (on) setInGame(false); }

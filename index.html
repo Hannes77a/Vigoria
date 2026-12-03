@@ -20,7 +20,7 @@
 <div id="banner"></div>
 
 <div id="hud">
-  <div id="hud-left"><span id="hud-hearts"></span><span id="hud-coins"></span><span id="hud-gems"></span></div>
+  <div id="hud-left"><span id="hud-hearts"></span><span id="hud-coins"></span><span id="hud-gems"></span><span id="hud-power"></span></div>
   <div id="hud-level"></div>
   <button id="btn-pause" aria-label="Pause">❚❚</button>
 </div>
@@ -38,6 +38,8 @@
     <div class="btn slot" data-act="slot3"></div>
   </div>
   <div class="btn" id="btn-jump" data-act="jump">&#9650;</div>
+  <!-- Kraft-Taste (Feuerball): erscheint nur, solange die Kraft Feuer aktiv ist -->
+  <div class="btn" id="btn-power" data-act="power">&#128293;</div>
 </div>
 
 <div id="ow-bar">
@@ -80,6 +82,7 @@
 <script src="data/creatures.js"></script>
 <script src="data/abilities.js"></script>
 <script src="data/world-map.js"></script>
+<script src="data/powers.js"></script>
 <script src="data/music.js"></script>
 <script src="core/collision.js"></script>
 <script src="core/physics.js"></script>
@@ -89,6 +92,7 @@
 <script src="core/save.js"></script>
 <script src="core/audio.js"></script>
 <script src="core/ability-system.js"></script>
+<script src="core/powers.js"></script>
 <script src="core/mechanics.js"></script>
 <script src="core/level-manager.js"></script>
 <script src="core/controls.js"></script>

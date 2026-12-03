@@ -29,3 +29,7 @@ Vor JEDEM neuen Level (oder größeren Level-Umbau):
 3. Level im Generator mit `make(..., skill=[...], disc=[...])` anlegen, dann: `python3 tools/gen_levels.py` → `node tools/validate_levels.js` (muss "ALLE OK" zeigen) → `python3 tools/build.py` → commit + push.
 4. Neue Mechaniken zuerst im Katalog (`LEVEL_BAUKASTEN.md` + `VARIETY` in `tools/gen_levels.py`) ergänzen, dann Engine und Validator.
 Level-Dateien in `levels/` werden vom Generator erzeugt; nicht von Hand ändern, ohne den Generator danach zu ignorieren.
+
+## Wichtige Entwurfsentscheidungen (Kurzfassung)
+- Spielfigur waagerecht fest bei 40 % der Bildschirmbreite; Karte rundum scrollbar; Gegner geben Kräfte (siehe `PROJECT_STRUCTURE.md`, Abschnitte "Kräfte" und "Kamera, Karte, Steuerkreuz").
+- Prüfen nach Code-Änderungen: Syntax aller `core/ data/ config/`-Dateien, `node tools/validate_levels.js` (dauert mehrere Minuten, einzelne Level: `node tools/validate_levels.js level-011`), `python3 tools/build.py`.

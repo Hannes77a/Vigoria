@@ -49,7 +49,7 @@ body.opts #controls { z-index: 7; }
 #dpad .a-l { clip-path: polygon(0% 0%, 50% 50%, 0% 100%); }
 #dpad .a-r { clip-path: polygon(100% 0%, 50% 50%, 100% 100%); }
 #dpad .a-c { display: none; }
-#dpad.dl .a-l, #dpad.dr .a-r, #dpad.du .a-u { background: rgba(255,255,255,calc(var(--alpha) + .15)); }
+#dpad.dl .a-l, #dpad.dr .a-r, #dpad.du .a-u, #dpad.dd .a-d { background: rgba(255,255,255,calc(var(--alpha) + .15)); }
 #dpad .g { position: absolute; color: rgba(255,255,255,.8); font-size: calc(var(--dpad) * .14); pointer-events: none; transform: translate(-50%, -50%); }
 #dpad .g-u { left: 50%; top: 17%; } #dpad .g-d { left: 50%; top: 83%; } #dpad .g-l { left: 17%; top: 50%; } #dpad .g-r { left: 83%; top: 50%; }
 
@@ -60,6 +60,9 @@ body.opts #controls { z-index: 7; }
 }
 .btn.down { background: rgba(255,255,255,calc(var(--alpha) + .15)); transform: scale(.94); }
 #btn-jump { right: var(--rx); bottom: var(--by); width: calc(var(--btn) * 1.2); height: calc(var(--btn) * 1.2); }
+#btn-power { display: none; right: calc(var(--rx) + var(--btn) * 1.2 + 2.5vh); bottom: var(--by); background: rgba(255,122,46,calc(var(--alpha) + .25)); }
+body.fire #btn-power { display: flex; }
+#hud-power { color: #ff9a4d; }
 #slots {
   position: absolute; right: var(--rx); bottom: calc(var(--by) + var(--btn) * 1.2 + 2vh); width: calc(var(--btn) * 1.2);
   display: flex; flex-direction: column; align-items: center; gap: 1.6vh;
