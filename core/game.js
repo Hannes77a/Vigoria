@@ -1,7 +1,7 @@
 // Hauptschleife und Spielablauf (Menü, Karte, Level starten, Tod/Respawn, Begleiter, Level-Abschluss).
 VG.Game = (function () {
   var C = VG.config.game, T = C.tile, S = VG.Save, R = VG.Renderer, Col = VG.Collision, A = VG.Audio;
-  var level = null, player = null, state = 'boot', time = 0, acc = 0, lastTs = 0, stats = null, deathTimer = 0, ctrlHeld = {};
+  var pt = false, ptFrom = null, level = null, player = null, state = 'boot', time = 0, acc = 0, lastTs = 0, stats = null, deathTimer = 0, ctrlHeld = {};
 
   function init() {
     R.init(document.getElementById('game'));
@@ -15,7 +15,7 @@ VG.Game = (function () {
     window.addEventListener('pagehide', function () { S.save(); });
     reqWL();
     ['click', 'touchend', 'pointerup', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function () { A.unlock(); if (!document.fullscreenElement) VG.UI.goFullscreen(); }, { passive: true }); });
-    S.load().then(function () { VG.Options.apply(); return VG.LevelManager.loadAll(); }).then(showTitle);
+    S.load().then(function () { VG.Options.apply(); return VG.LevelManager.loadAll(); }).then(showTitle).then(function () { if (VG.Playtest) VG.Playtest.autostart(); });
     requestAnimationFrame(loop);
   }
   function toggleMute() { S.data.settings.music = A.isMuted(); VG.Options.apply(); S.save(); A.unlock(); }
@@ -34,13 +34,16 @@ VG.Game = (function () {
     return VG.levels[id] ? id : (VG.levels[VG.data.worldMap.start] ? VG.data.worldMap.start : Object.keys(VG.levels)[0]);
   }
   function levelMusic(lv) { return lv.music || (VG.data.biomes[lv.biome] || {}).music || 'meadow'; }
+  function endPt() { if (pt) { pt = false; ptFrom = null; S.endPlaytest(); } }
+  function playtest(id, team, from) { S.beginPlaytest(team); pt = true; ptFrom = from; startLevel(id); }
   function showTitle() {
+    endPt();
     var id = currentLevelId();
     if (!id) { VG.UI.showScreen({ title: 'VIGORIA', text: 'Keine Level gefunden. Bitte levels/level-list.js prüfen.' }); return; }
     state = 'menu'; VG.Overworld.close(); A.play('map');
     S.data.world.currentLevel = id;
     level = VG.LevelManager.build(id); resetRun(); time = 0;
-    var b = [{ label: 'Spielen', primary: true, onClick: openMap }, { label: 'Optionen', onClick: function () { VG.Options.open(showTitle); } }];
+    var b = [{ label: 'Spielen', primary: true, onClick: openMap }, ].concat(VG.Playtest ? [{ label: 'Playtest', onClick: VG.Playtest.menu }] : []).concat([{ label: 'Optionen', onClick: function () { VG.Options.open(showTitle); } }]);
     if (S.hasProgress()) b.push({ label: 'Neues Spiel', onClick: function () { var r = S.reset(); if (r && r.then) r.then(showTitle); else showTitle(); } });
     b.push({ label: 'Daten sichern', small: true, onClick: function () { VG.UI.downloadText('vigoria-spielstand.json', S.exportJSON()); } });
     b.push({ label: 'Daten laden', small: true, onClick: function () { VG.UI.pickFile(function (txt) { VG.UI.banner(S.importJSON(txt) ? 'Spielstand geladen' : 'Datei ungültig'); showTitle(); }); } });
@@ -54,11 +57,12 @@ VG.Game = (function () {
   }
   function startLevel(id) {
     VG.UI.goFullscreen(); VG.Overworld.close(); VG.Controls.reset(); VG.Abilities.reset();
-    level = VG.LevelManager.build(id); S.data.world.currentLevel = id; S.data.world.currentNode = id; S.save();
+    level = VG.LevelManager.build(id); if (!pt) { S.data.world.currentLevel = id; S.data.world.currentNode = id; S.save(); }
     resetRun(); state = 'playing'; acc = 0; A.play(levelMusic(level));
     VG.UI.hideScreen(); VG.UI.setInGame(true); VG.UI.updateSlots(); VG.UI.updateMute();
   }
   function resetRun() {
+    if (pt && ptFrom) level.spawn = ptFrom;
     player = VG.Player.create(level.spawn.tx, level.spawn.ty);
     var ghosts = 0; level.items.forEach(function (i) { if (i.ghost) ghosts += (i.def.collect || {}).gems || 0; });
     stats = { coins: 0, gems: ghosts, gemKeys: [], time: 0, deaths: 0 };
@@ -69,7 +73,7 @@ VG.Game = (function () {
   function respawn() {
     var cp = level.checkpoint;
     if (cp) VG.Player.place(player, cp.tx, cp.ty); else VG.Player.place(player, level.spawn.tx, level.spawn.ty);
-    player.invuln = 1.2; VG.Camera.snap(player, level, R.getView());
+    player.invuln = 1.2; VG.Extra.onRespawn(level); VG.Camera.snap(player, level, R.getView());
   }
   function die() { player.dead = true; player.vy = -480; player.vx = 0; deathTimer = 1.0; stats.deaths++; }
   function fall() { player.hp--; stats.deaths++; A.sfx('hurt'); if (player.hp <= 0) { var d = stats.deaths; restart(); stats.deaths = d; } else respawn(); }
@@ -83,7 +87,7 @@ VG.Game = (function () {
       { label: 'Weiter', primary: true, onClick: function () { state = 'playing'; acc = 0; VG.UI.hideScreen(); VG.UI.setInGame(true); } },
       { label: 'Optionen', onClick: function () { VG.Options.open(pauseMenu); } },
       { label: 'Neustart', onClick: function () { startLevel(level.id); } },
-      { label: 'Zur Karte', onClick: openMap },
+      pt ? { label: 'Playtest-Liste', onClick: VG.Playtest.menu } : { label: 'Zur Karte', onClick: openMap },
       { label: 'Menü', onClick: showTitle },
       { label: 'Beenden', small: true, onClick: exitGame }
     ] });
@@ -91,6 +95,7 @@ VG.Game = (function () {
   function fmt(sec) { var m = Math.floor(sec / 60), s = Math.floor(sec % 60); return m + ':' + (s < 10 ? '0' : '') + s; }
   function complete() {
     state = 'complete'; A.jingle('clear');
+    if (pt) { VG.UI.showScreen({ title: 'Geschafft!', text: 'Münzen ' + stats.coins + '/' + level.totals.coins + '   Zeit ' + fmt(stats.time) + '   (Playtest – Spielstand unverändert)', buttons: [{ label: 'Nochmal', primary: true, onClick: function () { startLevel(level.id); } }, { label: 'Playtest-Liste', onClick: VG.Playtest.menu }, { label: 'Menü', onClick: showTitle }] }); return; }
     var id = level.id, rec = S.levelRec(id), prevCoins = rec.coins || 0;
     rec.completed = true; rec.bestTime = rec.bestTime === null ? stats.time : Math.min(rec.bestTime, stats.time);
     rec.coins = Math.max(prevCoins, stats.coins);
@@ -127,7 +132,7 @@ VG.Game = (function () {
   function collectItems() {
     var cx = player.x + player.w / 2, cy = player.y + player.h / 2;
     level.items.forEach(function (it) {
-      if (it.taken || it.ghost) return;
+      if (it.taken || it.ghost || it.locked) return;
       if (Math.abs(it.x - cx) >= it.r + player.w / 2 || Math.abs(it.y - cy) >= it.r + player.h / 2) return;
       var c = it.def.collect || {};
       if (c.heal && !c.coins && !c.gems && !c.maxhp && !c.creature && player.hp >= player.maxHp) return;
@@ -138,6 +143,7 @@ VG.Game = (function () {
       if (c.creature) { persistNow(it); unlockCreature(c.creature); }
       if (c.moons) { persistNow(it); A.sfx('moon'); VG.UI.banner('Mondstein!'); }
       if (c.key) { A.sfx('key'); VG.Mechanics.openGates(level, c.key); }
+      if (c.rune) VG.Extra.onRune(level);
       it.taken = true;
     });
   }
@@ -175,6 +181,9 @@ VG.Game = (function () {
     VG.Player.update(player, dt, input, level);
     if (ctrl.pressed.down && VG.Mechanics.pipeWarp(level, player)) VG.Camera.snap(player, level, view);
     VG.Mechanics.update(level, player, dt);
+    VG.Extra.update(level, player, dt);
+    var hz = VG.Extra.hazardHit(level, player);
+    if (hz && VG.Player.hurt(player, hz.x) && player.hp <= 0) { die(); return; }
     var vent = VG.Mechanics.ventHit(level, player);
     if (vent && VG.Player.hurt(player, vent.tx * T + T / 2 + (player.x + player.w / 2 < vent.tx * T + T / 2 ? 40 : -40)) && player.hp <= 0) { die(); return; }
     if (VG.LevelManager.revealHidden(level, player)) A.sfx('secret');
@@ -207,5 +216,5 @@ VG.Game = (function () {
     if (state === 'overworld') { VG.Overworld.update(dt); VG.Overworld.draw(); return; }
     if (level) R.draw({ level: level, player: player, cam: VG.Camera, time: time });
   }
-  return { init: init };
+  return { init: init, playtest: playtest, showTitle: showTitle };
 })();

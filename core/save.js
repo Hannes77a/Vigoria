@@ -31,6 +31,7 @@ VG.Save = (function () {
     return base;
   }
   data = defaults();
+  var snap = null;   // Playtest: Spielstand wird eingefroren (nichts wird gespeichert), danach wiederhergestellt
   var api = {
     load: async function () {
       data = defaults();
@@ -41,7 +42,13 @@ VG.Save = (function () {
       } catch (e) { console.warn('Save laden fehlgeschlagen', e); }
       return data;
     },
-    save: function () { try { return store.save(KEY, data); } catch (e) { return false; } },   // sofort bei jeder Änderung
+    save: function () { if (snap) return false; try { return store.save(KEY, data); } catch (e) { return false; } },   // sofort bei jeder Änderung
+    beginPlaytest: function (team) {
+      if (!snap) snap = JSON.stringify(data);
+      data.team = [null, null, null]; data.abilities = [];
+      team.forEach(function (id, i) { var c = VG.data.creatures[id]; if (c && i < 3) { data.team[i] = id; data.abilities.push(c.ability); } });
+    },
+    endPlaytest: function () { if (!snap) return; var st = data.settings; data = JSON.parse(snap); data.settings = st; snap = null; api.save(); if (VG.UI) VG.UI.updateSlots(); },
     reset: function () { data = defaults(); return api.save(); },
     hasProgress: function () { return Object.keys(data.world.levels).length > 0 || data.creatures.length > 0; },
     exportJSON: function () { return JSON.stringify(data); },

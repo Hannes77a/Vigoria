@@ -36,7 +36,7 @@ VG.UI = (function () {
       var el = document.createElement('button'); el.className = 'menu-btn' + (b.primary ? ' primary' : '') + (b.small ? ' small' : '');
       el.textContent = b.label; el.addEventListener('click', b.onClick); els.buttons.appendChild(el);
     });
-    els.screen.classList.add('show'); setInGame(false); setMap(false); VG.Controls.reset();
+    els.screen.classList.toggle('pt', !!o.scroll); els.screen.classList.add('show'); setInGame(false); setMap(false); VG.Controls.reset();
   }
   function hideScreen() { els.screen.classList.remove('show'); }
   function startSlotAnim() {
