@@ -7,3 +7,5 @@
 - Validator: Kamin→Rankenschacht, Kreisbahn→Spur, Runen-Tor; Schwimmen läuft in der echten Physik.
 
 - Level-Editor (editor.html) + Playtest-Menü (core/playtest.js, playtest/); Save.beginPlaytest/endPlaytest.
+
+- Nebelland: 6 neue Begleiter + Fähigkeiten, Level 019–024, Biome frost/ember/glowwood, Karte erweitert (Tore zählen als durchschritten), Team-Menü.

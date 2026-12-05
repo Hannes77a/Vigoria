@@ -43,7 +43,7 @@ VG.Game = (function () {
     state = 'menu'; VG.Overworld.close(); A.play('map');
     S.data.world.currentLevel = id;
     level = VG.LevelManager.build(id); resetRun(); time = 0;
-    var b = [{ label: 'Spielen', primary: true, onClick: openMap }, ].concat(VG.Playtest ? [{ label: 'Playtest', onClick: VG.Playtest.menu }] : []).concat([{ label: 'Optionen', onClick: function () { VG.Options.open(showTitle); } }]);
+    var b = [{ label: 'Spielen', primary: true, onClick: openMap }, ].concat(VG.Playtest ? [{ label: 'Playtest', onClick: VG.Playtest.menu }] : []).concat([{ label: 'Optionen', onClick: function () { VG.Options.open(showTitle); } }].concat(S.data.creatures.length > 3 ? [{ label: 'Team', onClick: function () { teamMenu(showTitle); } }] : []));
     if (S.hasProgress()) b.push({ label: 'Neues Spiel', onClick: function () { var r = S.reset(); if (r && r.then) r.then(showTitle); else showTitle(); } });
     b.push({ label: 'Daten sichern', small: true, onClick: function () { VG.UI.downloadText('vigoria-spielstand.json', S.exportJSON()); } });
     b.push({ label: 'Daten laden', small: true, onClick: function () { VG.UI.pickFile(function (txt) { VG.UI.banner(S.importJSON(txt) ? 'Spielstand geladen' : 'Datei ungültig'); showTitle(); }); } });
@@ -82,15 +82,29 @@ VG.Game = (function () {
     if (state !== 'playing') return;
     state = 'paused'; pauseMenu();
   }
+  // Team: 3 Plätze, jeder Tipp schaltet zum nächsten gefundenen Begleiter (oder leer)
+  function teamMenu(back) {
+    var own = S.data.creatures, b = [];
+    [0, 1, 2].forEach(function (i) {
+      var c = S.data.team[i] ? VG.data.creatures[S.data.team[i]] : null;
+      b.push({ label: 'Platz ' + (i + 1) + ': ' + (c ? c.name : '– leer –'), onClick: function () {
+        var free = own.filter(function (id) { return id === S.data.team[i] || S.data.team.indexOf(id) < 0; }), k = free.indexOf(S.data.team[i]);
+        S.data.team[i] = k + 1 < free.length ? free[k + 1] : (k + 1 === free.length ? null : free[0]);
+        S.save(); VG.UI.updateSlots(); teamMenu(back); } });
+    });
+    b.push({ label: 'Zurück', small: true, onClick: back });
+    VG.UI.showScreen({ title: 'Team', text: 'Gefunden: ' + own.length + ' Begleiter. Antippen = nächster Begleiter für den Platz.', buttons: b });
+  }
   function pauseMenu() {
     VG.UI.showScreen({ title: 'Pause', buttons: [
       { label: 'Weiter', primary: true, onClick: function () { state = 'playing'; acc = 0; VG.UI.hideScreen(); VG.UI.setInGame(true); } },
       { label: 'Optionen', onClick: function () { VG.Options.open(pauseMenu); } },
+      pt ? null : { label: 'Team', onClick: function () { teamMenu(pauseMenu); } },
       { label: 'Neustart', onClick: function () { startLevel(level.id); } },
       pt ? { label: 'Playtest-Liste', onClick: VG.Playtest.menu } : { label: 'Zur Karte', onClick: openMap },
       { label: 'Menü', onClick: showTitle },
       { label: 'Beenden', small: true, onClick: exitGame }
-    ] });
+    ].filter(Boolean) });
   }
   function fmt(sec) { var m = Math.floor(sec / 60), s = Math.floor(sec % 60); return m + ':' + (s < 10 ? '0' : '') + s; }
   function complete() {
@@ -131,6 +145,11 @@ VG.Game = (function () {
   // ---------- Spielschritt ----------
   function collectItems() {
     var cx = player.x + player.w / 2, cy = player.y + player.h / 2;
+    if (VG.Abilities.magnetT > 0) level.items.forEach(function (it) {   // Magna: Münzen, Herzen, Edelsteine fliegen zur Figur
+      var k = it.def.collect || {}, dx = cx - it.x, dy = cy - it.y, d = Math.hypot(dx, dy);
+      if (it.taken || it.ghost || it.locked || !(k.coins || k.gems || k.heal) || d > 220 || d < 1) return;
+      it.x += dx / d * Math.min(d, 7); it.y += dy / d * Math.min(d, 7);
+    });
     level.items.forEach(function (it) {
       if (it.taken || it.ghost || it.locked) return;
       if (Math.abs(it.x - cx) >= it.r + player.w / 2 || Math.abs(it.y - cy) >= it.r + player.h / 2) return;

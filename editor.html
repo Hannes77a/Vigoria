@@ -38,7 +38,7 @@ var SPEC={},AL={dark:.5,waters:.5,winds:.35,chimneys:.5,hidden:.6,gates:.85,ice:
 var D={w:2,h:2,dx:4,dy:0,period:4,phase:0,orbit:0,len:3,speed:1.5,n:1,sx:1,sy:0,range:0,secs:0,x2:0,y2:0,trig:0,start:0,end:0},DK={vents:{h:3,period:3.4},items:{n:3},movers:{w:3},spikes:{w:2},fireflies:{n:4},chases:{speed:5}};
 function parse(){SPEC={};CAT.forEach(function(c){if(c.length<2)return;SPEC[c[0]]={k:c[0],n:c[1],s:c[2],col:c[4],gl:c[5],cols:c[3].split(' ').map(function(t){var p=t.split(':');return{name:p[0],opts:p[1]!==undefined?p[1].split('|'):null}})}})}
 var M,G=[],sel=[],tool='sel',hist=[],redo=[],Z=26,cx=-30,cy=0,mouse={x:0,y:0},drag=null,showG=true,space=false,gs={m:0,run:1,c:1,d:1},dh=null,msgT='';
-var LK='vigoria_playtest_levels_v1',WK='vg_editor_work';
+var SK='vigoria_playtest_sections_v1',LK='vigoria_playtest_levels_v1',WK='vg_editor_work';
 function ref(){try{var g=VG.config.game&&VG.config.game.physics;if(g)for(var k in PH)if(g[k]!==undefined)PH[k]=g[k];if(g&&VG.config.game.physics.dashTime)PH.dashTime=g.dashTime;
  if(VG.data.biomes){BIO={};for(var b in VG.data.biomes){var p=VG.data.biomes[b].palette;BIO[b]=[p.skyTop,p.skyBottom,p.dirt,p.grass]}}
  if(VG.data.items){IT={};for(var i in VG.data.items)IT[i]=VG.data.items[i].color}
@@ -47,7 +47,7 @@ function ref(){try{var g=VG.config.game&&VG.config.game.physics;if(g)for(var k i
 function add(k,a){var o={k:k,s:SPEC[k].s,a:a};M.objs.push(o);return o}
 function mk(k,x,y,w,h){var sp=SPEC[k],a=sp.cols.map(function(t){var n=t.name;if(n=='x')return x;if(n=='y')return y;if(t.opts){var o=t.opts[0];return o=='*items'?'coin':o=='*enemies'?'walker':(o===''||isNaN(o))?o:+o}return DK[k]&&DK[k][n]!==undefined?DK[k][n]:D[n]});
  sp.cols.forEach(function(t,i){if(w&&t.name=='w')a[i]=w;if(h&&t.name=='h')a[i]=h});if(k=='pipes'){a[2]=x+6;a[3]=y}if(k=='chases'){a[0]=x+6;a[1]=x;a[2]=x+40}return a}
-function newLevel(){M={id:'pt-neu',name:'Neues Level',biome:'grassland',music:'meadow',width:80,height:24,objs:[]};add('solids',[0,14,80,10]);add('start',[2,13]);add('goal',[76,13]);sel=[];hist=[];redo=[]}
+function newLevel(r){r=r||'level';M={id:'pt-neu',name:r=='level'?'Neues Level':'Neuer Abschnitt',role:r,biome:'grassland',music:'meadow',width:r=='level'?80:40,height:24,objs:[]};add('solids',[0,14,M.width,10]);if(r=='level'||r=='start')add('start',[2,13]);if(r=='level'||r=='end')add('goal',[M.width-4,13]);sel=[];hist=[];redo=[]}
 function bb(o){var a=o.a;switch(o.s){case'r':return[a[0],a[1],a[2],a[3]];case'w':case'm':return[a[0],a[1],Math.max(1,a[2]),1];case'v':return[a[0],a[1]-a[2],1,a[2]];case'l':return[a[0],a[1],2,1];case'c':return[a[1],0,Math.max(1,a[2]-a[1]),1];
  case'i':return[a[0],a[1],(a[3]-1)*a[4]+1,(a[3]-1)*a[5]+1];default:return[a[0],a[1],1,1]}}
 function hit(o,x,y){var b=bb(o);if(x>=b[0]&&x<b[0]+b[2]&&y>=b[1]&&y<b[1]+b[3])return 1;if(o.s=='l')return x>=o.a[2]&&x<o.a[2]+2&&y>=o.a[3]&&y<o.a[3]+1;if(o.s=='m'&&o.a[7]>0)return Math.abs(x-o.a[0])<o.a[7]+.2&&Math.abs(y-o.a[1])<o.a[7]+.2&&Math.abs(Math.hypot(x-o.a[0],y-o.a[1])-o.a[7])<.4;return 0}
@@ -64,23 +64,26 @@ var IN={items:function(d){return[d[1],d[2],d[0],d[3]||1,d[4]===undefined?1:d[4],
 var OUT={items:function(a){return a[3]>1||a[4]!=1||a[5]?[a[2],a[0],a[1],a[3],a[4],a[5]]:[a[2],a[0],a[1]]},enemies:function(a){var o={};if(a[3]>0)o.range=+a[3];if(a[4]==1)o.dir=1;return Object.keys(o).length?[a[2],a[0],a[1],o]:[a[2],a[0],a[1]]},
  movers:function(a){return a[7]>0?{x:a[0],y:a[1],w:a[2],orbit:a[7],period:a[5],phase:a[6]}:{x:a[0],y:a[1],w:a[2],dx:a[3],dy:a[4],period:a[5],phase:a[6]}},dark:function(a){return a[4]?a.slice():a.slice(0,4)},
  plates:function(a){return a[3]>0?a.slice():a.slice(0,3)}};
-function toDef(){var d={id:M.id,name:M.name,biome:M.biome,music:M.music,width:M.width,height:M.height,start:{x:2,y:13},goal:null};
- M.objs.forEach(function(o){var k=o.k;if(k=='start')d.start={x:o.a[0],y:o.a[1]};else if(k=='goal')d.goal={x:o.a[0],y:o.a[1]};else(d[k]=d[k]||[]).push(OUT[k]?OUT[k](o.a):o.a.slice())});if(!d.goal)delete d.goal;return d}
-function fromDef(d){newLevel();M.objs=[];M.id=d.id||'pt-neu';M.name=d.name||M.id;M.biome=d.biome||'grassland';M.music=d.music||'meadow';M.width=d.width;M.height=d.height;
+function toDef(){var r=M.role||'level',d={role:r,id:M.id,name:M.name,biome:M.biome,music:M.music,width:M.width,height:M.height,start:{x:2,y:13},goal:null};
+ if(r=='level')delete d.role;M.objs.forEach(function(o){var k=o.k;if(k=='start'&&r!='level'&&r!='start'||k=='goal'&&r!='level'&&r!='end')return;if(k=='start')d.start={x:o.a[0],y:o.a[1]};else if(k=='goal')d.goal={x:o.a[0],y:o.a[1]};else(d[k]=d[k]||[]).push(OUT[k]?OUT[k](o.a):o.a.slice())});if(!d.goal)delete d.goal;return d}
+function fromDef(d){newLevel();M.objs=[];M.id=d.id||'pt-neu';M.role=d.role||'level';M.name=d.name||M.id;M.biome=d.biome||'grassland';M.music=d.music||'meadow';M.width=d.width;M.height=d.height;
  add('start',[d.start.x,d.start.y]);if(d.goal)add('goal',[d.goal.x,d.goal.y]);
  Object.keys(SPEC).forEach(function(k){if(k=='start'||k=='goal'||!d[k])return;d[k].forEach(function(e){add(k,IN[k]?IN[k](e):e.slice())})});sel=[];hist=[];redo=[];fill();ins();work()}
 // ---- Bibliothek / Playtest ----
-function lib(){try{return JSON.parse(localStorage.getItem(LK)||'{}')}catch(e){return{}}}
-function fileTxt(l){return'// Vigoria Playtest-Level (vom Level-Editor erzeugt) – gehört in den Ordner playtest/\nVG.playtestLevels = '+JSON.stringify(l)+';\n'}
-function writeDir(l){if(!dh)return;dh.getFileHandle('playtest-levels.js',{create:true}).then(function(f){return f.createWritable()}).then(function(w){return w.write(fileTxt(l)).then(function(){return w.close()})}).then(function(){msg('In Ordner geschrieben ✔')},function(e){msg('Ordner-Fehler: '+e)})}
+function jl(k){try{return JSON.parse(localStorage.getItem(k)||'{}')}catch(e){return{}}}
+function lib(){return jl(LK)}function slib(){return jl(SK)}
+function fileTxt(v,l){return'// Vigoria Playtest (vom Level-Editor erzeugt) – gehört in den Ordner playtest/\n'+v+' = '+JSON.stringify(l)+';\n'}
+function writeDir(){if(!dh)return;var fs=[['playtest-levels.js','VG.playtestLevels',lib()],['playtest-sections.js','VG.playtestSections',slib()]];
+ fs.reduce(function(p,f){return p.then(function(){return dh.getFileHandle(f[0],{create:true})}).then(function(h){return h.createWritable()}).then(function(w){return w.write(fileTxt(f[1],f[2])).then(function(){return w.close()})})},Promise.resolve()).then(function(){msg('In Ordner geschrieben ✔')},function(e){msg('Ordner-Fehler: '+e)})}
 function slug(s){return'pt-'+String(s).toLowerCase().replace(/^pt-/,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'pt-neu'}
-function saveLv(){M.id=slug(M.name);var l=lib();l[M.id]=toDef();try{localStorage.setItem(LK,JSON.stringify(l))}catch(e){msg('Browser-Speicher nicht verfügbar – nutze „⬇ Datei“');return}writeDir(l);work();fill();msg('Gespeichert → im Spielmenü „Playtest“ verfügbar: '+M.name)}
-function download(){var l=lib();l[slug(M.name)]=toDef();var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([fileTxt(l)],{type:'text/javascript'}));a.download='playtest-levels.js';a.click()}
-function fill(){var s=$('lib');if(!s)return;s.innerHTML='<option value="">Laden …</option>';var l=lib();Object.keys(l).forEach(function(k){s.add(new Option(l[k].name+' ('+k+')',k))});
+function saveLv(){var r=M.role||'level';if(r=='start'||r=='end')M.name=r=='start'?'Start-Abschnitt':'End-Abschnitt';M.id=r=='level'?slug(M.name):r=='mid'?'sec-'+slug(M.name).slice(3):'sec-'+r;
+ var key=r=='level'?LK:SK,l=jl(key);l[M.id]=toDef();try{localStorage.setItem(key,JSON.stringify(l))}catch(e){msg('Browser-Speicher nicht verfügbar – nutze „⬇ Datei“');return}writeDir();work();fill();top_();msg('Gespeichert: '+M.name+(r=='level'?' → Spielmenü „Playtest“':' (Abschnitt)'))}
+function download(){saveLv();[['playtest-levels.js','VG.playtestLevels',lib()],['playtest-sections.js','VG.playtestSections',slib()]].forEach(function(f,i){setTimeout(function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([fileTxt(f[1],f[2])],{type:'text/javascript'}));a.download=f[0];a.click()},i*400)})}
+function fill(){var s=$('lib');if(!s)return;s.innerHTML='<option value="">Laden …</option>';var l=lib(),sl=slib();Object.keys(l).forEach(function(k){s.add(new Option('Level: '+l[k].name,'L:'+k))});Object.keys(sl).forEach(function(k){s.add(new Option('Abschnitt ['+sl[k].role+']: '+sl[k].name,'S:'+k))});
  var p=$('prj');if(p&&VG.levelList&&p.length<2)VG.levelList.forEach(function(k){p.add(new Option(k,k))})}
 function loadScript(src,cb){var s=document.createElement('script');s.src=src;s.onload=function(){cb(1)};s.onerror=function(){cb(0)};document.head.appendChild(s)}
 function fromFile(text,name){try{var d;if(/\.json$/i.test(name))d=JSON.parse(text);else new Function('VG',text)({registerLevel:function(x){d=x},playtestLevels:null,levels:{}});if(d)fromDef(d);else msg('Kein Level in der Datei')}catch(e){msg('Datei ungültig: '+e)}}
-function test(){saveLv();var q='index.html?playtest='+M.id,s=sel[0];if(s)q+='&x='+s.a[0]+'&y='+s.a[1];window.open(q,'_blank')}
+function test(){saveLv();var id=M.id;if(M.role!='level'){var d=toDef(),l=lib();id=d.id='pt-abschnittstest';d.name='Abschnitt-Test: '+M.name;delete d.role;l[id]=d;try{localStorage.setItem(LK,JSON.stringify(l))}catch(e){}writeDir()}var q='index.html?playtest='+id,s=sel[0];if(s)q+='&x='+s.a[0]+'&y='+s.a[1];window.open(q,'_blank')}
 // ---- Sprung-Simulation (Werte aus config/game-settings.js) ----
 var RC={};
 function reach(m,run){var key=MO.indexOf(m)+'/'+run;if(RC[key]&&RC[key].sig==JSON.stringify(PH))return RC[key];var xs={},H=0,vars=[],dt=1/60,a,b;
@@ -128,7 +131,7 @@ function drawGuides(){if(!showG)return;G.forEach(function(g){var m=MO[g.m],r=rea
 function draw(){requestAnimationFrame(draw);var W=cv.width=cv.clientWidth,H=cv.height=cv.clientHeight,B=BIO[M.biome]||BIO.grassland;c.fillStyle='#14161d';c.fillRect(0,0,W,H);c.save();c.translate(-cx,-cy);
  var g=c.createLinearGradient(0,0,0,M.height*Z);g.addColorStop(0,B[0]);g.addColorStop(1,B[1]);c.fillStyle=g;R(0,0,M.width,M.height);
  c.strokeStyle='rgba(0,0,0,.12)';c.lineWidth=1;if(Z>=12){c.beginPath();for(var x=0;x<=M.width;x++){c.moveTo(x*Z,0);c.lineTo(x*Z,M.height*Z)}for(var y=0;y<=M.height;y++){c.moveTo(0,y*Z);c.lineTo(M.width*Z,y*Z)}c.stroke()}
- c.strokeStyle='#e8473c';c.lineWidth=2;c.strokeRect(0,0,M.width*Z,M.height*Z);
+ c.strokeStyle='#e8473c';c.lineWidth=2;c.strokeRect(0,0,M.width*Z,M.height*Z);if(M.role&&M.role!='level'){c.fillStyle='#0ff';R(0,13,.2,1);R(M.width-.2,13,.2,1);c.font='11px sans-serif';c.textAlign='left';c.fillText('Anschluss: Boden hier auf Reihe 14',4,12.6*Z)}
  var order=['dark','waters','winds','chimneys','hidden'],layer=function(f){M.objs.forEach(function(o){if(f(o))drawObj(o,sel.indexOf(o)>=0)})};
  layer(function(o){return o.k=='waters'||o.k=='winds'||o.k=='chimneys'||o.k=='chases'});layer(function(o){return o.k=='solids'||o.k=='hidden'||o.k=='secretWalls'||o.k=='cracked'});
  layer(function(o){return o.k!='dark'&&order.indexOf(o.k)<0&&o.k!='solids'&&o.k!='secretWalls'&&o.k!='cracked'&&o.k!='chases'});layer(function(o){return o.k=='dark'});
@@ -138,7 +141,7 @@ function draw(){requestAnimationFrame(draw);var W=cv.width=cv.clientWidth,H=cv.h
  c.restore();c.fillStyle='rgba(20,22,29,.8)';c.fillRect(0,0,W,16);c.fillStyle='#9ab';c.font='10px sans-serif';c.textAlign='left';c.textBaseline='top';
  for(var i=Math.max(0,Math.floor(cx/Z/5)*5);i<=M.width&&i*Z-cx<W;i+=5)c.fillText(i,i*Z-cx+2,3);
  c.fillStyle='rgba(20,22,29,.8)';c.fillRect(0,16,22,H);c.fillStyle='#9ab';for(i=Math.max(0,Math.floor(cy/Z));i<=M.height&&i*Z-cy<H;i++)c.fillText(i,2,i*Z-cy+3);st()}
-function st(){var gx=Math.floor((mouse.x+cx)/Z),gy=Math.floor((mouse.y+cy)/Z);$('st').textContent='Feld x='+gx+' y='+gy+' | Werkzeug: '+(tool.indexOf('g:')==0?'Hilfe':tool)+' | '+M.objs.length+' Objekte | Rechtsklick=löschen · Strg+Rad=Zoom · Leertaste/Mitteltaste=verschieben · Strg+Z/Y · Entf · Strg+D · Pfeile'+(msgT?'  ▶ '+msgT:'')}
+function st(){var gx=Math.floor((mouse.x+cx)/Z),gy=Math.floor((mouse.y+cy)/Z);$('st').textContent=(M.role&&M.role!='level'?'ABSCHNITT '+M.role+' | ':'')+'Feld x='+gx+' y='+gy+' | Werkzeug: '+(tool.indexOf('g:')==0?'Hilfe':tool)+' | '+M.objs.length+' Objekte | Rechtsklick=löschen · Strg+Rad=Zoom · Leertaste/Mitteltaste=verschieben · Strg+Z/Y · Entf · Strg+D · Pfeile'+(msgT?'  ▶ '+msgT:'')}
 // ---- Eingabe ----
 function pos(e){var r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
 function tp(){return{x:Math.floor((mouse.x+cx)/Z),y:Math.floor((mouse.y+cy)/Z),fx:(mouse.x+cx)/Z,fy:(mouse.y+cy)/Z}}
@@ -189,13 +192,13 @@ function ins(){var e=$('ins');e.innerHTML='';if(!sel.length){e.innerHTML='<h4>Ni
   f.onchange=function(){snap();var v=f.value;o.a[i]=(v===''||isNaN(v))?v:+v;work()};l.appendChild(f);e.appendChild(l);e.appendChild(el('br'))});
  if(o.k!='start'&&o.k!='goal'){e.appendChild(el('button','Löschen',function(b){b.onclick=function(){del([o])}}))}}
 function top_(){var t=$('top');t.innerHTML='';var inp=function(k,ty,w){return el('input',null,function(i){i.type=ty;i.value=M[k];if(w)i.style.width=w;i.onchange=function(){snap();M[k]=ty=='number'?Math.max(8,+i.value):i.value;work()}})};
- t.appendChild(el('b','🗺 Vigoria-Editor'));t.appendChild(inp('name','text'));t.appendChild(document.createTextNode('B'));t.appendChild(inp('width','number'));t.appendChild(document.createTextNode('H'));t.appendChild(inp('height','number'));
+ t.appendChild(el('b','🗺 Vigoria-Editor'));t.appendChild(el('select',null,function(s){[['level','Ganzes Level'],['start','Start-Abschnitt'],['mid','Abschnitt (zufällig)'],['end','End-Abschnitt']].forEach(function(o){s.add(new Option(o[1],o[0]))});s.value=M.role||'level';s.onchange=function(){snap();M.role=s.value;var r=M.role;M.objs=M.objs.filter(function(o){return!(o.k=='start'&&r!='level'&&r!='start'||o.k=='goal'&&r!='level'&&r!='end')});sel=[];ins();work()}}));t.appendChild(inp('name','text'));t.appendChild(document.createTextNode('B'));t.appendChild(inp('width','number'));t.appendChild(document.createTextNode('H'));t.appendChild(inp('height','number'));
  t.appendChild(el('select',null,function(s){Object.keys(BIO).forEach(function(b){s.add(new Option(b,b))});s.value=M.biome;s.onchange=function(){M.biome=s.value;work()}}));
  t.appendChild(el('select',null,function(s){MUS.forEach(function(b){s.add(new Option('♪ '+b,b))});s.value=M.music;s.onchange=function(){M.music=s.value;work()}}));
- [['🆕','Neues Level',function(){snap();newLevel();top_();ins();work()}],['💾 Speichern → Playtest','Strg+S',saveLv],['▶ Testen','Speichert und startet das Spiel (ab Auswahl, falls etwas gewählt ist)',test],['📁 Playtest-Ordner','Ordner playtest/ des Projekts wählen (Chrome/Edge am PC): dann wird bei jedem Speichern playtest-levels.js direkt dort abgelegt',function(){if(!window.showDirectoryPicker)return msg('Nicht unterstützt – nutze „⬇ Datei“');showDirectoryPicker({mode:'readwrite'}).then(function(h){dh=h;msg('Ordner verbunden: '+h.name);writeDir(lib())},function(){})}],['⬇ Datei','playtest-levels.js herunterladen (in den Ordner playtest/ legen)',download],
+ [['🆕','Neu (gleicher Typ)',function(){snap();newLevel(M.role);top_();ins();work()}],['🎲','Zufallslevel aus den gespeicherten Abschnitten zusammenbauen (Start + 15 + Ende) und ansehen',function(){var s=slib(),all=Object.keys(s).map(function(k){return s[k]}),seed=Math.floor(Math.random()*1e6),d=VG.Sections&&VG.Sections.assemble(all,seed,15);if(!d)return msg('Nötig: je 1 Start- und End-Abschnitt + mind. 1 normaler Abschnitt (und core/sections.js im Projektordner)');d.id='pt-zufall-'+seed;fromDef(d);top_();msg('Zufallslevel, Seed '+seed)}],['💾 Speichern → Playtest','Strg+S',saveLv],['▶ Testen','Speichert und startet das Spiel (ab Auswahl, falls etwas gewählt ist)',test],['📁 Playtest-Ordner','Ordner playtest/ des Projekts wählen (Chrome/Edge am PC): dann wird bei jedem Speichern playtest-levels.js direkt dort abgelegt',function(){if(!window.showDirectoryPicker)return msg('Nicht unterstützt – nutze „⬇ Datei“');showDirectoryPicker({mode:'readwrite'}).then(function(h){dh=h;msg('Ordner verbunden: '+h.name);writeDir()},function(){})}],['⬇ Datei','playtest-levels.js herunterladen (in den Ordner playtest/ legen)',download],
   ['↶','Rückgängig',function(){undo(hist,redo)}],['↷','Wiederholen',function(){undo(redo,hist)}],['＋','Zoom +',function(){Z=Math.min(60,Z+4)}],['－','Zoom –',function(){Z=Math.max(6,Z-4)}]].forEach(function(b){t.appendChild(el('button',b[0],function(e){e.title=b[1];e.onclick=b[2]}))});
- t.appendChild(el('select',null,function(s){s.id='lib';s.onchange=function(){if(s.value){var l=lib();fromDef(l[s.value]);top_()}}}));
- t.appendChild(el('button','🗑',function(e){e.title='Dieses Level aus dem Playtest löschen';e.onclick=function(){var l=lib();delete l[slug(M.name)];localStorage.setItem(LK,JSON.stringify(l));writeDir(l);fill()}}));
+ t.appendChild(el('select',null,function(s){s.id='lib';s.onchange=function(){var v=s.value;if(v){fromDef((v[0]=='L'?lib():slib())[v.slice(2)]);top_()}}}));
+ t.appendChild(el('button','🗑',function(e){e.title='Dieses Level / diesen Abschnitt aus dem Playtest löschen';e.onclick=function(){var r=M.role||'level',k=r=='level'?LK:SK,l=jl(k);delete l[M.id];localStorage.setItem(k,JSON.stringify(l));writeDir();fill()}}));
  t.appendChild(el('select',null,function(s){s.id='prj';s.add(new Option('Spiel-Level öffnen …',''));s.onchange=function(){var id=s.value;if(!id)return;loadScript('levels/'+id+'.js',function(ok){ok&&VG.levels&&VG.levels[id]?(fromDef(JSON.parse(JSON.stringify(VG.levels[id]))),top_()):msg('Nur über Webserver/GitHub Pages – sonst „📂 Datei“')})}}));
  t.appendChild(el('button','📂 Datei',function(e){e.title='Level-Datei (.js/.json) öffnen';e.onclick=function(){var i=el('input');i.type='file';i.accept='.js,.json';i.onchange=function(){var f=i.files[0],r=new FileReader();r.onload=function(){fromFile(String(r.result),f.name);top_()};r.readAsText(f)};i.click()}}));fill()}
 function init(){parse();cv=$('cv');cv.tabIndex=0;c=cv.getContext('2d');var w;try{w=JSON.parse(localStorage.getItem(WK))}catch(e){}if(w&&w.M){M=w.M;G=w.G||[]}else newLevel();
@@ -203,7 +206,7 @@ function init(){parse();cv=$('cv');cv.tabIndex=0;c=cv.getContext('2d');var w;try
  cv.onwheel=function(e){e.preventDefault();if(e.ctrlKey){var f=e.deltaY<0?1.1:.9,p=pos(e),wx=(p.x+cx)/Z;Z=Math.max(6,Math.min(60,Z*f));cx=wx*Z-p.x}else if(e.shiftKey)cx+=e.deltaY;else{cx+=e.deltaX;cy+=e.deltaY}};
  top_();pal();ins();draw()}
 // Projektwerte (Physik, Items, Gegner, Biome, Musik) laden, wenn der Editor im Projektordner liegt
-var q=['config/game-settings.js','data/biomes.js','data/items.js','data/enemies.js','data/music.js','levels/level-list.js'],qi=0;
+var q=['core/sections.js','config/game-settings.js','data/biomes.js','data/items.js','data/enemies.js','data/music.js','levels/level-list.js'],qi=0;
 (function nx(){if(qi>=q.length){ref();init();return}loadScript(q[qi++],function(){nx()})})();
 })();
 </script></body></html>

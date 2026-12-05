@@ -5,7 +5,11 @@ VG.Overworld = (function () {
   var avatar = { x: 0, y: 0, node: null }, route = [], cam = { x: 0, y: 0 }, shake = { edge: null, t: 0 }, decor = null;
 
   function has(a) { return S.data.abilities.indexOf(a) >= 0; }
-  function done(id) { var r = S.data.world.levels[id]; return !!(r && r.completed); }
+  function done(id) {
+    var r = S.data.world.levels[id]; if (r && r.completed) return true;
+    var n = W.nodes[id]; if (!n || !n.portal || VG.levels[id]) return false;   // Tor ohne Level: durchschritten, sobald das Level davor geschafft ist
+    return W.edges.some(function (e) { if (e.a !== id && e.b !== id) return false; var o = W.nodes[other(e, id)], rr = S.data.world.levels[other(e, id)]; return !o.portal && !!(rr && rr.completed) && o.x < n.x + 400 && o.biome.indexOf('grassland') === 0; });
+  }
   function edgesOf(id) { return W.edges.filter(function (e) { return e.a === id || e.b === id; }); }
   function other(e, id) { return e.a === id ? e.b : e.a; }
   function open(e) { return (e.requires || []).every(has); }
@@ -163,6 +167,7 @@ VG.Overworld = (function () {
     ctx.fillStyle = '#7fcf8f'; ctx.fillRect(0, 0, v.w + 1, v.h + 1);
     ctx.save(); ctx.translate(-cx, -cy);
     ctx.fillStyle = '#6fbf80'; ctx.fillRect(0, 0, W.width, W.height);
+    (W.regions || []).forEach(function (g) { ctx.fillStyle = g.color; ctx.fillRect(g.x, g.y, g.w, g.h); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(g.x, g.y, 4, g.h); });
     ctx.strokeStyle = '#2b3a2f'; ctx.lineWidth = 4; ctx.strokeRect(0, 0, W.width, W.height);
     decor.forEach(function (d) {
       if (d.x < cx - 30 || d.x > cx + v.w + 30 || d.y < cy - 30 || d.y > cy + v.h + 30) return;
@@ -203,7 +208,7 @@ VG.Overworld = (function () {
     ctx.fillStyle = c.body; ctx.fillRect(px - 7, py + 4, 14, 9); ctx.fillStyle = c.head; ctx.fillRect(px - 6, py - 6, 12, 10); ctx.fillStyle = c.hair; ctx.fillRect(px - 6, py - 6, 12, 3);
     ctx.restore();
     ctx.font = 'bold 14px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(20,30,20,.85)';
-    ctx.strokeText('Grasland', 14, 24); ctx.fillStyle = '#fff'; ctx.fillText('Grasland', 14, 24);
+    var rg = avatar.x >= 1000 ? 'Nebelland' : 'Grasland'; ctx.strokeText(rg, 14, 24); ctx.fillStyle = '#fff'; ctx.fillText(rg, 14, 24);
   }
   return { init: init, open: openMap, close: close, update: update, draw: draw, enter: enter };
 })();

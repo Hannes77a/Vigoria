@@ -46,10 +46,11 @@ VG.Renderer = (function () {
       for (var yy = 0; yy < h; yy += 16) rect('rgba(255,255,255,0.04)', px, py + yy, w, 1);
     });
   }
-  var KEYCOL = { red: '#e8473c', blue: '#3f8cf5', green: '#3ddc5a' };
-  function covers(v) { return v === 1 || v === 6 || v === 7 || (v >= 10 && v <= 14); }   // Tiles, die Gras darunter verdecken
+  var KEYCOL = { red: '#e8473c', blue: '#3f8cf5', green: '#3ddc5a', rune: '#b06bff' };
+  function covers(v) { return v === 1 || v === 6 || v === 7 || (v >= 10 && v <= 15) || v === 17; }   // Tiles, die Gras darunter verdecken
   function tileArt(lv, v, tx, ty, px, py, hsh, pal) {   // neue Mechanik-Tiles; true = gezeichnet
     var t = lv.time || 0, i;
+    if (v >= 15) return VG.RendererExtra.tile(ctx, lv, v, tx, ty, px, py, hsh, pal);   // Moos-Felswand, verborgene Bloecke (core/renderer-extra.js)
     if (v === 8) {   // Ranke
       var o = Math.round(Math.sin(ty * 1.7 + tx) * 3);
       rect('#2c7a3a', px + 14 + o, py, 4, T); rect('#4cc34a', px + 15 + o, py, 2, T);
@@ -263,6 +264,7 @@ VG.Renderer = (function () {
     var c = it.def.collect || {};
     if (itemDraw[it.type]) return itemDraw[it.type];
     if (c.creature) return function (i, x, y, t) { ctx.globalAlpha *= 0.3; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 20 + Math.sin(t * 4) * 2, 0, 6.283); ctx.fill(); ctx.globalAlpha = ctx.globalAlpha / 0.3; creatureArt(c.creature, x, y, t); };
+    if (c.rune) return function (i, x, y, t) { VG.RendererExtra.rune(ctx, i, x, y, t); };
     if (c.key) return function (i, x, y, t) {
       var col = i.def.color, g = ctx.createRadialGradient(x, y, 2, x, y, 20); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 20, 0, 6.283); ctx.fill();
@@ -274,7 +276,7 @@ VG.Renderer = (function () {
   }
   function items(lv, camX, camY, t) {
     lv.items.forEach(function (it) {
-      if (it.taken) return;
+      if (it.taken || it.locked) return;
       var x = R(it.x - camX), y = R(it.y - camY + Math.sin(t * 3 + it.phase) * 2);
       if (x < -20 || x > viewW + 20) return;
       ctx.globalAlpha = it.ghost ? 0.3 : 1;
@@ -364,8 +366,9 @@ VG.Renderer = (function () {
     var pal = (VG.data.biomes[lv.biome] || VG.data.biomes.grassland).palette, camX = R(s.cam.x), camY = R(s.cam.y), t = s.time;
     background(pal, camX, camY); tiles(lv, pal, camX, camY); crumbleGhosts(lv, camX, camY); spikes(lv, pal, camX, camY);
     winds(lv, camX, camY, t); pipes(lv, pal, camX, camY, t); plates(lv, camX, camY); vents(lv, camX, camY, t); torches(lv, camX, camY, t);
-    checkpoints(lv, camX, camY); goal(lv, camX, camY, t); movers(lv, pal, camX, camY);
+    checkpoints(lv, camX, camY); goal(lv, camX, camY, t); movers(lv, pal, camX, camY); VG.RendererExtra.world(ctx, lv, pal, camX, camY, t);
     items(lv, camX, camY, t); enemies(lv, camX, camY, t); drops(lv, camX, camY, t); if (s.player) player(s.player, camX, camY, t);
+    VG.RendererExtra.overlay(ctx, lv, camX, camY, viewW, viewH, t);
     hiddenCover(lv, pal, camX, camY); deepDark(lv, camX, camY, s.player, t);
   }
   function drawCreatureForSlot(id, canv, t) {
@@ -387,6 +390,9 @@ VG.Renderer = (function () {
       ctx2d.fillStyle = '#d6ceff';
       ctx2d.beginPath(); ctx2d.moveTo(cx - 7 * sc, cy + b); ctx2d.lineTo(cx - 20 * sc, cy - 8 * sc + b + fl); ctx2d.lineTo(cx - 6 * sc, cy + 8 * sc + b); ctx2d.fill();
       ctx2d.beginPath(); ctx2d.moveTo(cx + 7 * sc, cy + b); ctx2d.lineTo(cx + 20 * sc, cy - 8 * sc + b + fl); ctx2d.lineTo(cx + 6 * sc, cy + 8 * sc + b); ctx2d.fill();
+    } else if (id !== 'brocki') {
+      ctx2d.beginPath(); ctx2d.ellipse(cx, cy + 2 * sc + b, 11 * sc, 10 * sc, 0, 0, 6.283); ctx2d.fill();
+      ctx2d.fillStyle = 'rgba(0,0,0,.35)'; ctx2d.font = 'bold ' + Math.round(10 * sc) + 'px system-ui'; ctx2d.textAlign = 'center'; ctx2d.fillText((VG.data.creatures[id] || {}).short || '?', cx, cy + 13 * sc);
     } else {
       fr(c, -12, -6, 24, 16); fr('#7c5224', -12, -6, 24, 5); fr('#e8e2d0', 8, -12, 4, 8);
     }

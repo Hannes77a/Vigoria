@@ -17,6 +17,7 @@
 - Durchgänge mindestens 2 Tiles hoch. Hauptweg-Hindernisse (Wände) müssen höher als ein Sprung (> 3 Tiles) sein, wenn sie nur mit der Mechanik überwunden werden sollen.
 - Gefahren nie in „tiefer Dunkelheit" (keine Stacheln/Flammen dort). Gegner dort sparsam.
 - Flammen: Aus-Phase mindestens 1,5 s. Bröckelblöcke: Plattformen ≥ 3 breit, Lücken ≤ 2–3 Tiles.
+- Wasser: Beckenufer müssen auf Höhe der Wasseroberfläche liegen (Austauchen = ~2 Tiles Hüpfer). Feuerbalken/Stalaktiten/Lawine sind nie Voraussetzung für Erreichbarkeit (Validator ignoriert Schaden). Lawinen-Anlauf flach, keine Lücken.
 - Eine Mechanik darf einmal pro Level mehrfach vorkommen, aber nicht als einziger Inhalt. Neue Mechanik erst in leichter Form einführen (kurz, mit Sicherheitsnetz), später steigern.
 - Thematisch passend: Eis nur in Kälte-/Kristall-/Nachtbiomen, Förderbänder in Trockenland/Moor/Höhle/Ruinen/Nacht, Flammen in Trockenland/Moor/Höhle/Ruinen/Nacht. Ranken in grünen Biomen, Leitern in Trockenland/Moor/Höhle/Ruinen.
 
@@ -33,6 +34,13 @@
 | `wind_cliff` | Aufwind-Säule vor einer hohen Felswand: hineinstellen, tragen lassen, oben auf die Kante steuern. | `winds [x,y,w,h]` | alle |
 | `wind_pit` | Im Abgrund steigt Aufwind: hineinfallen und zur höheren Kante steuern. | `winds` | alle |
 | `vent_run` | Flammenrohre im Takt (Funken = Warnung, dann Feuer). Timing statt Kraft. | `vents [x,y,h,periode,phase]` | Trockenland, Moor, Höhle, Ruinen, Nacht |
+| `wall_chimney` | Wandsprung-Kamin: unter der hängenden Wand in den Schacht, an den Moos-Felswänden (Tile 15) mit der Sprungtaste abstoßen, oben aufs Plateau. | `chimneys [x,y,w,h]` | grün, Trockenland, Moor, Höhle, Ruinen, Nacht |
+| `water_pool` | Wasserbecken: hineinfallen, Sprungtaste halten = aufwärts schwimmen, an der Oberfläche hüpft die Figur aus dem Wasser. Kein Ertrinken. | `waters [x,y,w,h]` | grün, Moor, Höhle, Ruinen, Nacht |
+| `dive_tunnel` | Becken mit hoher Trennwand: nur ein 2 Tiles hoher Tauchgang am Boden führt durch. | `waters` + `solids` | Wald, Moor, Höhle, Ruinen, Nacht |
+| `firebar_run` | Drehende Feuerbalken (Kugelkette, 3 Tiles) an Pfeilerblöcken über dem Weg. Timing. | `firebars [x,y,länge,rad/s,phase]` | Trockenland, Moor, Höhle, Ruinen, Nacht |
+| `orbit_ring` | Zwei Plattformen kreisen über einem Abgrund (Radius 5): aufspringen, mitfahren, abspringen. | `movers {x,y,w,orbit,period,phase}` (x,y = Mittelpunkt) | alle |
+| `stalactite_run` | Felsdecke mit Stalaktiten: wackeln, wenn man darunter steht (Schatten am Boden warnt), fallen dann. | `stalactites [x,y]` | Trockenland, Wald, Höhle, Ruinen, Nacht |
+| `boulder_chase` | Flucht: nach dem Auslöser rollt von links ein Felsbrocken (etwas schneller als die Figur), Hürden zum Springen. | `chases [auslöserX,startX,endeX,tempo]` | grün, Wald, Trockenland, Höhle, Ruinen |
 
 ## Entdecken (Nebenwege, Geheimnisse)
 | Name im Katalog | Verhalten | Leveldaten-Feld | Biome |
@@ -44,41 +52,47 @@
 | `pipe_vault` | Warp-Röhre führt in eine verschlossene Kammer unter dem Weg. | `pipes` | wie oben |
 | `dark_cave` | Tiefe Dunkelheit: sichtbar nur im Lichtkreis von Figur, Fackeln und Mondsteinen. | `dark [x,y,w,h,'deep']`, `torches [x,y]` | Wald, Moor, Höhle, Nacht, Ruinen |
 
+**Weitere Geheimnis-Mechaniken** (Verstecke, Rätsel) stehen bewusst NUR in `wiki/SPOILER-geheimnisse.md` (Spoiler für den Spieler/Entwickler-Hannes; nur öffnen, wenn man an Geheimnissen arbeitet). Im Generator heißen sie `block_secret`, `timer_vault`, `rune_gate`.
+
 Bereits früher vorhanden (weiter nutzbar): Federn/Sprungketten, Aufzüge (horizontal/vertikal), Himmelsrouten, unterirdische Gänge (`underground(C, ladder='vine'|'ladder')` mit Leiter-Ausstieg), Tarnerde-Hütten, getarnte Abgrund-Tunnel, Rammstoß-Wände, Mondsteine (öffnen Geheimlevel), Begleiter-Schreine, Gating über ganze Level (Doppelsprung/Gleiten/Rammstoß).
 
-## Ideenspeicher (noch NICHT gebaut – vor dem Bauen in Katalog + Engine + Validator ergänzen)
-- Wandsprung-Kamin (zwischen zwei Wänden hochspringen), Kletter-Wand mit Seilbahn
-- Schwimmen/Strömung (Wasserbecken, Auftrieb), Wasserstand per Schalter heben
+## Ideenspeicher (noch NICHT gebaut – vor dem Bauen in Katalog + Engine + Validator ergänzen, Ablauf: `wiki/mechanik-neu.md`)
 - Schiebekisten (Kiste auf Feder/Lücke schieben), Gewichtsplatten mit Kiste
-- Kreisende Plattformen, kippende Plattformen/Wippen, Seilschwingen
-- Fallende Stalaktiten/Felsen mit Schatten-Warnung, wandernde Feuerkugeln
-- Hebel mit Zeitlimit (Tor schließt sich wieder), mehrere Farben/Reihenfolge
-- Spiegel-/Lichträtsel, Laterne tragen (Licht folgt der Figur weiter), Glühwürmchen als Wegweiser
-- Windrichtung wechselnd (Windrad), Windstoß-Zonen seitwärts
-- Verfolgungs-Abschnitt (Steinlawine von links), Versteck-Räume mit Münzrätsel
-- Sammelrätsel (3 Symbole finden → Tor), NPC-/Schilderhinweise (bewusst sparsam)
+- Kippende Plattformen/Wippen, Seilschwingen, Kletter-Wand mit Seilbahn
+- Wasserstand per Schalter heben, Strömung im Wasser
+- Wandernde Feuerkugeln, Hebel-Reihenfolge (mehrere Farben)
+- Spiegel-/Lichträtsel, Laterne tragen (Licht folgt der Figur)
+- Windrichtung wechselnd (Windrad), seitliche Windstoß-Zonen
+- Versteck-Räume mit Münzrätsel, NPC-/Schilderhinweise (bewusst sparsam)
+- Neue Gegnertypen (Schütze, Verfolger, Schild-Gegner) – Gegner sind bisher nur `walk/hop/fly`
 
 ## Matrix: welches Level nutzt welche Mechanik (wird von `gen_levels.py` automatisch aus den Leveldaten erzeugt)
 <!-- MATRIX START -->
-| Level | Klettern | Eis | Förderband | Bröckelblöcke | Aufwind | Flammenrohre | Tore/Schlüssel/Platten | Warp-Röhren | Tiefe Dunkelheit |
-|---|---|---|---|---|---|---|---|---|---|
-| 001 Wiesenpfad | x |  |  |  |  |  |  | x |  |
-| 002 Blumenhang |  |  |  | x | x |  | x |  |  |
-| 003 Birkenpfad | x |  |  |  |  |  | x |  |  |
-| 004 Hoppels Hügel |  |  |  | x | x |  |  | x |  |
-| 005 Trockenwiese | x |  | x |  |  |  | x |  |  |
-| 006 Staubweg | x |  |  | x |  | x | x |  |  |
-| 007 Flatters Klippe |  |  | x |  | x | x |  | x |  |
-| 008 Schilfufer | x |  | x |  |  |  | x |  |  |
-| 009 Moorpfad | x |  |  | x |  |  | x |  | x |
-| 010 Brockis Grotte | x |  |  |  | x | x | x | x |  |
-| 011 Hochplateau | x |  |  | x |  |  |  | x |  |
-| 012 Windschlucht | x |  |  |  | x |  | x |  |  |
-| 013 Felsenkammer | x |  | x |  |  |  | x |  |  |
-| 014 Pilzhain | x |  |  | x |  |  |  | x |  |
-| 015 Wolkenreich |  | x |  | x | x |  | x |  |  |
-| 016 Kristallhöhle | x | x | x | x |  | x | x |  | x |
-| 017 Alte Schmiede | x |  | x |  |  | x | x |  |  |
-| 018 Mondgarten | x | x |  |  | x |  |  | x | x |
-| **Summe** | 14 | 3 | 6 | 8 | 7 | 5 | 12 | 7 | 3 |
+| Level | Klettern | Eis | Förderband | Bröckelblöcke | Aufwind | Flammenrohre | Tore/Schlüssel/Platten | Warp-Röhren | Tiefe Dunkelheit | Wandsprung | Wasser | Feuerbalken | Kreisbahn | Stalaktiten | Lawine |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 001 Wiesenpfad | x |  |  |  |  |  |  | x |  |  | x |  |  |  |  |
+| 002 Blumenhang |  |  |  | x | x |  | x |  |  |  |  |  | x |  |  |
+| 003 Birkenpfad | x |  |  |  |  |  | x |  |  | x |  |  |  |  |  |
+| 004 Hoppels Hügel |  |  |  | x | x |  |  | x |  |  |  |  |  |  | x |
+| 005 Trockenwiese |  |  | x |  |  |  | x |  |  |  |  |  | x |  |  |
+| 006 Staubweg | x |  |  | x |  |  | x |  |  |  |  | x |  |  |  |
+| 007 Flatters Klippe |  |  | x |  | x |  |  | x |  | x |  |  |  |  |  |
+| 008 Schilfufer | x |  |  |  |  |  | x |  |  |  | x |  |  |  |  |
+| 009 Moorpfad | x |  |  | x |  |  | x |  | x |  | x |  |  |  |  |
+| 010 Brockis Grotte | x |  |  |  | x | x | x | x |  |  |  |  |  | x |  |
+| 011 Hochplateau | x |  |  | x |  |  |  | x |  |  |  | x |  |  |  |
+| 012 Windschlucht | x |  |  |  | x |  | x |  |  |  | x |  | x |  |  |
+| 013 Felsenkammer | x |  | x |  |  |  | x |  |  |  |  |  |  | x |  |
+| 014 Pilzhain | x |  |  |  |  |  |  | x |  |  | x |  |  |  |  |
+| 019 Frostpfad |  | x |  |  | x |  | x |  |  |  |  |  |  |  |  |
+| 020 Kängis Gipfel | x | x |  | x |  |  | x | x |  |  |  |  | x |  |  |
+| 021 Aschepfad |  |  | x |  |  | x | x |  |  |  |  |  |  |  |  |
+| 022 Funkas Schlund |  |  | x |  |  |  | x | x |  |  |  | x |  | x |  |
+| 023 Glimmerhain | x |  |  |  |  |  |  |  | x |  | x |  |  |  |  |
+| 024 Schildis Teich | x |  |  |  |  |  | x |  |  | x | x |  |  |  |  |
+| 015 Wolkenreich |  | x |  | x | x |  | x |  |  |  |  |  | x |  |  |
+| 016 Kristallhöhle | x | x | x | x |  | x | x |  | x |  | x |  |  | x |  |
+| 017 Alte Schmiede | x |  | x |  |  |  | x |  |  | x |  | x |  |  |  |
+| 018 Mondgarten |  | x |  |  |  |  |  | x | x | x |  |  | x |  |  |
+| **Summe** | 15 | 5 | 7 | 8 | 7 | 3 | 17 | 9 | 4 | 5 | 8 | 4 | 6 | 4 | 1 |
 <!-- MATRIX ENDE -->

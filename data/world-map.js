@@ -8,8 +8,9 @@
 // (N: Hoppel, O: Flatter, S: Brocki) und ein Tor zu einem neuen Biom. Die Fähigkeiten öffnen Geheimwege in den anderen Richtungen.
 VG.data.worldMap = {
   start: 'level-001',
-  width: 1000, height: 720,
-  labels: [{ x: 500, y: 30, text: 'Nord' }, { x: 960, y: 360, text: 'Ost' }, { x: 500, y: 700, text: 'Süd' }],
+  width: 1500, height: 720,
+  regions: [{ x: 1000, y: 0, w: 500, h: 720, color: '#9fc3d8', name: 'Nebelland' }],
+  labels: [{ x: 500, y: 30, text: 'Nord' }, { x: 960, y: 360, text: 'Ost' }, { x: 500, y: 700, text: 'Süd' }, { x: 1250, y: 30, text: 'Nebelland' }],
   nodes: {
     'level-001': { name: 'Wiesenpfad',      biome: 'grassland',       x: 500, y: 380 },
     // Nord
@@ -27,6 +28,13 @@ VG.data.worldMap = {
     'level-009': { name: 'Moorpfad',        biome: 'grassland_marsh', x: 430, y: 570 },
     'level-010': { name: 'Brockis Grotte',  biome: 'grassland_marsh', x: 520, y: 650 },
     'swamp-01':  { name: 'Sumpftor',        biome: 'swamp',           x: 640, y: 670, portal: true },
+    // Nebelland: öffnet sich, sobald eines der drei Tore erreicht ist (Endlevel 004 / 007 / 010 geschafft). Je Level ein neuer Begleiter.
+    'level-019': { name: 'Frostpfad',       biome: 'frost',    x: 1110, y: 70 },
+    'level-020': { name: 'Kängis Gipfel',   biome: 'frost',    x: 1280, y: 130 },
+    'level-021': { name: 'Aschepfad',       biome: 'ember',    x: 1110, y: 400 },
+    'level-022': { name: 'Funkas Schlund',  biome: 'ember',    x: 1290, y: 330 },
+    'level-023': { name: 'Glimmerhain',     biome: 'glowwood', x: 1110, y: 650 },
+    'level-024': { name: 'Schildis Teich',  biome: 'glowwood', x: 1290, y: 590 },
     // Geheimwege (Fähigkeiten aus den anderen Richtungen nötig)
     'level-011': { name: 'Hochplateau',     biome: 'grassland_dry',   x: 780, y: 200 },
     'level-012': { name: 'Windschlucht',    biome: 'grassland_wood',  x: 310, y: 620 },
@@ -46,6 +54,8 @@ VG.data.worldMap = {
     { a: 'level-006', b: 'level-011', requires: ['double_jump'], obstacle: 'vines' },
     { a: 'level-009', b: 'level-012', requires: ['glide'],       obstacle: 'chasm' },
     { a: 'level-003', b: 'level-013', requires: ['dash'],        obstacle: 'rock' },
+    { a: 'forest-01', b: 'level-019' }, { a: 'level-019', b: 'level-020' }, { a: 'desert-01', b: 'level-021' }, { a: 'level-021', b: 'level-022' },
+    { a: 'swamp-01', b: 'level-023' }, { a: 'level-023', b: 'level-024' }, { a: 'level-020', b: 'level-022' }, { a: 'level-022', b: 'level-024' },
     { a: 'level-001', b: 'level-014' },
     { a: 'level-011', b: 'level-015' }, { a: 'level-014', b: 'level-016' }, { a: 'level-012', b: 'level-017' }, { a: 'level-016', b: 'level-018' }
   ]
