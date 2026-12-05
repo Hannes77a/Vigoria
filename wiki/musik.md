@@ -1,0 +1,2 @@
+# Musik und Effekte
+`core/audio.js` (WebAudio, keine Dateien): Stücke aus `data/music.js` (Akkord-Raster + Melodie-Notation, Format im Dateikopf; 8-Bit-Klang mit Echo, Chor-Pad). Lautstärken `config/audio-settings.js`. Level wählt Stück über `music` (sonst Biom-Standard `data/biomes.js`). Start erst nach erster Berührung. Effekte: Tabelle `SFX` in audio.js (neu: `splash`, `bump`). Stil-Wunsch: Super-Mario-artig, inspiriert von Titelmelodien (Baldur's Gate 3, Kingdom Come: Deliverance 2) – keine Originalmelodien kopieren.

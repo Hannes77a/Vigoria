@@ -26,6 +26,7 @@ VG.LevelManager = (function () {
     }
   }
   function placeMover(m) {
+    if (m.orbit) { var a = 2 * Math.PI * m.t / m.period; m.x = m.orbit.cx + Math.cos(a) * m.orbit.r - m.w / 2; m.y = m.orbit.cy + Math.sin(a) * m.orbit.r; return; }   // Kreisbahn
     var s = 0.5 - 0.5 * Math.cos(2 * Math.PI * m.t / m.period);
     m.x = m.x0 + m.rx * s; m.y = m.y0 + m.ry * s;
   }
@@ -44,6 +45,18 @@ VG.LevelManager = (function () {
     (def.oneways || []).forEach(function (r) { fill(grid, w, h, r[0], r[1], r[2], 1, 2, true); });
     (def.hidden || []).forEach(function (r) { fill(grid, w, h, r[0], r[1], r[2], r[3], 7, false); });         // begehbare Tarnerde
     (def.climb || []).forEach(function (r) { fill(grid, w, h, r[0], r[1], r[2], r[3], r[4] === 'ladder' ? 9 : 8, true); });   // Ranke/Leiter [x,y,w,h,'vine'|'ladder']
+    // Kamin [x,y,w,h]: die festen Waende links und rechts des Schachts werden zu Moos-Felswand (Tile 15, Wandsprung)
+    (def.chimneys || []).forEach(function (r) {
+      for (var cy = r[1]; cy < r[1] + r[3]; cy++) [r[0] - 1, r[0] + r[2]].forEach(function (cx) {
+        if (cx >= 0 && cx < w && cy >= 0 && cy < h && grid[cy * w + cx] === 1) grid[cy * w + cx] = 15;
+      });
+    });
+    // Verborgene Bloecke [x,y,item]: unsichtbar und nicht fest, bis die Figur von unten dagegenspringt (Tile 16 -> 17); der Inhalt faellt darunter heraus
+    var blockItems = [], lockedKeys = {};
+    (def.blocks || []).forEach(function (b) {
+      if (grid[b[1] * w + b[0]] === 0) grid[b[1] * w + b[0]] = 16;
+      blockItems.push([b[2] || 'coin', b[0], b[1] + 1, 1]); lockedKeys[(b[2] || 'coin') + '@' + b[0] + ',' + (b[1] + 1)] = b[1] * w + b[0];
+    });
 
     // Tarnerde-Bereiche (zusammenhängende Flächen werden gemeinsam aufgedeckt)
     var hid = { region: new Int16Array(w * h), found: {}, n: 0 }, stack = [], ii, jj, q;
@@ -79,13 +92,13 @@ VG.LevelManager = (function () {
 
     var rec = SV.world.levels[id] || {}, seen = rec.gems || [];
     var items = [], totals = { coins: 0, gems: 0 };
-    (def.items || []).forEach(function (s) {            // [typ, x, y, anzahl=1, schrittX=1, schrittY=0]
+    (def.items || []).concat(blockItems).forEach(function (s) {            // [typ, x, y, anzahl=1, schrittX=1, schrittY=0]
       var idef = VG.data.items[s[0]]; if (!idef) { console.warn('Unbekanntes Item:', s[0]); return; }
       var n = s[3] || 1, dx = s[4] === undefined ? 1 : s[4], dy = s[5] || 0, c = idef.collect || {};
       for (var i = 0; i < n; i++) {
         var tx = s[1] + i * dx, ty = s[2] + i * dy, key = s[0] + '@' + tx + ',' + ty;
         var ghost = !!(idef.persistent && (c.creature ? SV.creatures.indexOf(c.creature) >= 0 : seen.indexOf(key) >= 0));
-        items.push({ type: s[0], def: idef, key: key, x: (tx + 0.5) * T, y: (ty + 0.5) * T, r: idef.radius || 10, taken: false, ghost: ghost, phase: i * 0.7 });
+        items.push({ type: s[0], def: idef, key: key, x: (tx + 0.5) * T, y: (ty + 0.5) * T, r: idef.radius || 10, taken: false, ghost: ghost, phase: i * 0.7, locked: lockedKeys[key] !== undefined, blockIdx: lockedKeys[key] });
         totals.coins += c.coins || 0; totals.gems += c.gems || 0;
       }
     });
@@ -93,9 +106,12 @@ VG.LevelManager = (function () {
     var movers = (def.movers || []).map(function (m) {  // {x,y,w,dx,dy,period,phase} in Tiles
       var o = { x0: m.x * T, y0: m.y * T, w: m.w * T, h: 10, rx: (m.dx || 0) * T, ry: (m.dy || 0) * T,
         period: m.period || 4, t: m.phase || 0, x: 0, y: 0, dx: 0, dy: 0 };
+      if (m.orbit) o.orbit = { cx: m.x * T, cy: m.y * T, r: m.orbit * T };   // Kreisbahn: x,y = Mittelpunkt (Tiles), orbit = Radius (Tiles)
       placeMover(o); return o;
     });
 
+    var runesTotal = 0; items.forEach(function (it) { if ((it.def.collect || {}).rune) runesTotal++; });
+    function floorBelow(tx, ty) { for (var yy = ty + 1; yy < h; yy++) if (grid[yy * w + tx] && grid[yy * w + tx] !== 16 && grid[yy * w + tx] !== 8 && grid[yy * w + tx] !== 9) return yy * T; return h * T; }
     var g = def.goal, M = VG.config.game.mech;
     return {
       id: id, name: def.name || id, biome: def.biome || 'grassland', music: def.music || null,
@@ -106,12 +122,22 @@ VG.LevelManager = (function () {
       checkpoints: (def.checkpoints || []).map(function (c) { return { tx: c[0], ty: c[1], x: c[0] * T, y: (c[1] + 1) * T, active: false }; }),
       // --- Mechaniken ---
       gates: gates, gateAt: gateAt, gateOpen: {},
-      plates: (def.plates || []).map(function (p) { return { tx: p[0], ty: p[1], id: p[2] || 'red', pressed: false, rect: { x: p[0] * T + 3, y: (p[1] + 1) * T - 10, w: T - 6, h: 10 } }; }),
+      plates: (def.plates || []).map(function (p) { return { tx: p[0], ty: p[1], id: p[2] || 'red', secs: p[3] || 0, pressed: false, rect: { x: p[0] * T + 3, y: (p[1] + 1) * T - 10, w: T - 6, h: 10 } }; }),
       crumbleOf: crumbleOf, crumbleGroups: crumbleGroups,
       winds: (def.winds || []).map(function (r) { return { x: r[0] * T, y: r[1] * T, w: r[2] * T, h: r[3] * T }; }),
       vents: (def.vents || []).map(function (v) { return { tx: v[0], ty: v[1], h: v[2], period: v[3] || M.ventCycle, phase: v[4] || 0 }; }),
       pipes: (def.pipes || []).map(function (p) { return { x: p[0], y: p[1], x2: p[2], y2: p[3] }; }),
       torches: (def.torches || []).map(function (t) { return { x: (t[0] + 0.5) * T, y: (t[1] + 0.5) * T }; }),
+      // --- neue Mechaniken (core/mechanics-extra.js) ---
+      waters: (def.waters || []).map(function (r) { return { x: r[0] * T, y: r[1] * T, w: r[2] * T, h: r[3] * T }; }),
+      chimneys: def.chimneys || [],
+      firebars: (def.firebars || []).map(function (f) { return { x: (f[0] + 0.5) * T, y: (f[1] + 0.5) * T, len: f[2] * T, speed: f[3], phase: f[4] || 0 }; }),   // [x,y,Laenge(Tiles),Winkelgeschw.(rad/s),Phase]
+      stals: (def.stalactites || []).map(function (s) { return { tx: s[0], ty: s[1], x: s[0] * T + 6, y0: s[1] * T, y: s[1] * T, floorY: floorBelow(s[0], s[1]), state: 0, t: 0, vy: 0 }; }),
+      chases: (def.chases || []).map(function (c) { return { trig: c[0] * T, sx: c[1] * T, ex: c[2] * T, speed: c[3] * T, x: c[1] * T, y: 0, state: 0, t: 0, rot: 0 }; }),   // [Ausloeser-x,Start-x,Ende-x,Tempo(Tiles/s)]
+      fireflies: (def.fireflies || []).map(function (f) { return { x: (f[0] + 0.5) * T, y: (f[1] + 0.5) * T, n: f[2] || 4 }; }),
+      blocks: (def.blocks || []).map(function (b) { return { tx: b[0], ty: b[1], found: false }; }),
+      runes: { total: runesTotal, found: 0 },
+      gateTimers: {},
       time: 0,
       goal: g ? { tx: g.x, ty: g.y, hit: { x: g.x * T + 8, y: (g.y - 4) * T, w: T - 16, h: 5 * T } } : null,
       spawn: { tx: def.start.x, ty: def.start.y },

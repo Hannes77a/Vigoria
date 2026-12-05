@@ -1,5 +1,5 @@
 // Spielerfigur: Laufen, Springen (Coyote, Buffer, variable Höhe), Klettern (Ranken/Leitern), Eis, Förderband, Aufwind,
-// Begleiter-Fähigkeiten (Doppelsprung, Gleiten, Rammstoß).
+// Wasser (Schwimmen), Wandsprung an Moos-Felswänden (Tile 15), Begleiter-Fähigkeiten (Doppelsprung, Gleiten, Rammstoß).
 VG.Player = (function () {
   var cfg = VG.config.game, P = cfg.physics, T = cfg.tile, Col = VG.Collision;
 
@@ -8,12 +8,13 @@ VG.Player = (function () {
     var p = { w: cfg.player.w, h: cfg.player.h, vx: 0, vy: 0, facing: 1, onGround: false, coyote: 0, jumpBuf: 0,
       hp: hp, maxHp: hp, invuln: 0, stun: 0, standingOn: null, dead: false, prevBottom: 0,
       airJumps: 1, dashT: 0, dashDir: 1, gliding: false,
-      climbing: false, grabCd: 0, popT: 0, popDir: 1, inWind: false, warpCd: 0 };
+      climbing: false, grabCd: 0, popT: 0, popDir: 1, inWind: false, warpCd: 0,
+      swim: false, breachCd: 0, wallT: 0, wallDir: 1, wallLock: 0 };
     place(p, tx, ty); return p;
   }
   function place(p, tx, ty) {
     p.x = (tx + 0.5) * T - p.w / 2; p.y = (ty + 1) * T - p.h;
-    p.vx = 0; p.vy = 0; p.standingOn = null; p.prevBottom = p.y + p.h; p.dashT = 0; p.climbing = false; p.popT = 0; p.grabCd = 0.2;
+    p.vx = 0; p.vy = 0; p.standingOn = null; p.prevBottom = p.y + p.h; p.dashT = 0; p.climbing = false; p.popT = 0; p.grabCd = 0.2; p.wallT = 0; p.wallLock = 0; p.swim = false; p.breachCd = 0;
   }
   function pwr(p, key) { var pw = p.power; return (pw && VG.data.powers && VG.data.powers[pw.id][key]) || 1; }   // Kraft-Faktor (Sprungkraft/Tempo), sonst 1
   function approach(v, t, d) { return v < t ? Math.min(v + d, t) : Math.max(v - d, t); }
@@ -77,6 +78,21 @@ VG.Player = (function () {
     return false;
   }
 
+  // ---------- Wasser: Schwimmen ----------
+  function waterZone(p, lv) {
+    if (!lv.waters || !lv.waters.length) return null;
+    var cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+    for (var i = 0; i < lv.waters.length; i++) { var w = lv.waters[i]; if (cx > w.x && cx < w.x + w.w && cy > w.y && cy < w.y + w.h) return w; }
+    return null;
+  }
+  // Sprungtaste halten = aufwaerts schwimmen; an der Oberflaeche hopst die Figur aus dem Wasser (Ufer erreichen)
+  function swimStep(p, input, dt, wz) {
+    p.airJumps = 1; p.gliding = false; p.jumpBuf = 0;
+    if (!input.jump) return;
+    p.vy = approach(p.vy, P.waterSwimUp, P.waterSwimAccel * dt);
+    if ((p.y + p.h * 0.5) - wz.y < 10 && p.breachCd <= 0) { p.vy = P.waterBreach; p.breachCd = P.waterBreachCd; sfx('splash'); }
+  }
+
   function update(p, dt, input, lv) {
     if (p.dead) { p.vy = Math.min(p.vy + P.gravity * dt, P.maxFall); p.y += p.vy * dt; p.x += p.vx * dt; return; }
     if (p.invuln > 0) p.invuln -= dt;
@@ -84,6 +100,9 @@ VG.Player = (function () {
 
     if (p.grabCd > 0) p.grabCd -= dt;
     if (p.warpCd > 0) p.warpCd -= dt;
+    if (p.wallLock > 0) p.wallLock -= dt;
+    if (p.wallT > 0) p.wallT -= dt;
+    if (p.breachCd > 0) p.breachCd -= dt;
     var so = p.standingOn; p.standingOn = null;
     if (so) { p.x += so.dx; p.y += so.dy; }
     p.gliding = false;
@@ -93,6 +112,8 @@ VG.Player = (function () {
     if (p.climbing) { climbStep(p, dt, input, lv); return; }
     var surf = p.onGround ? tileUnderFeet(p, lv) : 0;   // Boden unter den Füßen (Eis / Förderband)
     p.inWind = inWind(p, lv);
+    var wz = waterZone(p, lv), wasSwim = p.swim; p.swim = !!wz;
+    if (p.swim && !wasSwim && p.vy > 120) sfx('splash');
 
     var dashing = p.dashT > 0;
     if (dashing) {
@@ -101,18 +122,24 @@ VG.Player = (function () {
       var ax = (input.right ? 1 : 0) - (input.left ? 1 : 0);
       var ice = surf === 10;
       if (p.popT > 0) { p.popT -= dt; p.vx = p.popDir * P.popSpeed; }   // Hüpfer über die Kante am Rankenende
+      else if (p.wallLock > 0) { /* Abstoß von der Wand: Eingabe kurz gesperrt */ }
       else if (p.stun <= 0) {
         if (ax !== 0) {
           var a = p.onGround ? (ice ? P.iceAccel : P.groundAccel) : P.airAccel, turn = (p.vx * ax < 0) ? (ice ? 1.0 : 1.6) : 1;
-          p.vx = approach(p.vx, ax * P.runSpeed * pwr(p, 'speedMult'), a * turn * dt); p.facing = ax;
+          p.vx = approach(p.vx, ax * P.runSpeed * pwr(p, 'speedMult') * (p.swim ? P.waterSpeed : 1), a * turn * dt); p.facing = ax;
         } else p.vx = approach(p.vx, 0, (p.onGround ? (ice ? P.iceFriction : P.groundFriction) : P.airFriction) * dt);
       }
       p.jumpBuf = input.jumpPressed ? P.jumpBuffer : p.jumpBuf - dt;
       p.coyote = p.onGround ? P.coyoteTime : p.coyote - dt;
-      if (p.jumpBuf > 0 && p.coyote > 0) { p.vy = P.jumpVel * pwr(p, 'jumpMult'); p.jumpBuf = 0; p.coyote = 0; p.onGround = false; sfx('jump'); }
+      if (p.jumpBuf > 0 && p.coyote > 0 && !p.swim) { p.vy = P.jumpVel * pwr(p, 'jumpMult'); p.jumpBuf = 0; p.coyote = 0; p.onGround = false; sfx('jump'); }
+      else if (p.jumpBuf > 0 && p.wallT > 0 && !p.onGround && !p.swim) {   // Wandsprung: von einer Moos-Felswand abstoßen
+        p.vy = P.wallJumpVel * pwr(p, 'jumpMult'); p.vx = -p.wallDir * P.wallKick; p.facing = -p.wallDir; p.wallLock = P.wallLock; p.jumpBuf = 0; p.wallT = 0; p.coyote = 0; sfx('jump');
+      }
       var g = P.gravity; if (p.vy < 0 && !input.jump) g *= P.jumpCutMult;
-      p.vy = Math.min(p.vy + g * dt, P.maxFall);
-      if (p.inWind) p.vy = Math.max(P.windMaxUp, p.vy - P.windAccel * dt);   // Aufwind trägt nach oben
+      if (p.swim) g = P.gravity * P.waterGrav;
+      p.vy = Math.min(p.vy + g * dt, p.swim ? P.waterMaxFall : P.maxFall);
+      if (p.swim) swimStep(p, input, dt, wz);
+      else if (p.inWind) p.vy = Math.max(P.windMaxUp, p.vy - P.windAccel * dt);   // Aufwind trägt nach oben
       else if (input.glide && p.vy > P.glideFall && !p.onGround) { p.vy = P.glideFall; p.gliding = true; }
     }
 
@@ -123,6 +150,15 @@ VG.Player = (function () {
     if (belt && !hit.left && !hit.right) p.vx -= belt;
     if (dashing && p.dashT <= 0) p.vx = p.dashDir * P.runSpeed * 0.7;
     p.onGround = hit.down;
+    if (!hit.down && !p.swim && !dashing) {   // Moos-Felswand (Tile 15) neben der Figur: rutschen + Wandsprung moeglich
+      var wm = Math.floor((p.y + p.h * 0.5) / T), side = 0;
+      if (wm >= 0 && wm < lv.height) {
+        var tr = Math.floor((p.x + p.w + 1) / T), tl = Math.floor((p.x - 1) / T);
+        if (tr >= 0 && tr < lv.width && lv.grid[wm * lv.width + tr] === 15) side = 1;
+        else if (tl >= 0 && tl < lv.width && lv.grid[wm * lv.width + tl] === 15) side = -1;
+      }
+      if (side) { p.wallDir = side; p.wallT = P.wallCoyote; if (p.vy > P.wallSlide && ((side > 0 && input.right) || (side < 0 && input.left))) p.vy = P.wallSlide; }
+    }
     if (hit.down) {
       p.airJumps = 1;
       if (vyBefore > 100) {   // Feder (Tile 4): Landung aus dem Sprung federt hoch
@@ -148,7 +184,7 @@ VG.Player = (function () {
 
   function hurt(p, srcX) {
     if (p.invuln > 0 || p.dead || p.dashT > 0) return false;
-    p.hp--; p.invuln = cfg.player.invulnTime; p.stun = 0.25; p.climbing = false; p.grabCd = 0.5; p.popT = 0;
+    p.hp--; p.invuln = cfg.player.invulnTime; p.stun = 0.25; p.climbing = false; p.grabCd = 0.5; p.popT = 0; p.wallLock = 0;
     p.vy = -320; p.vx = (p.x + p.w / 2 < srcX ? -1 : 1) * 190; p.onGround = false; p.standingOn = null;
     sfx('hurt'); return true;
   }

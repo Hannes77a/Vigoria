@@ -15,7 +15,22 @@ VG.Mechanics = (function () {
     lv.plates.forEach(function (pl) {
       if (pl.pressed || !Col.overlap(p, pl.rect)) return;
       pl.pressed = true; sfx('plate'); openGates(lv, pl.id);
+      if (pl.secs) lv.gateTimers[pl.id] = pl.secs;   // Zeit-Platte: das Tor schliesst sich nach pl.secs Sekunden wieder
     });
+  }
+  // Zeit-Tore: schliessen sich wieder (nie auf der Figur) und die Platte ist danach erneut nutzbar
+  function updateGateTimers(lv, p, dt) {
+    for (var id in lv.gateTimers) {
+      var t = lv.gateTimers[id]; if (!(t > 0)) continue;
+      t -= dt;
+      if (t <= 0) {
+        var list = lv.gates[id] || [], blocked = false;
+        list.forEach(function (i) { var tx = i % lv.width, ty = (i - tx) / lv.width; if (lv.grid[i] === 0 && Col.overlap(p, { x: tx * T, y: ty * T, w: T, h: T })) blocked = true; });
+        if (blocked) t = 0.2;
+        else { list.forEach(function (i) { if (lv.grid[i] === 0) lv.grid[i] = 14; }); lv.gateOpen[id] = false; lv.plates.forEach(function (pl) { if (pl.id === id) pl.pressed = false; }); sfx('gate'); t = 0; }
+      }
+      lv.gateTimers[id] = t;
+    }
   }
 
   // ---------- Bröckelblöcke ----------
@@ -82,7 +97,7 @@ VG.Mechanics = (function () {
 
   function update(lv, p, dt) {
     lv.time += dt;
-    updateCrumble(lv, p, dt); updatePlates(lv, p);
+    updateCrumble(lv, p, dt); updatePlates(lv, p); updateGateTimers(lv, p, dt);
   }
   return { update: update, openGates: openGates, ventState: ventState, ventRect: ventRect, ventHit: ventHit, pipeWarp: pipeWarp };
 })();

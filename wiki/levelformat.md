@@ -1,0 +1,7 @@
+# Leveldaten (Maße in Tiles, 1 Tile = 32 px; Figur 26×36 px)
+Pflicht: `id,width,height,start{x,y},goal{x,y}`; Rest optional. Zeile `y` bei Gegnern/Spikes/Fahnen/Start = Tile-Zeile, in der sie stehen.
+- Gelände: `solids [x,y,w,h]`, `oneways [x,y,w]`, `movers [{x,y,w,dx,dy,period,phase}]` oder Kreisbahn `{x,y,w,orbit,period,phase}` (x,y = Mittelpunkt), `springs [x,y,w]`, `cracked` (Rammstoß), `secretWalls` (Rammstoß-Wand, wie Erde), `hidden [x,y,w,h]` (Tarnerde, begehbar), `dark [x,y,w,h,'deep']`, `spikes [x,y,n]`.
+- Mechaniken: `climb [x,y,w,h,'vine'|'ladder']`, `ice`, `belts [x,y,w,±1]`, `crumble`, `gates [x,y,w,h,farbe]`, `plates [x,y,farbe,(sekunden)]`, `winds`, `vents [x,y,h,periode,phase]`, `pipes [x,y,x2,y2]`, `torches`, `waters [x,y,w,h]`, `chimneys [x,y,w,h]` (Schacht; angrenzende Wände werden Moos-Fels), `firebars [x,y,länge,rad/s,phase]`, `stalactites [x,y]`, `chases [auslöserX,startX,endeX,tempo]`, `blocks [x,y,item]`, `fireflies [x,y,n]`.
+- Inhalt: `items [typ,x,y,anzahl,schrittX,schrittY]`, `enemies [typ,x,y,{range,dir}]`, `checkpoints [[x,y]]`; Schlüssel = Items `key_red|key_blue|key_green`, `rune`.
+- Tile-Codes (`core/collision.js`): 0 leer, 1 fest, 2 One-Way, 3 brüchig, 4 Feder, 6 Rammstoß-Wand, 7 Tarnerde, 8 Ranke, 9 Leiter, 10 Eis, 11/12 Förderband, 13 Bröckelblock, 14 Tor, 15 Moos-Fels (Wandsprung), 16 verborgener Block, 17 aufgedeckter Block.
+- Level 011–013: brauchen Doppelsprung/Gleiten/Rammstoß; alle anderen komplett ohne Fähigkeit.

@@ -1,0 +1,7 @@
+# Spielgefühl, Steuerung, Kamera, Optionen
+- Physikwerte: `config/game-settings.js` (`physics`: Schwerkraft, Sprung, Eis, Förderband, Klettern, Aufwind, **Wasser** `water*`, **Wandsprung** `wall*`; `mech`: Bröckelblöcke, Flammenrohre, Feuerbalken, Stalaktiten, Lawine).
+- Figur (`core/player.js`): Laufen, Sprung (Coyote 0,1 s, Buffer 0,12 s, variable Höhe), Klettern (Hoch/Runter am Steuerkreuz greift Ranke/Leiter), Eis, Förderband, Aufwind, **Schwimmen** (Sprungtaste halten = aufwärts, an der Oberfläche hüpft sie aus dem Wasser), **Wandsprung** nur an Moos-Fels (Tile 15; an der Wand rutschen, Sprungtaste = Abstoß, Eingabe 0,2 s gesperrt), Begleiter-Fähigkeiten (Doppelsprung, Gleiten, Rammstoß).
+- Kamera: Figur waagerecht fest bei 40 % der Bildschirmbreite (`horizontalAnchor` 0.40, `config/graphics-settings.js`).
+- Touch (`core/controls.js`, `css/style.css`): Steuerkreuz links unten (Sektoren: genau unten = nur `down`, genau oben = nur `up`/Sprung), rechts Begleiter-Fähigkeiten übereinander + Sprungtaste + Kraft-Taste. Tastatur: Pfeile/WASD, Leertaste, F/J = Kraft.
+- Optionen (`core/options.js`, Panel `#options` in `index.html`, Werte in `Save.data.settings`): Musik, Lautstärken, Steuerkreuz Größe/Position, Tastengröße, Deckkraft, „Hoch springt“. Beenden-Knopf in Titel- und Pausemenü.
+- Fahnen aktivieren sich beim Passieren der Spalte (egal ob darüber/darunter). Von unten nicht durch Plattformen springen (One-Way nur thematisch).

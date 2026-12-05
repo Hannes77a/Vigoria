@@ -182,6 +182,8 @@ VG.Audio = (function () {
     gate:    function (t) { slide(t, 140, 90, 0.35, 'sawtooth', 0.22); tone(523, t + 0.3, 0.12, 'square', 0.18, sfxGain); tone(784, t + 0.38, 0.2, 'square', 0.18, sfxGain); },
     plate:   function (t) { tone(196, t, 0.08, 'square', 0.3, sfxGain); tone(262, t + 0.07, 0.12, 'square', 0.25, sfxGain); },
     key:     function (t) { tone(1319, t, 0.07, 'triangle', 0.35, sfxGain); tone(1760, t + 0.06, 0.07, 'triangle', 0.35, sfxGain); tone(1319, t + 0.12, 0.07, 'triangle', 0.35, sfxGain); tone(1760, t + 0.18, 0.2, 'triangle', 0.35, sfxGain); },
+    splash:  function (t) { noise(t, 0.18, 0.28, 1800, sfxGain); slide(t, 700, 300, 0.12, 'triangle', 0.18); },
+    bump:    function (t) { tone(220, t, 0.06, 'square', 0.3, sfxGain); tone(330, t + 0.05, 0.1, 'square', 0.22, sfxGain); },
     warp:    function (t) { slide(t, 900, 120, 0.3, 'triangle', 0.35); slide(t + 0.3, 200, 800, 0.2, 'triangle', 0.3); }
   };
   function sfx(name) { if (!ctx || muted || ctx.state !== 'running') return; var f = SFX[name]; if (f) f(ctx.currentTime); }

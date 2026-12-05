@@ -2,6 +2,8 @@
 // Prueft alle Level mit der ECHTEN Spielphysik (core/physics.js, core/player.js):
 // Breitensuche ueber Stand-Positionen, Sprung-Varianten (Richtung, Haltedauer, Anlauf), optional Doppelsprung/Gleiten/Rammstoss.
 // Versteht auch: Klettern (Ranken/Leitern), Aufwind, Eis, Foerderbaender, Warp-Roehren, Tore (geoeffnet durch Druckplatten/Schluessel).
+// Neu: Schwimmen laeuft ueber die echte Spielphysik; Kamine (Wandsprung) werden als Rankenschacht geprueft; Kreisbahn-Plattformen als Spur;
+//   Runen oeffnen ihr Tor, wenn alle gesammelt sind; Feuerbalken/Stalaktiten/Lawinen werden ignoriert (Schaden ist kein Wegblocker).
 // Hinweis: Bröckelbloecke zaehlen als fest, Flammenrohre/Stacheln werden ignoriert (Schaden ist kein Wegblocker).
 // Meldet: ist das Ziel erreichbar? Welche Edelsteine/Items sind mit welcher Faehigkeit erreichbar?
 // Aufruf im Projektordner:  node tools/validate_levels.js [level-001 ...]
@@ -29,6 +31,13 @@ function prepare(id, set, opened) {
   const lv = VG.LevelManager.build(id), w = lv.width;
   lv.spikes.forEach(s => { for (let i = 0; i < s.n; i++) if (!lv.grid[s.ty * w + s.tx + i]) lv.grid[s.ty * w + s.tx + i] = 1; });
   lv.movers.forEach(m => {   // Plattformen als One-Way-Spur ueber den ganzen Weg
+    if (m.orbit) {   // Kreisbahn: One-Way-Spur ueber den ganzen Ring
+      for (let a = 0; a < 6.2832; a += 0.04) {
+        const x0 = m.orbit.cx + Math.cos(a) * m.orbit.r - m.w / 2, y = m.orbit.cy + Math.sin(a) * m.orbit.r, ty = Math.floor(y / T);
+        for (let tx = Math.floor(x0 / T); tx <= Math.floor((x0 + m.w - 1) / T); tx++) if (ty >= 0 && ty < lv.height && tx >= 0 && tx < w && !lv.grid[ty * w + tx]) lv.grid[ty * w + tx] = 2;
+      }
+      return;
+    }
     for (let sx = 0; sx <= 1.0001; sx += 0.02) for (let sy = 0; sy <= 1.0001; sy += 0.02) {
       if ((m.rx === 0 && sx > 0) || (m.ry === 0 && sy > 0)) continue;
       const x0 = m.x0 + m.rx * sx, y = m.y0 + m.ry * sy, ty = Math.floor(y / T);
@@ -36,6 +45,9 @@ function prepare(id, set, opened) {
     }
   });
   lv.movers = [];
+  (lv.chimneys || []).forEach(r => {   // Wandsprung-Kamin: fuer die Erreichbarkeit als Rankenschacht behandeln (Wandsprung selbst ist Handarbeit der Physik)
+    for (let ty = r[1]; ty < r[1] + r[3]; ty++) for (let tx = r[0]; tx < r[0] + r[2]; tx++) if (!lv.grid[ty * w + tx]) lv.grid[ty * w + tx] = 8;
+  });
   if (set.dash) for (let i = 0; i < lv.grid.length; i++) if (lv.grid[i] === 3 || lv.grid[i] === 6) lv.grid[i] = 0;
   opened.forEach(gid => VG.Mechanics.openGates(lv, gid));
   return lv;
@@ -44,7 +56,7 @@ function prepare(id, set, opened) {
 function analyze(id, set, opened) {
   const lv = prepare(id, set, opened), W = lv.pxW;
   const found = new Set(), items = lv.items.filter(i => i.type !== 'coin').concat(lv.items.filter(i => i.type === 'coin'));
-  const newOpen = new Set(); let goal = false;
+  const newOpen = new Set(), runeSeen = new Set(); let goal = false;
   const p = VG.Player.create(lv.spawn.tx, lv.spawn.ty), inp = { left: false, right: false, up: false, down: false, jump: false, jumpPressed: false, jumpOff: false, glide: false };
   const seen = new Map(), queue = [], hseen = new Set(), hq = [];
   const hasClimb = lv.grid.some(v => v === 8 || v === 9), hasWind = lv.winds.length > 0;
@@ -55,7 +67,8 @@ function analyze(id, set, opened) {
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
       if (!found.has(it.key) && Math.abs(it.x - cx) < it.r + p.w / 2 && Math.abs(it.y - cy) < it.r + p.h / 2) {
-        found.add(it.key); const k = (it.def.collect || {}).key; if (k && !opened.has(k)) newOpen.add(k);
+        found.add(it.key); const cc = it.def.collect || {}, k = cc.key; if (k && !opened.has(k)) newOpen.add(k);
+        if (cc.rune) { runeSeen.add(it.key); if (runeSeen.size >= lv.runes.total && !opened.has('rune')) newOpen.add('rune'); }
       }
     }
     for (let i = 0; i < lv.plates.length; i++) {
